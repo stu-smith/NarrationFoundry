@@ -14,6 +14,7 @@
       "text": "Britain is full of names that seem designed to trip you up. Here are ten surnames and place names that sound nothing like they look. Let's count them down!",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "42a74671",
@@ -52,6 +53,7 @@
       "text": "Number ten. Leominster? This handsome market town in Herefordshire is actually pronounced... Leominster.",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "a0e09bb7",
@@ -107,6 +109,7 @@
       "text": "Number nine. Beauchamp? This grand Norman surname means beautiful field. But you say it... Beauchamp.",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "8ea254c2",
@@ -168,6 +171,7 @@
       "text": "Number eight. Mousehole? This Cornish fishing village has nothing to do with mice... or holes. It's... Mousehole.",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "28a3f0e2",
@@ -235,6 +239,7 @@
       "text": "Number seven. Menzies? That zed was once an old Scots letter, called yogh. So this Highland clan isn't Men-zees. It's... Menzies.",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "a7b4db82",
@@ -302,6 +307,7 @@
       "text": "Number six. Belvoir? It's French for beautiful view, and home to the Dukes of Rutland. But forget the French. It's... Belvoir Castle.",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "0dbb2c72",
@@ -369,6 +375,7 @@
       "text": "Number five. Marjoribanks? This aristocratic Scottish family gave the world the golden retriever. And they call themselves... Marjoribanks.",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "6ee60e9d",
@@ -430,6 +437,7 @@
       "text": "Number four. Happisburgh? This Norfolk village is famous for its red and white striped lighthouse. The locals call it... Happisburgh.",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "2f9d35c1",
@@ -491,6 +499,7 @@
       "text": "Number three. Cholmondeley? One of Britain's grandest surnames, with a castle in Cheshire to match. Four syllables on paper... just two out loud. Cholmondeley.",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "1bddb145",
@@ -558,6 +567,7 @@
       "text": "Number two. Woolfardisworthy? Not one, but two Devon villages share this tongue twister. Thankfully, everyone just calls them... Woolfardisworthy.",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "a47a7970",
@@ -628,6 +638,7 @@
       "text": "And at number one... Featherstonehaugh? Seventeen letters on paper. Just two syllables out loud. It's... Featherstonehaugh!",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "53a6cdcf",
@@ -692,9 +703,10 @@
     {
       "id": "838502ff",
       "name": "99-outro",
-      "text": "So... how many did you get right? Every word of this video was spoken by TTS Studio, where you can fine-tune every pronunciation, pause and pitch. And the whole thing was put together in Promo Foundry, for eye-catching promo images and videos. Thanks for watching!",
+      "text": "So... how many did you get right? Every word of this video was spoken by Narration Foundry, where you can fine-tune every pronunciation, pause and pitch. And the whole thing was put together in Promo Foundry, for eye-catching promo images and videos. Thanks for watching!",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceStrength": 1,
       "regions": [
         {
           "id": "bd5658cf",
@@ -719,26 +731,26 @@
         },
         {
           "id": "5a9baecf",
-          "start": 77,
-          "end": 84,
+          "start": 83,
+          "end": 91,
           "pauseAfterMs": 150
         },
         {
           "id": "b1d399fc",
-          "start": 140,
-          "end": 146,
+          "start": 147,
+          "end": 153,
           "pauseAfterMs": 300
         },
         {
           "id": "cee934e4",
-          "start": 193,
-          "end": 201,
+          "start": 200,
+          "end": 208,
           "pauseAfterMs": 150
         },
         {
           "id": "9795e937",
-          "start": 236,
-          "end": 243,
+          "start": 243,
+          "end": 250,
           "pauseAfterMs": 400
         }
       ],

@@ -4,7 +4,7 @@
   "compositions": [
     {
       "type": "movie",
-      "duration": 145.32,
+      "duration": 145.1,
       "frameRate": 30,
       "id": "oddlypronouncednames",
       "name": "Top Ten Oddly Pronounced Names",
@@ -83,7 +83,7 @@
           "fadeOut": 2.5,
           "animation": {
             "startTime": 0,
-            "endTime": 145.32,
+            "endTime": 145.1,
             "holdUntilEnd": false
           }
         },
@@ -110,8 +110,8 @@
             "blurRadius": 8
           },
           "animation": {
-            "startTime": 142.42,
-            "endTime": 145.32,
+            "startTime": 142.27,
+            "endTime": 145.1,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -143,8 +143,8 @@
             "blurRadius": 8
           },
           "animation": {
-            "startTime": 142.22,
-            "endTime": 145.32,
+            "startTime": 142.07,
+            "endTime": 145.1,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -176,8 +176,8 @@
             "blurRadius": 8
           },
           "animation": {
-            "startTime": 142.02,
-            "endTime": 145.32,
+            "startTime": 141.87,
+            "endTime": 145.1,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -190,11 +190,11 @@
           "type": "text",
           "id": "text260",
           "name": "credit",
-          "text": "Narration:  TTS Studio  \u00b7  Kokoro-82M",
+          "text": "Narration:  Narration Foundry  \u00b7  Kokoro-82M",
           "fontFamily": "Segoe UI",
           "fontWeight": 700,
           "fontSize": 38,
-          "x": 625.5,
+          "x": 556.5,
           "y": 540,
           "fill": {
             "kind": "solid",
@@ -209,8 +209,8 @@
             "blurRadius": 8
           },
           "animation": {
-            "startTime": 141.82,
-            "endTime": 145.32,
+            "startTime": 141.67,
+            "endTime": 145.1,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -226,8 +226,8 @@
           "sourcePath": "sfx\\impact.wav",
           "volume": 0.6,
           "animation": {
-            "startTime": 141.42,
-            "endTime": 142.72,
+            "startTime": 141.27,
+            "endTime": 142.57,
             "holdUntilEnd": false
           }
         },
@@ -268,8 +268,8 @@
             "size": 26
           },
           "animation": {
-            "startTime": 141.42,
-            "endTime": 145.32,
+            "startTime": 141.27,
+            "endTime": 145.1,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "pop",
@@ -311,8 +311,8 @@
             "blurRadius": 26
           },
           "animation": {
-            "startTime": 136.52,
-            "endTime": 141.32,
+            "startTime": 136.27,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "zoomOut",
@@ -360,8 +360,8 @@
             "blurRadius": 26
           },
           "animation": {
-            "startTime": 136.4,
-            "endTime": 141.32,
+            "startTime": 136.15,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "zoomOut",
@@ -409,8 +409,8 @@
             "blurRadius": 26
           },
           "animation": {
-            "startTime": 136.28,
-            "endTime": 141.32,
+            "startTime": 136.03,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "zoomOut",
@@ -458,8 +458,8 @@
             "blurRadius": 26
           },
           "animation": {
-            "startTime": 136.16,
-            "endTime": 141.32,
+            "startTime": 135.91,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "zoomOut",
@@ -507,8 +507,8 @@
             "blurRadius": 26
           },
           "animation": {
-            "startTime": 136.04,
-            "endTime": 141.32,
+            "startTime": 135.79,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "zoomOut",
@@ -556,8 +556,8 @@
             "blurRadius": 26
           },
           "animation": {
-            "startTime": 135.92,
-            "endTime": 141.32,
+            "startTime": 135.67,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "zoomOut",
@@ -584,8 +584,8 @@
           "sourcePath": "sfx\\whoosh.wav",
           "volume": 0.6,
           "animation": {
-            "startTime": 135.32,
-            "endTime": 136.52,
+            "startTime": 135.07,
+            "endTime": 136.27,
             "holdUntilEnd": false
           }
         },
@@ -604,8 +604,8 @@
             "color": "#FFFFFF"
           },
           "animation": {
-            "startTime": 137.22,
-            "endTime": 141.32,
+            "startTime": 136.97,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "slideRight",
@@ -637,8 +637,8 @@
             "color": "#FF2E7E"
           },
           "animation": {
-            "startTime": 137.22,
-            "endTime": 141.32,
+            "startTime": 136.97,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "pop",
@@ -669,8 +669,8 @@
             "color": "#FFFFFF"
           },
           "animation": {
-            "startTime": 136.77,
-            "endTime": 141.32,
+            "startTime": 136.52,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "slideRight",
@@ -702,8 +702,8 @@
             "color": "#FF2E7E"
           },
           "animation": {
-            "startTime": 136.77,
-            "endTime": 141.32,
+            "startTime": 136.52,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "pop",
@@ -734,8 +734,8 @@
             "color": "#FFFFFF"
           },
           "animation": {
-            "startTime": 136.32,
-            "endTime": 141.32,
+            "startTime": 136.07,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "slideRight",
@@ -767,8 +767,8 @@
             "color": "#FF2E7E"
           },
           "animation": {
-            "startTime": 136.32,
-            "endTime": 141.32,
+            "startTime": 136.07,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "pop",
@@ -799,8 +799,8 @@
             "color": "#FF2E7E"
           },
           "animation": {
-            "startTime": 135.97,
-            "endTime": 141.32,
+            "startTime": 135.72,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -825,7 +825,7 @@
           "fontWeight": 400,
           "fontSize": 150,
           "x": 104,
-          "y": 290,
+          "y": 290.0,
           "fill": {
             "kind": "linearGradient",
             "color": "#FFFFFF",
@@ -847,8 +847,8 @@
             "size": 26
           },
           "animation": {
-            "startTime": 135.72,
-            "endTime": 141.32,
+            "startTime": 135.47,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "slideRight",
@@ -881,8 +881,8 @@
             "color": "#C8CCE0"
           },
           "animation": {
-            "startTime": 135.62,
-            "endTime": 141.32,
+            "startTime": 135.37,
+            "endTime": 141.17,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -901,8 +901,8 @@
         {
           "type": "image",
           "id": "image241",
-          "name": "TTS Studio screenshot",
-          "sourcePath": "images\\tts-studio.png",
+          "name": "Narration Foundry screenshot",
+          "sourcePath": "images\\narration-foundry.png",
           "x": 1010,
           "y": 250,
           "width": 820,
@@ -925,8 +925,8 @@
             "size": 30
           },
           "animation": {
-            "startTime": 130.12,
-            "endTime": 135.52,
+            "startTime": 130.22,
+            "endTime": 135.27,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "slideLeft",
@@ -956,8 +956,8 @@
           "sourcePath": "sfx\\whoosh.wav",
           "volume": 0.6,
           "animation": {
-            "startTime": 129.62,
-            "endTime": 130.82,
+            "startTime": 129.72,
+            "endTime": 130.92,
             "holdUntilEnd": false
           }
         },
@@ -976,8 +976,8 @@
             "color": "#FFFFFF"
           },
           "animation": {
-            "startTime": 131.52,
-            "endTime": 135.52,
+            "startTime": 131.62,
+            "endTime": 135.27,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "slideRight",
@@ -1009,8 +1009,8 @@
             "color": "#3EE6E0"
           },
           "animation": {
-            "startTime": 131.52,
-            "endTime": 135.52,
+            "startTime": 131.62,
+            "endTime": 135.27,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "pop",
@@ -1041,8 +1041,8 @@
             "color": "#FFFFFF"
           },
           "animation": {
-            "startTime": 131.07,
-            "endTime": 135.52,
+            "startTime": 131.17,
+            "endTime": 135.27,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "slideRight",
@@ -1074,8 +1074,8 @@
             "color": "#3EE6E0"
           },
           "animation": {
-            "startTime": 131.07,
-            "endTime": 135.52,
+            "startTime": 131.17,
+            "endTime": 135.27,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "pop",
@@ -1106,8 +1106,8 @@
             "color": "#FFFFFF"
           },
           "animation": {
-            "startTime": 130.62,
-            "endTime": 135.52,
+            "startTime": 130.72,
+            "endTime": 135.27,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "slideRight",
@@ -1139,8 +1139,8 @@
             "color": "#3EE6E0"
           },
           "animation": {
-            "startTime": 130.62,
-            "endTime": 135.52,
+            "startTime": 130.72,
+            "endTime": 135.27,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "pop",
@@ -1159,7 +1159,7 @@
         {
           "type": "text",
           "id": "text233",
-          "name": "TTS Studio tagline",
+          "name": "Narration Foundry tagline",
           "text": "Text-to-speech you can direct, word by word",
           "fontFamily": "Segoe UI",
           "fontWeight": 700,
@@ -1171,8 +1171,8 @@
             "color": "#3EE6E0"
           },
           "animation": {
-            "startTime": 130.27,
-            "endTime": 135.52,
+            "startTime": 130.37,
+            "endTime": 135.27,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -1191,13 +1191,13 @@
         {
           "type": "text",
           "id": "text232",
-          "name": "TTS Studio title",
-          "text": "TTS Studio",
+          "name": "Narration Foundry title",
+          "text": "Narration Foundry",
           "fontFamily": "Impact",
           "fontWeight": 400,
-          "fontSize": 150,
+          "fontSize": 120,
           "x": 104,
-          "y": 290,
+          "y": 314.0,
           "fill": {
             "kind": "linearGradient",
             "color": "#FFFFFF",
@@ -1219,8 +1219,8 @@
             "size": 26
           },
           "animation": {
-            "startTime": 130.02,
-            "endTime": 135.52,
+            "startTime": 130.12,
+            "endTime": 135.27,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "slideRight",
@@ -1253,8 +1253,8 @@
             "color": "#C8CCE0"
           },
           "animation": {
-            "startTime": 129.92,
-            "endTime": 135.52,
+            "startTime": 130.02,
+            "endTime": 135.27,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -1308,7 +1308,7 @@
           },
           "animation": {
             "startTime": 125.02,
-            "endTime": 129.72,
+            "endTime": 129.82,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "pop",
@@ -1331,7 +1331,7 @@
           "volume": 1.0,
           "animation": {
             "startTime": 125.32,
-            "endTime": 143.12,
+            "endTime": 142.9,
             "holdUntilEnd": false
           }
         },
@@ -1407,7 +1407,7 @@
           },
           "animation": {
             "startTime": 124.72,
-            "endTime": 145.32,
+            "endTime": 145.1,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -1433,7 +1433,7 @@
           },
           "animation": {
             "startTime": 124.72,
-            "endTime": 145.32,
+            "endTime": 145.1,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -1455,7 +1455,7 @@
           "scaleX": 1,
           "animation": {
             "startTime": 124.72,
-            "endTime": 145.32,
+            "endTime": 145.1,
             "holdUntilEnd": false,
             "entrance": {
               "kind": "fade",
@@ -1483,7 +1483,7 @@
                 "tiltY": 0,
                 "opacity": 1,
                 "easing": "linear",
-                "time": 20.59999999999998
+                "time": 20.37999999999998
               }
             ]
           }

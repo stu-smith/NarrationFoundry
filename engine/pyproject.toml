@@ -1,7 +1,7 @@
 [project]
 name = "ttsengine"
 version = "0.1.0"
-description = "Kokoro TTS engine for TTS Studio: pronunciation and prosody controls, CPU inference."
+description = "Kokoro TTS engine for Narration Foundry: pronunciation and prosody controls, CPU inference."
 requires-python = ">=3.12,<3.13"
 license = "GPL-3.0-or-later"
 dependencies = [
@@ -12,7 +12,7 @@ dependencies = [
     "en-core-web-sm",
 ]
 
-# TTS Studio runs the worker from this folder (PYTHONPATH), so the project is never installed.
+# Narration Foundry runs the worker from this folder (PYTHONPATH), so the project is never installed.
 [tool.uv]
 package = false
 

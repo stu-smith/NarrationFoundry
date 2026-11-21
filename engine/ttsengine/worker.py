@@ -1,4 +1,4 @@
-"""JSON-lines worker driven by TTS Studio over stdin/stdout.
+"""JSON-lines worker driven by Narration Foundry over stdin/stdout.
 
     python -m ttsengine.worker
 

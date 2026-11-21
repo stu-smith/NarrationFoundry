@@ -1,4 +1,4 @@
-# TTS Studio
+# Narration Foundry
 
 A Windows desktop app for managing text-to-speech samples with precise control over how they
 are spoken. Each sample is plain text plus **regions**: highlighted ranges that can override
@@ -9,7 +9,7 @@ Regions can overlap freely, and their effects combine. Audio is generated on the
 The app also includes an **MCP server**, so a coding agent can create and edit projects, look
 up pronunciations and render audio.
 
-![TTS Studio with a pronunciation region selected, showing the phoneme palette and the pitch and timing view](screenshots/main-dark.png)
+![Narration Foundry with a pronunciation region selected, showing the phoneme palette and the pitch and timing view](screenshots/main-dark.png)
 
 ## Features
 
@@ -49,17 +49,19 @@ up pronunciations and render audio.
 - **Settings** (gear icon or Ctrl+,): light, dark or system theme, and links to the settings
   and speech runtime folders.
 
+<img src="screenshots/voice-recording-dark.png" alt="The voice recorder, showing the text to read, the microphone level and a finished take" width="500">
+
 ## Running
 
 Requires Windows 10/11 and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download)
 (or publish self-contained, as below).
 
 ```sh
-dotnet run --project src/TtsStudio.App
+dotnet run --project src/NarrationFoundry.App
 ```
 
 **First run.** On startup the app checks what the speech engine is missing and lists what it
-will download, with sizes, before fetching anything into `%LOCALAPPDATA%\TtsStudio\runtime`;
+will download, with sizes, before fetching anything into `%LOCALAPPDATA%\NarrationFoundry\runtime`;
 nothing is installed system-wide.
 
 1. [uv](https://github.com/astral-sh/uv) 0.13.8, a single exe pinned by version and SHA-256.
@@ -70,20 +72,20 @@ nothing is installed system-wide.
 This is about 610 MB to download (1.2 GB installed) and takes a few minutes. If you cancel,
 click the engine status pill to set it up later. Setup is logged to `runtime\engine.log`, as is
 the engine (click the pill for its log). The MCP server doesn't ask: it downloads whatever is
-missing on first use. Set `TTS_STUDIO_RUNTIME` to use a
+missing on first use. Set `NARRATION_FOUNDRY_RUNTIME` to use a
 different folder. Deleting the folder resets everything.
 
 To build a distributable folder:
 
 ```sh
-dotnet publish src/TtsStudio.App -c Release -r win-x64 --self-contained -o publish
+dotnet publish src/NarrationFoundry.App -c Release -r win-x64 --self-contained -o publish
 ```
 
-`publish/` then contains `TtsStudio.exe`, `TtsStudio.Mcp.exe` and the `engine/` folder.
+`publish/` then contains `NarrationFoundry.exe`, `NarrationFoundry.Mcp.exe` and the `engine/` folder.
 
 ## Connecting a coding agent (MCP)
 
-`TtsStudio.Mcp.exe` sits next to `TtsStudio.exe` and speaks MCP over stdio. The **MCP** button
+`NarrationFoundry.Mcp.exe` sits next to `NarrationFoundry.exe` and speaks MCP over stdio. The **MCP** button
 in the app shows the exact command for your install, and can add or remove the server for
 Claude Code and Claude Desktop in one click.
 
@@ -92,13 +94,13 @@ Claude Code and Claude Desktop in one click.
 To set it up by hand in Claude Code:
 
 ```sh
-claude mcp add tts-studio -- "C:\path\to\TtsStudio.Mcp.exe"
+claude mcp add narration-foundry -- "C:\path\to\NarrationFoundry.Mcp.exe"
 ```
 
 Or in an `.mcp.json`:
 
 ```json
-{ "mcpServers": { "tts-studio": { "command": "C:\\path\\to\\TtsStudio.Mcp.exe" } } }
+{ "mcpServers": { "narration-foundry": { "command": "C:\\path\\to\\NarrationFoundry.Mcp.exe" } } }
 ```
 
 Tools: `get_guide`, `list_voices`, `create_project`, `get_project`, `update_project_settings`,
@@ -136,9 +138,9 @@ per-line documents. The app talks to the engine over JSON lines on stdio (`worke
 
 | Path | Contents |
 |---|---|
-| `src/TtsStudio.App` | WPF app (designer control, pitch view, view model, theme) |
-| `src/TtsStudio.Core` | Project model and file format, region-preserving text edits, markup import, runtime installer, engine client |
-| `src/TtsStudio.Mcp` | MCP server |
+| `src/NarrationFoundry.App` | WPF app (designer control, pitch view, view model, theme) |
+| `src/NarrationFoundry.Core` | Project model and file format, region-preserving text edits, markup import, runtime installer, engine client |
+| `src/NarrationFoundry.Mcp` | MCP server |
 | `engine/` | Python engine; `uv run pytest` runs its tests |
 | `tests/` | .NET unit tests (`dotnet test`) |
 

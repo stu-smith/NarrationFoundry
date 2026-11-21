@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>NarrationFoundry.App</RootNamespace>
+    <AssemblyName>NarrationFoundry</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Built from Assets/AppIcon.svg (32 px and up) and Assets/AppIcon-small.svg (16-24 px). -->
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NarrationFoundry.Core\NarrationFoundry.Core.csproj" />
+    <!-- Ship the MCP server next to the app so users can point their coding agent at it. -->
+    <ProjectReference Include="..\NarrationFoundry.Mcp\NarrationFoundry.Mcp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+  </ItemGroup>
+
+</Project>

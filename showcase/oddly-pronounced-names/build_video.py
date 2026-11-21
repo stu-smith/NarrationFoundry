@@ -1,6 +1,6 @@
 """Builds oddly-pronounced-names.promoproj, the Promo Foundry project for the video.
 
-Timings come from the TTS Studio renders (narration.ttsproj -> audio/*.wav): for each entry,
+Timings come from the Narration Foundry renders (narration.ttsproj -> audio/*.wav): for each entry,
 the time the naive pronunciation starts and the time the real one starts. Re-render the
 narration and update ENTRIES if the script changes.
 
@@ -43,7 +43,7 @@ ENTRIES = [
     (2, "Woolfardisworthy", "woolfardisworthy", "TWO VILLAGES  ·  DEVON", "wool-FAR-dis-wur-thee", "WOOL-zer-ee", 10.05, 1.275, 2.25, 8.6, 9.825),
     (1, "Featherstonehaugh", "featherstonehaugh", "SURNAME  ·  17 LETTERS, 2 SYLLABLES", "FEATHER-stone-haw", "FAN-shaw", 8.8, 1.725, 2.475, 7.225, 8.6),
 ]
-INTRO_WAV, OUTRO_WAV = 9.35, 17.8
+INTRO_WAV, OUTRO_WAV = 9.35, 17.58
 
 layers = []  # bottom-most first while building; reversed on save (file is top-most first)
 counter = 0
@@ -262,9 +262,9 @@ for number, name, image, chip, naive, real, wav, naive_at, naive_end, real_at, r
 OUTRO = t
 OUTRO_VOICE = OUTRO + 0.6
 OUTRO_END = OUTRO_VOICE + OUTRO_WAV + 2.2
-TTS_AT = OUTRO_VOICE + 4.6       # "...spoken by TTS Studio"
-PF_AT = OUTRO_VOICE + 10.3       # "And the whole thing was put together in Promo Foundry"
-THANKS_AT = OUTRO_VOICE + 16.1   # "Thanks for watching!"
+NF_AT = OUTRO_VOICE + 4.7        # "...spoken by Narration Foundry"
+PF_AT = OUTRO_VOICE + 10.05      # "And the whole thing was put together in Promo Foundry"
+THANKS_AT = OUTRO_VOICE + 15.95  # "Thanks for watching!"
 
 background("outro", OUTRO, OUTRO_END, zoom_from=1.0, zoom_to=1.08, drift=0)
 flash(OUTRO)
@@ -273,20 +273,22 @@ audio("outro narration", "audio\\99-outro.wav", OUTRO_VOICE, OUTRO_WAV)
 
 q = "HOW MANY DID YOU GET RIGHT?"
 qw = measure(q, "Impact", 400, 130)
-text("question", q, (W - qw) / 2, 430, OUTRO + 0.3, TTS_AT - 0.2, family="Impact", weight=400, size=130,
+text("question", q, (W - qw) / 2, 430, OUTRO + 0.3, NF_AT - 0.2, family="Impact", weight=400, size=130,
      fill={"kind": "linearGradient", "color": GOLD, "color2": GOLD2, "angle": 90},
      shadow=shadow(8, 20, 0.85),
-     animation=anim(OUTRO + 0.3, TTS_AT - 0.2, entrance={"kind": "pop", "duration": 0.5, "easing": "elasticOut"},
+     animation=anim(OUTRO + 0.3, NF_AT - 0.2, entrance={"kind": "pop", "duration": 0.5, "easing": "elasticOut"},
                     exit={"kind": "zoomIn", "duration": 0.3, "easing": "easeIn", "fade": True}))
 audio("question impact", "sfx\\impact.wav", OUTRO + 0.3, 1.3, volume=0.6)
 
 
-def tool_card(title, tagline, bullets, at, until, accent):
+def tool_card(title, tagline, bullets, at, until, accent, title_size=150):
     """Title, tagline and bullets on the left; the visual is added separately on the right."""
     gone = {"kind": "slideLeft", "duration": 0.35, "easing": "easeIn", "fade": True, "distance": 120}
     text("made with", "MADE WITH", 110, 250, at, until, size=34, color="#C8CCE0",
          animation=anim(at, until, entrance=fade_in(0.3), exit=gone))
-    text(f"{title} title", title, 104, 290, at + 0.1, until, family="Impact", weight=400, size=150,
+    # A smaller title keeps its baseline, so the tagline below stays where it is.
+    text(f"{title} title", title, 104, 290 + (150 - title_size) * 0.8, at + 0.1, until, family="Impact",
+         weight=400, size=title_size,
          fill={"kind": "linearGradient", "color": "#FFFFFF", "color2": accent, "angle": 90},
          shadow=shadow(8, 20, 0.85), glow={"isEnabled": True, "color": accent, "opacity": 0.45, "size": 26},
          animation=anim(at + 0.1, until, entrance={"kind": "slideRight", "duration": 0.5, "easing": "backOut",
@@ -304,14 +306,14 @@ def tool_card(title, tagline, bullets, at, until, accent):
     audio("card whoosh", "sfx\\whoosh.wav", at - 0.3, 1.2, volume=0.6)
 
 
-# TTS Studio: its own screenshot, tilted towards the viewer
-tool_card("TTS Studio", "Text-to-speech you can direct, word by word",
+# Narration Foundry: its own screenshot, tilted towards the viewer (a smaller title clears it)
+tool_card("Narration Foundry", "Text-to-speech you can direct, word by word",
           ["Every word of narration in this video", "Custom pronunciations for every name",
-           "Pitch, pauses, emphasis and pace"], TTS_AT, PF_AT - 0.1, CYAN)
-add("image", "TTS Studio screenshot", sourcePath="images\\tts-studio.png", x=1010, y=250, width=820, height=520,
-    stretch="uniform", cornerRadius=14, tiltY=-14, shadow=shadow(16, 40, 0.8),
+           "Pitch, pauses, emphasis and pace"], NF_AT, PF_AT - 0.1, CYAN, title_size=120)
+add("image", "Narration Foundry screenshot", sourcePath="images\\narration-foundry.png", x=1010, y=250, width=820,
+    height=520, stretch="uniform", cornerRadius=14, tiltY=-14, shadow=shadow(16, 40, 0.8),
     glow={"isEnabled": True, "color": CYAN, "opacity": 0.35, "size": 30},
-    animation=anim(TTS_AT + 0.2, PF_AT - 0.1,
+    animation=anim(NF_AT + 0.2, PF_AT - 0.1,
                    entrance={"kind": "slideLeft", "duration": 0.6, "easing": "backOut", "fade": True, "distance": 300},
                    idle={"kind": "float", "amplitude": 8, "period": 3},
                    exit={"kind": "slideRight", "duration": 0.35, "easing": "easeIn", "fade": True, "distance": 200}))
@@ -344,7 +346,7 @@ text("thanks", thanks, (W - tw) / 2, 330, THANKS_AT, OUTRO_END, family="Impact",
                     idle={"kind": "pulse", "amplitude": 2, "period": 1.4}))
 audio("thanks impact", "sfx\\impact.wav", THANKS_AT, 1.3, volume=0.6)
 credits = [
-    ("Narration", "TTS Studio  ·  Kokoro-82M"),
+    ("Narration", "Narration Foundry  ·  Kokoro-82M"),
     ("Video", "Promo Foundry"),
     ("Artwork", "ComfyUI  ·  Qwen Image 2.1"),
     ("Music & sound effects", "SoundFX Foundry"),

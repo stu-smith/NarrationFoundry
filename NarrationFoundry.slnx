@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NarrationFoundry.Core/NarrationFoundry.Core.csproj" />
+    <Project Path="src/NarrationFoundry.Mcp/NarrationFoundry.Mcp.csproj" />
+    <Project Path="src/NarrationFoundry.App/NarrationFoundry.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NarrationFoundry.Core.Tests/NarrationFoundry.Core.Tests.csproj" />
+  </Folder>
+</Solution>
