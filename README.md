@@ -51,6 +51,16 @@ up pronunciations and render audio.
 
 <img src="screenshots/voice-recording-dark.png" alt="The voice recorder, showing the text to read, the microphone level and a finished take" width="500">
 
+## Example
+
+[![10 British Names You're Saying Wrong, on YouTube](https://img.youtube.com/vi/R3OBoAFE8sA/maxresdefault.jpg)](https://youtu.be/R3OBoAFE8sA)
+
+[**10 British Names You're Saying Wrong**](https://youtu.be/R3OBoAFE8sA) is a countdown of
+British surnames and place names that sound nothing like they look. All the narration comes from
+Narration Foundry. Each name is read twice: once as spelled, with a rising "question" contour,
+and once with its real pronunciation set by a region. The project files and build scripts are in
+[`showcase/oddly-pronounced-names`](showcase/oddly-pronounced-names).
+
 ## Running
 
 Requires Windows 10/11 and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download)
