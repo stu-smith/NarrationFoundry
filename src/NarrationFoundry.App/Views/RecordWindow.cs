@@ -7,20 +7,27 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using NarrationFoundry.App.Services;
+using NarrationFoundry.Core.Engine;
 
 namespace NarrationFoundry.App.Views;
 
 /// <summary>
 /// Records someone reading a sample's text: shows the text, a microphone picker with a level meter,
-/// record/stop, and playback of the take before it is kept. Space records or stops, Enter keeps the
-/// take, Esc cancels. Saves to <see cref="Output"/> only when the take is kept.
+/// record/stop, and playback of the take before it is kept. Given the sample's synthesis settings, it
+/// also plays the voice following the take, at a strength set with a slider. Space records or stops,
+/// Enter keeps the take, Esc cancels. Saves to <see cref="Output"/> only when the take is kept.
 /// </summary>
 public sealed class RecordWindow : Window
 {
+    private static readonly string TempFolder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "NarrationFoundry");
+
     private readonly VoiceRecorder _recorder = new();
     private readonly MediaPlayer _player = new();
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(50) };
-    private readonly string _take = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "NarrationFoundry", $"take-{Guid.NewGuid():N}.wav");
+    private readonly string _take = System.IO.Path.Combine(TempFolder, $"take-{Guid.NewGuid():N}.wav");
+    private readonly string _voiceStem = System.IO.Path.Combine(TempFolder, $"voice-{Guid.NewGuid():N}");
+    private readonly SynthesisRequest? _voice;
+    private readonly EngineService? _engine;
 
     private readonly ComboBox _devices = new() { MinWidth = 260 };
     private readonly Border _meter = new() { Height = 8, CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
@@ -33,11 +40,22 @@ public sealed class RecordWindow : Window
     private readonly Button _play = new();
     private readonly TextBlock _playLabel = new() { Text = "Play take", Margin = new Thickness(8, 0, 0, 0) };
     private readonly Button _use = new() { Content = "Use recording", MinWidth = 120, Margin = new Thickness(8, 0, 0, 0) };
+    private readonly Button _playVoice = new();
+    private readonly TextBlock _playVoiceLabel = new() { Text = "Play voice", Margin = new Thickness(8, 0, 0, 0) };
+    private readonly Slider _strength = new()
+    {
+        Minimum = 0, Maximum = 1, TickFrequency = 0.05, IsSnapToTickEnabled = true, SmallChange = 0.05, LargeChange = 0.25,
+        Width = 180, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0), Focusable = false,
+    };
+    private readonly TextBlock _strengthValue = new() { Width = 40, VerticalAlignment = VerticalAlignment.Center };
 
     private volatile float _peak;
     private float _shownLevel;
     private float _takePeak;
-    private bool _hasTake, _playing;
+    private bool _hasTake, _rendering, _closed;
+    private TextBlock? _playingLabel; // the label of the button whose audio is playing
+    private int _takeNumber;
+    private (int Take, double Strength, string File)? _rendered; // the last voice render, reused while nothing changes
 
     /// <summary>Where the take is saved when the user keeps it.</summary>
     public string Output { get; }
@@ -45,10 +63,16 @@ public sealed class RecordWindow : Window
     /// <summary>Length of the kept take.</summary>
     public double Seconds { get; private set; }
 
+    /// <summary>How closely the voice should follow the take (0..1), as last set on the slider.</summary>
+    public double ReferenceStrength => _strength.Value;
+
     /// <param name="standalone">Opened on its own (by a coding agent through the MCP server) rather than from the app.</param>
-    public RecordWindow(string text, string? title, string output, bool standalone = false)
+    /// <param name="voice">The sample's synthesis settings; with <paramref name="engine"/>, enables playing the voice following the take.</param>
+    public RecordWindow(string text, string? title, string output, bool standalone = false,
+                        SynthesisRequest? voice = null, EngineService? engine = null)
     {
         Output = output;
+        if (voice is not null && engine is not null) (_voice, _engine) = (voice, engine);
         Title = "Record a reading — Narration Foundry";
         Width = 680;
         SizeToContent = SizeToContent.Height;
@@ -112,12 +136,37 @@ public sealed class RecordWindow : Window
         _status.SetResourceReference(TextBlock.ForegroundProperty, "TextDimBrush");
         panel.Children.Add(_status);
 
+        // The voice following the take, at a chosen strength.
+        if (_voice is not null)
+        {
+            var voiceRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+            _playVoice.Style = (Style)FindResource("SubtleButton");
+            _playVoice.Margin = new Thickness(-8, 0, 0, 0);
+            _playVoice.MinWidth = 120;
+            _playVoice.HorizontalContentAlignment = HorizontalAlignment.Left;
+            _playVoice.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { Glyph("\uE768"), _playVoiceLabel } };
+            _playVoice.ToolTip = "Play the voice following this take, as it will sound in the project";
+            _playVoice.Click += (_, _) => TogglePlayVoice();
+            _playVoice.IsEnabled = false;
+            voiceRow.Children.Add(_playVoice);
+            voiceRow.Children.Add(new TextBlock { Text = "Follow recording", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) });
+            _strength.ToolTip = "How closely the voice follows your timing and intonation: 0% ignores the take, 100% follows it fully";
+            _strength.Value = Math.Clamp(_voice.ReferenceStrength, 0, 1);
+            _strength.ValueChanged += (_, _) => ShowStrength();
+            voiceRow.Children.Add(_strength);
+            voiceRow.Children.Add(_strengthValue);
+            ShowStrength();
+            panel.Children.Add(voiceRow);
+        }
+
         // Take controls.
         var row = new DockPanel { Margin = new Thickness(0, 14, 0, 0), LastChildFill = false };
         _play.Style = (Style)FindResource("SubtleButton");
         _play.Margin = new Thickness(-8, 0, 0, 0);
+        _play.MinWidth = 120;
+        _play.HorizontalContentAlignment = HorizontalAlignment.Left;
         _play.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { Glyph("\uE768"), _playLabel } };
-        _play.Click += (_, _) => TogglePlayback();
+        _play.Click += (_, _) => TogglePlayTake();
         _play.IsEnabled = false;
         DockPanel.SetDock(_play, Dock.Left);
         row.Children.Add(_play);
@@ -138,9 +187,15 @@ public sealed class RecordWindow : Window
         _tick.Tick += (_, _) => OnTick();
         _devices.SelectionChanged += (_, _) => OpenDevice();
         PreviewKeyDown += OnKey;
-        Loaded += (_, _) => LoadDevices();
+        Loaded += (_, _) =>
+        {
+            LoadDevices();
+            WarmUpEngine();
+        };
         Closed += (_, _) => CleanUp();
     }
+
+    private void ShowStrength() => _strengthValue.Text = $"{_strength.Value:0%}";
 
     private TextBlock Dim(string text, double top, double bottom)
     {
@@ -232,6 +287,11 @@ public sealed class RecordWindow : Window
     private void StartRecording()
     {
         if (!_record.IsEnabled) return;
+        if (_rendering)
+        {
+            SetStatus("The voice is still rendering from this take; record again when it has finished.");
+            return;
+        }
         StopPlayback();
         _player.Close(); // release the previous take
         try
@@ -246,7 +306,7 @@ public sealed class RecordWindow : Window
         _takePeak = 0;
         _recordDot.Visibility = Visibility.Collapsed;
         _stopSquare.Visibility = Visibility.Visible;
-        _devices.IsEnabled = _play.IsEnabled = _use.IsEnabled = false;
+        _devices.IsEnabled = _play.IsEnabled = _playVoice.IsEnabled = _use.IsEnabled = false;
         SetStatus("Recording… press Stop (or Space) when you've finished.");
     }
 
@@ -259,35 +319,134 @@ public sealed class RecordWindow : Window
         _devices.IsEnabled = true;
         _clock.Text = Clock(Seconds);
         _hasTake = Seconds >= 0.3;
-        _play.IsEnabled = _use.IsEnabled = _hasTake;
+        _takeNumber++;
+        _play.IsEnabled = _playVoice.IsEnabled = _use.IsEnabled = _hasTake;
         if (!_hasTake) SetStatus("That was too short to use. Press Record to try again.", warning: true);
         else if (_takePeak < 0.02) SetStatus("This take is almost silent. Check the microphone isn't muted, then record again.", warning: true);
         else SetStatus(TakeSummary());
         if (_hasTake) _use.Focus();
     }
 
-    private string TakeSummary() => $"Take: {Seconds:0.0} s. Play it back, record again, or use it (Enter).";
+    private string TakeSummary() => _voice is null
+        ? $"Take: {Seconds:0.0} s. Play it back, record again, or use it (Enter)."
+        : $"Take: {Seconds:0.0} s. Play it back or hear the voice follow it, record again, or use it (Enter).";
 
-    private void TogglePlayback()
+    private void TogglePlayTake()
     {
-        if (_playing)
-        {
-            StopPlayback();
-            return;
-        }
-        if (!_hasTake || !File.Exists(_take)) return;
-        _player.Open(new Uri(_take));
+        if (_playingLabel == _playLabel) StopPlayback();
+        else if (_hasTake && File.Exists(_take)) Play(_take, _playLabel);
+    }
+
+    private void Play(string file, TextBlock label)
+    {
+        StopPlayback();
+        _player.Open(new Uri(file));
         _player.Play();
-        _playing = true;
-        _playLabel.Text = "Stop";
+        _playingLabel = label;
+        label.Text = "Stop";
     }
 
     private void StopPlayback()
     {
-        if (!_playing) return;
+        if (_playingLabel is null) return;
         _player.Stop();
-        _playing = false;
+        _playingLabel = null;
         _playLabel.Text = "Play take";
+        _playVoiceLabel.Text = "Play voice";
+    }
+
+    // ------------------------------------------------------------------ the voice following the take
+
+    /// <summary>Starts the speech engine while the user records, so the first "Play voice" is quick.</summary>
+    private async void WarmUpEngine()
+    {
+        if (_engine is null || _engine.State == EngineState.Ready || !_engine.Runtime.IsSetUp) return; // setup is offered on "Play voice"
+        try
+        {
+            await _engine.GetAsync();
+        }
+        catch (Exception e) when (IsEngineFailure(e))
+        {
+            // Reported if the user asks for the voice.
+        }
+    }
+
+    /// <summary>Downloads or updates what the engine is missing, after asking; returns whether it is now set up.</summary>
+    private async Task<bool> SetUpEngineAsync()
+    {
+        SetStatus("Checking what the speech engine needs to download…");
+        var plan = await Task.Run(() => _engine!.Runtime.PlanAsync());
+        if (_closed) return false;
+        if (!plan.IsComplete) SetStatus("Setting up the speech engine…");
+        bool ready = await SetupWindow.RunAsync(this, _engine!, plan);
+        if (ready && !_closed) SetStatus("Starting the speech engine, then rendering the voice following your take…");
+        return ready;
+    }
+
+    private static bool IsEngineFailure(Exception e) =>
+        e is EngineException or InvalidOperationException or IOException or System.Net.Http.HttpRequestException;
+
+    /// <summary>Renders the sample following the current take at the slider's strength (unless already rendered), then plays it.</summary>
+    private async void TogglePlayVoice()
+    {
+        if (_playingLabel == _playVoiceLabel)
+        {
+            StopPlayback();
+            return;
+        }
+        if (_voice is null || _engine is null || !_hasTake || _rendering || _recorder.IsRecording) return;
+        double strength = _strength.Value;
+        int take = _takeNumber;
+        if (_rendered is { } done && done.Take == take && done.Strength == strength && File.Exists(done.File))
+        {
+            Play(done.File, _playVoiceLabel);
+            return;
+        }
+
+        StopPlayback();
+        _rendering = true;
+        _playVoice.IsEnabled = false;
+        _playVoiceLabel.Text = "Rendering…";
+        SetStatus(_engine.State == EngineState.Ready
+            ? "Rendering the voice following your take…"
+            : "Starting the speech engine, then rendering the voice following your take…");
+        var request = new SynthesisRequest
+        {
+            Text = _voice.Text, Regions = _voice.Regions, Voice = _voice.Voice, Speed = _voice.Speed, Pitch = _voice.Pitch,
+            PitchRange = _voice.PitchRange, Lexicon = _voice.Lexicon,
+            ReferenceAudio = _take, ReferenceStrength = strength, Output = $"{_voiceStem}-{take}-{strength * 100:0}.wav",
+        };
+        SynthesisResult result;
+        try
+        {
+            if (!_engine.Runtime.IsSetUp && !await SetUpEngineAsync())
+            {
+                if (!_closed) SetStatus("The voice needs the speech engine, which isn't set up. Press Play voice to set it up.", warning: true);
+                return;
+            }
+            var client = await _engine.GetAsync();
+            result = await client.SynthesizeAsync(request);
+        }
+        catch (Exception e) when (IsEngineFailure(e))
+        {
+            if (!_closed) SetStatus("Couldn't render the voice: " + e.Message, warning: true);
+            return;
+        }
+        finally
+        {
+            _rendering = false;
+            if (!_closed)
+            {
+                _playVoiceLabel.Text = "Play voice";
+                _playVoice.IsEnabled = _hasTake && !_recorder.IsRecording;
+            }
+        }
+        if (_closed) return;
+        _rendered = (take, strength, result.Output);
+        SetStatus(result.Warnings.Count > 0
+            ? $"The voice at {strength:0%}: {result.Duration:0.0} s, with a warning: {result.Warnings[0]}"
+            : $"The voice following your take at {strength:0%}: {result.Duration:0.0} s. Move the slider and play it again to compare.");
+        Play(result.Output, _playVoiceLabel);
     }
 
     private void Keep()
@@ -324,14 +483,17 @@ public sealed class RecordWindow : Window
 
     private void CleanUp()
     {
+        _closed = true;
         _tick.Stop();
         _recorder.Dispose();
         _player.Close();
         try
         {
             if (File.Exists(_take)) File.Delete(_take);
+            foreach (string voice in Directory.EnumerateFiles(TempFolder, System.IO.Path.GetFileName(_voiceStem) + "-*.wav"))
+                File.Delete(voice);
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
         }
     }

@@ -27,8 +27,9 @@ public static class ProjectFile
     {
         var project = JsonSerializer.Deserialize<Project>(json, JsonOptions)
                       ?? throw new InvalidDataException("The project file is empty.");
-        if (project.Format != Project.FormatName)
+        if (project.Format is not (Project.FormatName or Project.LegacyFormatName))
             throw new InvalidDataException($"Not a Narration Foundry project (format '{project.Format}').");
+        project.Format = Project.FormatName;
         if (project.Version > Project.CurrentVersion)
             throw new InvalidDataException($"The project was saved by a newer version of Narration Foundry (format version {project.Version}).");
         Normalize(project);

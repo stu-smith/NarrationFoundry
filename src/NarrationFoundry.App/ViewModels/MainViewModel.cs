@@ -887,10 +887,12 @@ public sealed partial class MainViewModel : ObservableObject
                  "Save", "Cancel") != 0 || !Save()))
             return;
         Player.Stop();
-        var recorder = new RecordWindow(s.Text, s.Name, ReferenceRecordings.NewRecordingPath(ProjectPath!, s.Name)) { Owner = _window };
+        var recorder = new RecordWindow(s.Text, s.Name, ReferenceRecordings.NewRecordingPath(ProjectPath!, s.Name),
+                                        voice: SynthesisRequest.For(Project, s, "", projectPath: ProjectPath), engine: Engine) { Owner = _window };
         if (recorder.ShowDialog() != true) return;
         s.ReferenceAudio = ReferenceRecordings.Store(recorder.Output, ProjectPath);
-        Status = $"Recorded {Path.GetFileName(recorder.Output)} ({recorder.Seconds:0.0} s); the voice now follows it" +
+        s.ReferenceStrength = Math.Round(recorder.ReferenceStrength, 2);
+        Status = $"Recorded {Path.GetFileName(recorder.Output)} ({recorder.Seconds:0.0} s); the voice now follows it at {s.ReferenceStrength:0%}" +
                  (s.Text.Contains('\n') ? ". Note: a recording is only followed on single-line text." : ".");
     }
 
@@ -942,11 +944,7 @@ public sealed partial class MainViewModel : ObservableObject
         Status = "Checking what the speech engine needs to download…";
         var plan = await Task.Run(() => Engine.Runtime.PlanAsync());
         Status = previous;
-        if (plan.IsComplete) return;
-        if (plan.Downloads.Count == 0)
-            await Engine.Runtime.InstallAsync(plan, Engine.Log); // nothing to download (e.g. the lock changed to versions already present)
-        else
-            new SetupWindow(Engine.Runtime, plan, Engine.Log) { Owner = _window }.ShowDialog();
+        await SetupWindow.RunAsync(_window, Engine, plan);
     }
 
     /// <summary>Shows the engine log, or offers setup again if the user declined it.</summary>

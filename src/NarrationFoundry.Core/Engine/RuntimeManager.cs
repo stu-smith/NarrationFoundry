@@ -74,12 +74,17 @@ public sealed partial class RuntimeManager
     public string ModelCacheDir => Path.Combine(Root, "hf");
     private string PythonInstallDir => Path.Combine(Root, "python");
     private string ModelRepoDir => Path.Combine(ModelCacheDir, "hub", "models--" + ModelRepo.Replace("/", "--"));
-    private string Marker => Path.Combine(VenvDir, ".tts-studio-installed");
+    private string Marker => Path.Combine(VenvDir, ".narration-foundry-installed");
+
+    /// <summary>The install marker written under the app's earlier name (TTS Studio); still honoured.</summary>
+    private string LegacyMarker => Path.Combine(VenvDir, ".tts-studio-installed");
 
     private static (string Asset, string Sha256, long Bytes) UvBuild =>
         UvBuilds.TryGetValue(RuntimeInformation.OSArchitecture, out var build) ? build : UvBuilds[Architecture.X64];
 
-    public bool IsInstalled => File.Exists(Python) && File.Exists(Marker) && File.ReadAllText(Marker) == LockHash();
+    public bool IsInstalled => File.Exists(Python) && (Marks(Marker) || Marks(LegacyMarker));
+
+    private bool Marks(string marker) => File.Exists(marker) && File.ReadAllText(marker) == LockHash();
 
     /// <summary>Nothing left to download: the runtime is installed and the model weights cached.</summary>
     public bool IsSetUp => IsInstalled && IsModelCached;
@@ -178,6 +183,7 @@ public sealed partial class RuntimeManager
         if (code != 0) throw new InvalidOperationException($"Installing the engine packages failed (uv exit code {code}). See the log for details.");
 
         File.WriteAllText(Marker, LockHash());
+        File.Delete(LegacyMarker);
         tracker?.Complete(RuntimeComponent.Python);
         tracker?.Complete(RuntimeComponent.Packages);
         log?.Report("Speech engine runtime installed.");

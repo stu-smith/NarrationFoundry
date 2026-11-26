@@ -1,4 +1,5 @@
 using System.Text.Json;
+using NarrationFoundry.Core.Engine;
 
 namespace NarrationFoundry.Core;
 
@@ -19,6 +20,12 @@ public sealed class RecordingRequest
     /// <summary>Where to save the WAV.</summary>
     public string Output { get; set; } = "";
 
+    /// <summary>
+    /// The sample's synthesis settings, so the recorder can play the voice following a take; its
+    /// ReferenceStrength is where the recorder's strength slider starts. No voice preview if null.
+    /// </summary>
+    public SynthesisRequest? Voice { get; set; }
+
     public static string ResultPath(string requestPath) => requestPath + ".result.json";
 
     public static RecordingRequest Load(string path) =>
@@ -36,6 +43,9 @@ public sealed class RecordingResult
 
     public string? Output { get; set; }
     public double? Seconds { get; set; }
+
+    /// <summary>The strength the user last chose for following the take, if the recorder offered the voice preview.</summary>
+    public double? ReferenceStrength { get; set; }
     public string? Error { get; set; }
 
     public static RecordingResult? Load(string path) =>

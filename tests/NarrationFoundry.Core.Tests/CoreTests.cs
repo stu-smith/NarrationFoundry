@@ -141,7 +141,7 @@ public class ProjectFileTests
     }
 
     [Fact]
-    public void Normalizes_bad_regions_and_rejects_other_formats()
+    public void Normalizes_bad_regions_upgrades_the_old_format_name_and_rejects_other_formats()
     {
         const string json = """
             { "format": "tts-studio-project", "version": 1, "samples": [
@@ -152,6 +152,8 @@ public class ProjectFileTests
         Assert.NotEqual(p.Samples[0].Id, p.Samples[1].Id);
         var r = Assert.Single(p.Samples[0].Regions);
         Assert.Equal((2, 5), (r.Start, r.End));
+        Assert.Equal("narration-foundry-project", p.Format); // read under the app's old name, saved under the new
+        Assert.Contains("\"narration-foundry-project\"", ProjectFile.Serialize(p));
         Assert.Throws<InvalidDataException>(() => ProjectFile.Parse("""{ "format": "other" }"""));
     }
 
@@ -256,7 +258,7 @@ public class ReferenceRecordingTests
     public void Loading_cleans_up_reference_settings_and_round_trips()
     {
         string json = """
-            {"format":"tts-studio-project","version":1,"samples":[
+            {"format":"narration-foundry-project","version":1,"samples":[
               {"id":"a","text":"One.","referenceAudio":"take.wav","referenceStrength":7},
               {"id":"b","text":"Two.","referenceAudio":"  ","referenceStrength":-1}]}
             """;
@@ -309,14 +311,21 @@ public class RecordingTests
     public void Requests_and_results_round_trip()
     {
         string path = Path.Combine(Path.GetTempPath(), $"req-{Guid.NewGuid():N}.json");
-        new RecordingRequest { Text = "Hello.", Title = "Greeting", Output = @"C:\x\y.wav" }.Save(path);
+        var project = new Project();
+        var sample = new Sample { Name = "Greeting", Text = "Hello.", Voice = "bf_emma", ReferenceStrength = 0.6 };
+        sample.Regions.Add(new Region { Start = 0, End = 5, Pitch = 2 });
+        new RecordingRequest { Text = "Hello.", Title = "Greeting", Output = @"C:\x\y.wav", Voice = SynthesisRequest.For(project, sample, "") }.Save(path);
         var req = RecordingRequest.Load(path);
         Assert.Equal(("Hello.", "Greeting", @"C:\x\y.wav"), (req.Text, req.Title, req.Output));
+        Assert.Equal(("Hello.", "bf_emma", 0.6, 2.0), (req.Voice!.Text, req.Voice.Voice, req.Voice.ReferenceStrength, req.Voice.Regions.Single().Pitch));
 
         Assert.Null(RecordingResult.Load(RecordingRequest.ResultPath(path)));
-        new RecordingResult { Outcome = "saved", Output = req.Output, Seconds = 2.5 }.Save(RecordingRequest.ResultPath(path));
+        new RecordingResult { Outcome = "saved", Output = req.Output, Seconds = 2.5, ReferenceStrength = 0.75 }.Save(RecordingRequest.ResultPath(path));
         var result = RecordingResult.Load(RecordingRequest.ResultPath(path))!;
-        Assert.Equal(("saved", 2.5), (result.Outcome, result.Seconds));
+        Assert.Equal(("saved", 2.5, 0.75), (result.Outcome, result.Seconds, result.ReferenceStrength));
+
+        new RecordingRequest { Text = "Hello.", Output = @"C:\x\y.wav" }.Save(path);
+        Assert.Null(RecordingRequest.Load(path).Voice); // older callers: no voice preview
         File.Delete(path);
         File.Delete(RecordingRequest.ResultPath(path));
     }

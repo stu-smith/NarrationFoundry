@@ -21,6 +21,19 @@ public sealed class SetupWindow : Window
     private CancellationTokenSource? _cts;
     private Task? _install;
 
+    /// <summary>
+    /// Carries out a plan from <see cref="RuntimeManager.PlanAsync"/>: installs straight away when there is
+    /// nothing to download (e.g. the lock changed to versions already present), otherwise asks the user
+    /// first in this window. Returns whether the engine is now set up.
+    /// </summary>
+    public static async Task<bool> RunAsync(Window owner, EngineService engine, RuntimePlan plan)
+    {
+        if (plan.IsComplete) return true;
+        if (plan.Downloads.Count == 0) await engine.Runtime.InstallAsync(plan, engine.Log);
+        else new SetupWindow(engine.Runtime, plan, engine.Log) { Owner = owner }.ShowDialog();
+        return engine.Runtime.IsSetUp;
+    }
+
     public SetupWindow(RuntimeManager runtime, RuntimePlan plan, IProgress<string>? log)
     {
         _runtime = runtime;

@@ -5,7 +5,10 @@ namespace NarrationFoundry.Core.Model;
 
 public sealed partial class Project : ObservableObject
 {
-    public const string FormatName = "tts-studio-project";
+    public const string FormatName = "narration-foundry-project";
+
+    /// <summary>The format name before the app was renamed from TTS Studio; still read, and saved as <see cref="FormatName"/>.</summary>
+    public const string LegacyFormatName = "tts-studio-project";
     public const int CurrentVersion = 1;
 
     public string Format { get; set; } = FormatName;

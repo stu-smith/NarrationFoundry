@@ -1,5 +1,5 @@
 {
-  "format": "tts-studio-project",
+  "format": "narration-foundry-project",
   "version": 1,
   "name": "Top Ten Oddly Pronounced British Names",
   "defaultVoice": "bf_emma",
@@ -14,6 +14,7 @@
       "text": "Britain is full of names that seem designed to trip you up. Here are ten surnames and place names that sound nothing like they look. Let's count them down!",
       "pitch": 0,
       "pitchRange": 1,
+      "referenceAudio": "reference\\00-intro-take3.wav",
       "referenceStrength": 1,
       "regions": [
         {
@@ -433,8 +434,8 @@
     },
     {
       "id": "de1c7d58",
-      "name": "04-happisburgh",
-      "text": "Number four. Happisburgh? This Norfolk village is famous for its red and white striped lighthouse. The locals call it... Happisburgh.",
+      "name": "04-happisburgh-a",
+      "text": "Number four. Happisburgh?",
       "pitch": 0,
       "pitchRange": 1,
       "referenceStrength": 1,
@@ -463,35 +464,58 @@
           "start": 13,
           "end": 24,
           "pronunciation": "hˈapɪzbɜːɡ"
-        },
+        }
+      ],
+      "exportName": "04-happisburgh-a"
+    },
+    {
+      "id": "b46fd72b",
+      "name": "04-happisburgh-b",
+      "text": "This Norfolk village is famous for its red and white striped lighthouse.",
+      "pitch": 0,
+      "pitchRange": 1,
+      "referenceAudio": "reference\\04-happisburgh-b.wav",
+      "referenceStrength": 1,
+      "regions": [
         {
-          "id": "4aba36e0",
-          "start": 87,
-          "end": 98,
+          "id": "3a956a76",
+          "start": 61,
+          "end": 72,
           "pauseAfterMs": 200
-        },
+        }
+      ],
+      "exportName": "04-happisburgh-b"
+    },
+    {
+      "id": "7a06ba34",
+      "name": "04-happisburgh-c",
+      "text": "The locals call it... Happisburgh.",
+      "pitch": 0,
+      "pitchRange": 1,
+      "referenceStrength": 1,
+      "regions": [
         {
-          "id": "d927d758",
-          "start": 115,
-          "end": 120,
+          "id": "ecadfe53",
+          "start": 16,
+          "end": 21,
           "pauseAfterMs": 400
         },
         {
-          "id": "313e4004",
-          "start": 121,
-          "end": 132,
+          "id": "8bafc5d4",
+          "start": 22,
+          "end": 33,
           "pronunciation": "hˈAzbəɹə"
         },
         {
-          "id": "903c7d6d",
-          "start": 121,
-          "end": 132,
+          "id": "9a5f171d",
+          "start": 22,
+          "end": 33,
           "pitch": 1,
           "rate": 0.8,
           "volume": 2
         }
       ],
-      "exportName": "04-happisburgh"
+      "exportName": "04-happisburgh-c"
     },
     {
       "id": "8b9ef335",

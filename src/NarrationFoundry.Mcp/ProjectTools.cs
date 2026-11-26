@@ -308,15 +308,18 @@ public sealed class ProjectTools(EngineService engine)
 
     [McpServerTool(Name = "record_reading")]
     [Description("Opens Narration Foundry's voice recorder on the user's screen, showing the sample's text with record, stop, play-back and keep controls, so the user can record themselves reading it. " +
+                 "The user can also play the voice following their take, with a slider for how closely it follows. " +
                  "Waits until they keep a take or cancel (this can take a few minutes; tell the user to look for the recorder window). " +
-                 "A kept take is saved as a WAV and attached as the sample's referenceAudio, so the speech follows its timing and intonation. Only used on single-line samples.")]
+                 "A kept take is saved as a WAV and attached as the sample's referenceAudio, so the speech follows its timing and intonation, " +
+                 "at the strength the user chose on the slider. Only used on single-line samples.")]
     public async Task<string> RecordReading(
         [Description(PathDesc)] string path,
         [Description(SampleDesc)] string sample,
         [Description("Where to save the WAV; default recordings/<sample name>.wav next to the project (numbered if taken).")] string? output = null,
-        [Description("How closely to follow the recording, 0..1 (default: keep the sample's setting, initially 1).")] double? referenceStrength = null,
+        [Description("Where the recorder's slider for how closely to follow the recording starts, 0..1 (default: the sample's setting, initially 1). The strength the user leaves it at is saved.")] double? referenceStrength = null,
         CancellationToken ct = default)
     {
+        if (referenceStrength is not null) CheckRange("referenceStrength", referenceStrength.Value, 0, 1);
         var (project, full) = Load(path);
         var s = FindSample(project, sample);
         if (string.IsNullOrWhiteSpace(s.Text)) throw new McpException("The sample has no text to read.");
@@ -329,7 +332,9 @@ public sealed class ProjectTools(EngineService engine)
         string dir = Path.Combine(Path.GetTempPath(), "NarrationFoundry");
         Directory.CreateDirectory(dir);
         string requestPath = Path.Combine(dir, $"record-{Guid.NewGuid():N}.json");
-        new RecordingRequest { Text = s.Text, Title = s.Name, Output = wav }.Save(requestPath);
+        var voice = SynthesisRequest.For(project, s, "", projectPath: full);
+        voice.ReferenceStrength = referenceStrength ?? s.ReferenceStrength;
+        new RecordingRequest { Text = s.Text, Title = s.Name, Output = wav, Voice = voice }.Save(requestPath);
         RecordingResult? result;
         try
         {
@@ -360,7 +365,7 @@ public sealed class ProjectTools(EngineService engine)
         return Edit(path, (p, f) =>
         {
             var target = FindSample(p, s.Id);
-            ApplyReference(target, f, wav, referenceStrength);
+            ApplyReference(target, f, wav, result.ReferenceStrength ?? referenceStrength);
             return new { outcome = "saved", recording = wav, seconds = result.Seconds, sample = SampleDetail(target) };
         });
     }
