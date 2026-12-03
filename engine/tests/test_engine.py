@@ -3,7 +3,8 @@
 import numpy as np
 import pytest
 
-from ttsengine.engine import F0_RATE, Engine
+from ttsengine import breath
+from ttsengine.engine import F0_RATE, SAMPLE_RATE, Engine
 from ttsengine.prosody import Reference
 
 
@@ -94,3 +95,64 @@ def test_long_text_is_chunked(engine):
     assert len(r.phonemes) > 1 and all(len(ps) <= 510 for ps in r.phonemes)
     starts = [t.start for t in r.tokens if t.start is not None]
     assert starts == sorted(starts)
+
+
+def _spoken(result):
+    return [t for t in result.tokens if t.start is not None and t.source != "punct"]
+
+
+def test_timings_are_ordered_and_within_the_audio_with_pauses_and_lines(engine):
+    plain = engine.synthesize("One, two three.\nFour five.")
+    paused = engine.synthesize("One, {pause 500} two three.\nFour five.")
+    for r in (plain, paused):
+        words = _spoken(r)
+        assert all(a.end <= b.start + 1e-6 for a, b in zip(words, words[1:]))
+        assert all(t.start < t.end for t in words)
+        assert words[-1].end <= r.duration + 1e-6
+        assert [t.line for t in words] == [0, 0, 0, 1, 1]
+    shift = [p.start - q.start for p, q in zip(_spoken(paused), _spoken(plain))]
+    assert shift[0] == pytest.approx(0, abs=0.01)
+    assert all(s == pytest.approx(0.5, abs=0.05) for s in shift[1:])
+
+
+def test_line_gap_sets_the_silence_between_lines(engine):
+    short = engine.synthesize("First line.\nSecond line.", line_gap=0.1)
+    long = engine.synthesize("First line.\nSecond line.", line_gap=0.9)
+    assert long.duration - short.duration == pytest.approx(0.8, abs=0.01)
+    second = lambda r: _word(r, "Second").start
+    assert second(long) - second(short) == pytest.approx(0.8, abs=0.01)
+
+
+def test_breaths_fill_pauses_quietly_and_repeat_exactly(engine):
+    text = "This is the first sentence. And this is the second.\nA new line."
+    off = engine.synthesize(text)
+    on = engine.synthesize(text, breaths="natural")
+    again = engine.synthesize(text, breaths="natural")
+    subtle = engine.synthesize(text, breaths="subtle")
+
+    def between_lines(r):
+        line_end = max(t.end for t in r.tokens if t.line == 0 and t.end is not None)
+        line_start = min(t.start for t in r.tokens if t.line == 1 and t.start is not None)
+        # Token edges are soft alignments: keep clear of the speech either side.
+        return r.audio[int((line_end + 0.1) * SAMPLE_RATE):int((line_start - 0.15) * SAMPLE_RATE)]
+
+    def db(x, ref):
+        return 20 * np.log10(np.sqrt(np.mean(x.astype(np.float64) ** 2)) / ref)
+
+    # The breath is in the silence between the lines: audible, but well below the speech.
+    speech = breath.speech_rms(off.audio)
+    assert db(between_lines(off), speech) < -45
+    assert -40 < db(between_lines(on), speech) < -20
+    assert db(between_lines(subtle), speech) < db(between_lines(on), speech) - 4
+    # Kokoro's vocoder is not bit-exact between runs, but the breaths repeat.
+    assert len(on.audio) == len(again.audio)
+    assert np.corrcoef(between_lines(on), between_lines(again))[0, 1] > 0.99
+
+    # A sentence break inside a line is lengthened to hold a breath; the timings include it.
+    shift = _word(on, "And").start - _word(off, "And").start
+    assert shift >= breath.needed_seconds() - 0.01
+    assert _word(on, "first").start == pytest.approx(_word(off, "first").start, abs=1e-6)
+    # The line break already had room for a breath, so it was not lengthened.
+    assert (_word(on, "A").start - _word(on, "second").start) == pytest.approx(
+        _word(off, "A").start - _word(off, "second").start, abs=0.01)
+    assert _spoken(on)[-1].end <= on.duration

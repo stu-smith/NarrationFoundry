@@ -16,6 +16,7 @@
         <c:NullToVisibility x:Key="VisibleIfSet" />
         <c:NullToVisibility x:Key="VisibleIfNotSet" Invert="True" />
         <c:NullToEmpty x:Key="NullToEmpty" />
+        <c:BreathMode x:Key="BreathMode" />
         <c:NullableDoubleToString x:Key="DoubleToString" />
         <c:RegionBrush x:Key="RegionBrush" />
         <c:RangeText x:Key="RangeText" />
@@ -301,6 +302,11 @@
                         </DockPanel>
                         <TextBlock Style="{StaticResource LabelText}" Text="Format" />
                         <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Project.ExportFormat}" />
+                        <CheckBox Content="Word timings (.words.json)" IsChecked="{Binding Project.ExportWordTimings}" Margin="0,10,0,0"
+                                  ToolTip="Write when each word (and each cue) is spoken beside every exported file, for timing and captioning video" />
+                        <TextBlock Style="{StaticResource LabelText}" Text="Subtitles" />
+                        <ComboBox ItemsSource="{Binding SubtitleOptions}" SelectedItem="{Binding Project.ExportSubtitles}"
+                                  ToolTip="Also write SRT and/or WebVTT subtitles beside every exported file" />
 
                         <DockPanel Margin="0,14,0,6">
                             <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="{Binding AddLexiconEntryCommand}" Padding="6,2">
@@ -565,6 +571,11 @@
                             <c:OptionalNumber Label="Energy (experimental)" Value="{Binding Energy}" Minimum="-3" Maximum="3" Step="0.1" DefaultValue="1" ShowSign="True"
                                               ToolTip="Pushes the model's internal energy curve; can change voice quality" />
 
+                            <!-- cue -->
+                            <TextBlock Style="{StaticResource Section}" Text="CUE" />
+                            <TextBox Text="{Binding Cue, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToEmpty}}"
+                                     ToolTip="A name such as reveal. The time this region's first word is spoken is exported as this cue in the word timings, for timing video to the script." />
+
                             <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Left" Margin="-8,12,0,0" Foreground="{DynamicResource TextDimBrush}"
                                     Command="{Binding DataContext.ClearRegionPropertiesCommand, ElementName=Root}">
                                 <TextBlock Text="Clear all properties" />
@@ -586,6 +597,32 @@
                                               ToolTip="Untick to use the project's default speed" />
                             <c:OptionalNumber Label="Pitch" Value="{Binding Pitch}" AllowUnset="False" Minimum="-6" Maximum="6" Step="0.5" Unit="st" ShowSign="True" />
                             <c:OptionalNumber Label="Expressiveness" Value="{Binding PitchRange}" AllowUnset="False" Minimum="0" Maximum="2" Step="0.05" Unit="×" />
+                            <c:OptionalNumber Label="Sentence pause" Value="{Binding SentencePauseMs}" Minimum="0" Maximum="2000" Step="50" DefaultValue="250" Unit="ms"
+                                              ToolTip="Extra silence between sentences within a line" />
+                            <c:OptionalNumber Label="Line gap" Value="{Binding LineGapMs}" Minimum="0" Maximum="3000" Step="50" DefaultValue="200" Unit="ms"
+                                              ToolTip="Silence between lines. Untick for the default (200 ms)" />
+                            <DockPanel Margin="0,4,0,4">
+                                <TextBlock Text="Breaths" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" Width="70" />
+                                <ComboBox ItemsSource="{Binding DataContext.BreathOptions, ElementName=Root}"
+                                          SelectedItem="{Binding Breaths, Converter={StaticResource BreathMode}}"
+                                          ToolTip="Quiet in-breaths before sentences and lines; a pause grows where a breath needs more room" />
+                            </DockPanel>
+
+                            <TextBlock Style="{StaticResource Section}" Text="DELIVERY" />
+                            <TextBlock Style="{StaticResource DimText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"
+                                       Text="Sets speed, pitch, pauses and emphasis for the whole sample. The values stay editable above." />
+                            <ItemsControl ItemsSource="{Binding DataContext.DeliveryList, ElementName=Root}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource ChipButton}" Content="{Binding Name}" ToolTip="{Binding Hint}"
+                                                Command="{Binding DataContext.ApplyDeliveryCommand, ElementName=Root}" CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
                             <TextBlock Style="{StaticResource LabelText}" Text="Notes" />
                             <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToEmpty}}" AcceptsReturn="True"
                                      TextWrapping="Wrap" MinHeight="54" VerticalContentAlignment="Top" />

@@ -13,7 +13,8 @@ public sealed class MarkupException(string message) : Exception(message);
 /// <code>
 ///   [word](/IPA/)            pronunciation        [word](+1) / [word](-1)   stress
 ///   *word*                   emphasis             {some words | p=+3 r=0.8} prosody
-///   {pause 400} / {pause 1.2s}  pause              \* \{ \} \|               literals
+///   {pause 400} / {pause 1.2s}  pause              {#reveal}                 cue on the next word
+///   \* \{ \} \|               literals
 /// </code>
 /// Prosody keys: p pitch (semitones), r rate, c contour (rise, fall, rise:6), g pitch range,
 /// v volume (dB), e energy.
@@ -28,6 +29,7 @@ public static partial class Markup
         *word*                     Emphasis: pitch +2.5, rate 0.85, volume +1.5 dB
         {some words | p=+3 r=0.8}  Prosody on the enclosed words (spans can nest)
         {pause 400} / {pause 1.2s} Silence (ms by default)
+        {#reveal}                  Cue point named "reveal" on the next word (timed in the word timings export)
         \* \{ \} \|                Literal characters
 
         Prosody keys: p pitch (semitones), r rate (>1 faster), c contour (rise, fall, rise:6),
@@ -40,11 +42,15 @@ public static partial class Markup
     [GeneratedRegex(@"\G\{\s*pause\s+([0-9]*\.?[0-9]+)\s*(ms|s)?\s*\}", RegexOptions.IgnoreCase)]
     private static partial Regex PauseRegex();
 
+    [GeneratedRegex(@"\G\{\s*#([\w.\-]+)\s*\}")]
+    private static partial Regex CueRegex();
+
     public static (string Text, List<Region> Regions) Parse(string markup)
     {
         var p = new Parser(markup.Replace("\r\n", "\n").Trim());
         p.Run("", false);
         p.AttachPauses();
+        p.AttachCues();
         return (p.Out.ToString(), p.Regions.OrderBy(r => r.Start).ThenByDescending(r => r.End).ToList());
     }
 
@@ -89,6 +95,7 @@ public static partial class Markup
         public StringBuilder Out { get; } = new();
         public List<Region> Regions { get; } = [];
         private readonly List<(int Offset, double Ms)> _pauses = [];
+        private readonly List<(int Offset, string Name)> _cues = [];
 
         private MarkupException Error(string msg) => new($"{msg} (at character {_i + 1})");
 
@@ -131,6 +138,11 @@ public static partial class Markup
                     double amount = double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
                     bool seconds = m.Groups[2].Value.Equals("s", StringComparison.OrdinalIgnoreCase);
                     _pauses.Add((Out.Length, seconds ? amount * 1000 : amount));
+                    _i += m.Length;
+                }
+                else if (ch == '{' && (m = CueRegex().Match(text, _i)).Success)
+                {
+                    _cues.Add((Out.Length, m.Groups[1].Value));
                     _i += m.Length;
                 }
                 else if (ch == '{') Span();
@@ -190,6 +202,27 @@ public static partial class Markup
                     Start = start, End = Out.Length, Label = "emphasis",
                     Pitch = EmphasisPitch, Rate = EmphasisRate, Volume = EmphasisVolume,
                 });
+        }
+
+        /// <summary>Cues mark the word that follows them (or the last word, at the very end).</summary>
+        public void AttachCues()
+        {
+            string s = Out.ToString();
+            foreach (var (offset, name) in _cues)
+            {
+                int a = Math.Min(offset, s.Length);
+                while (a < s.Length && !char.IsLetterOrDigit(s[a])) a++;
+                if (a == s.Length)
+                {
+                    // Nothing follows: the last word.
+                    a = s.Length;
+                    while (a > 0 && !char.IsLetterOrDigit(s[a - 1])) a--;
+                    while (a > 0 && IsWordChar(s[a - 1])) a--;
+                }
+                int b = a;
+                while (b < s.Length && IsWordChar(s[b])) b++;
+                if (b > a) Regions.Add(new Region { Start = a, End = b, Cue = name });
+            }
         }
 
         /// <summary>Pauses become "pause after" on the preceding word (or "pause before" on the first word).</summary>

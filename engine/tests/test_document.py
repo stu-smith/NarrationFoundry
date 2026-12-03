@@ -50,3 +50,20 @@ def test_regions_are_clipped_per_line():
     l1, l2 = build(text, [r])[0]
     assert [(s.start, s.end) for s in l1.doc.spans] == [(4, 7)]
     assert [(s.start, s.end) for s in l2.doc.spans] == [(0, 5)]
+
+
+def test_sentence_pauses_go_between_sentences_and_merge_with_region_pauses():
+    text = "One. Two, e.g. three! \"Four\" five."
+    (line,), _ = build(text, [], sentence_pause_ms=300)
+    assert [(line.doc.visible[:p.offset][-4:], p.seconds, p.breath) for p in line.doc.pauses] == [("One.", 0.3, False), ("ree!", 0.3, False)]
+
+    r = Region(0, 3, pause_after_ms=100)  # "One", before its full stop
+    (line,), _ = build(text, [r], sentence_pause_ms=300, breaths=True)
+    assert [(p.offset, p.seconds, p.breath) for p in line.doc.pauses] == [(3, 0.3, True), (21, 0.3, True)]
+
+
+def test_no_sentence_pauses_by_default_or_at_line_end():
+    (line,), _ = build("One. Two.", [])
+    assert line.doc.pauses == []
+    (line,), _ = build("Only one sentence.", [], breaths=True)
+    assert line.doc.pauses == []

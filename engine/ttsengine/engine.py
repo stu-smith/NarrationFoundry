@@ -23,7 +23,7 @@ import numpy as np
 import torch
 from kokoro import KModel, KPipeline
 
-from . import markup
+from . import breath, document, markup
 from .markup import Controls, Document
 from .prosody import Reference, TransferPlan, plan as plan_transfer
 
@@ -191,6 +191,9 @@ class Engine:
         global_pitch: float = 0.0,
         global_range: float = 1.0,
         reference: Reference | None = None,
+        line_gap: float = LINE_GAP_S,
+        breaths: str = "off",
+        sentence_pause: float = 0.0,
     ) -> SynthResult:
         """Synthesize annotated text. With prosody=False, prosody markup and the global
         pitch/range settings are ignored (pronunciation overrides still apply), which
@@ -202,7 +205,11 @@ class Engine:
                 docs.append(markup.parse(line))
             except markup.MarkupError as e:
                 raise markup.MarkupError(f"Line {line_no}: {e}") from None
-        return self.synthesize_docs(docs, voice, speed, lexicon, prosody, global_pitch, global_range, reference)
+        if sentence_pause > 0 or breath.normalize_mode(breaths) != "off":
+            for doc in docs:
+                document.add_sentence_pauses(doc, sentence_pause, breath.normalize_mode(breaths) != "off")
+        return self.synthesize_docs(docs, voice, speed, lexicon, prosody, global_pitch, global_range, reference,
+                                    line_gap, breaths)
 
     def synthesize_docs(
         self,
@@ -214,9 +221,14 @@ class Engine:
         global_pitch: float = 0.0,
         global_range: float = 1.0,
         reference: Reference | None = None,
+        line_gap: float = LINE_GAP_S,
+        breaths: str = "off",
     ) -> SynthResult:
         """Synthesize already-parsed lines (one Document each), so callers can build
-        Documents directly, e.g. with overlapping spans that markup cannot express."""
+        Documents directly, e.g. with overlapping spans that markup cannot express.
+        line_gap is the silence between lines in seconds. breaths ("off", "subtle", "natural")
+        puts a quiet in-breath in each line gap and in pauses marked as breaths, lengthening
+        them where a breath needs more room; token timings include that."""
         if reference is not None and len(docs) != 1:
             raise ValueError("A reference recording needs exactly one line of text")
         pipe = self.pipeline(voice)
@@ -230,7 +242,11 @@ class Engine:
         all_tokens: list[TokenInfo] = []
         all_ps: list[str] = []
         t_g2p = t_syn = 0.0
-        clock = 0.0  # seconds of audio produced so far
+        n_out = 0  # samples of audio produced so far
+        line_breaths: list[tuple[int, int, float]] = []  # (speech onset, quiet samples before it, level)
+        breather = breath.Breather(breaths if prosody else "off", breath.seed_for([d.visible for d in docs], voice),
+                                   SAMPLE_RATE, male=voice[1:2] == "m")
+        level = 0.0  # speech level of the latest line, for matching breaths to it
 
         for line_no, doc in enumerate(docs):
             if not prosody:
@@ -254,38 +270,62 @@ class Engine:
                     if any(mtokens[i]._.vis and mtokens[i]._.vis[1] <= pause.offset for i in chunk):
                         owner = ci
                 chunk_pauses[owner].append(pause)
+            line_parts = []  # (audio, f0p, f0f) per chunk, token times relative to the line's start
+            local = 0.0
             for chunk, pauses in zip(chunks, chunk_pauses):
                 t0 = time.perf_counter()
                 out = self._synth_chunk(
                     [mtokens[i] for i in chunk], [infos[i] for i in chunk], doc, pauses, pack, speed,
                     global_pitch if prosody else 0.0, global_range if prosody else 1.0,
-                    reference if prosody else None, warnings,
+                    reference if prosody else None, warnings, breather,
                 )
                 t_syn += time.perf_counter() - t0
-                audio, f0p, f0f, ps, f0r = out
+                audio, f0p, f0f, ps, f0r, chunk_level = out
                 for i in chunk:
                     if infos[i].start is not None:
-                        infos[i].start += clock
-                        infos[i].end += clock
-                audio_parts.append(audio)
-                f0p_parts.append(f0p)
-                f0f_parts.append(f0f)
+                        infos[i].start += local
+                        infos[i].end += local
+                line_parts.append((audio, f0p, f0f))
                 all_ps.append(ps)
-                clock += len(audio) / SAMPLE_RATE
-            all_tokens.extend(infos)
+                local += len(audio) / SAMPLE_RATE
 
-            if line_no < len(docs) - 1:
-                gap = int(LINE_GAP_S * SAMPLE_RATE)
+            if not line_parts:
+                all_tokens.extend(infos)
+                continue
+            if audio_parts:
+                gap = int(max(line_gap, 0.0) * SAMPLE_RATE)
+                if breather.on:
+                    # Kokoro leaves some silence at both ends of a line: the breath goes there, and the
+                    # gap only grows if the silence on both sides of it is too short for one.
+                    tail = breath.quiet_tail(audio_parts[-1], level)
+                    lead = breath.quiet_lead(line_parts[0][0], chunk_level)
+                    gap = max(gap, int(breath.needed_seconds() * SAMPLE_RATE) - tail - lead)
+                    line_breaths.append((n_out + gap + lead, tail + gap + lead, level))
                 audio_parts.append(np.zeros(gap, dtype=np.float32))
                 nan = np.full(gap // F0_HOP, np.nan, dtype=np.float32)
                 f0p_parts.append(nan)
                 f0f_parts.append(nan)
-                clock += gap / SAMPLE_RATE
+                n_out += gap
+            clock = n_out / SAMPLE_RATE
+            for info in infos:
+                if info.start is not None:
+                    info.start += clock
+                    info.end += clock
+            for audio, f0p, f0f in line_parts:
+                audio_parts.append(audio)
+                f0p_parts.append(f0p)
+                f0f_parts.append(f0f)
+                n_out += len(audio)
+            all_tokens.extend(infos)
+            level = chunk_level
 
         if not audio_parts:
             raise ValueError("Nothing to say")
+        full = np.concatenate(audio_parts)
+        for onset, room, lvl in line_breaths:
+            breather.place(full, onset, room, lvl)
         return SynthResult(
-            audio=np.concatenate(audio_parts),
+            audio=full,
             tokens=all_tokens,
             phonemes=all_ps,
             f0_predicted=np.concatenate(f0p_parts),
@@ -363,7 +403,8 @@ class Engine:
         return chunks
 
     def _synth_chunk(self, mtokens, infos, doc: Document, pauses, pack, speed, global_pitch, global_range,
-                     reference: Reference | None = None, warnings: list[str] | None = None):
+                     reference: Reference | None = None, warnings: list[str] | None = None,
+                     breather: breath.Breather | None = None):
         vocab = self.model.vocab
         # Phoneme string + where each token's phonemes land in it.
         ps, ranges = "", []
@@ -420,7 +461,7 @@ class Engine:
         # Pauses: silence after the preceding token, mid-way through its trailing space if it has one.
         # Durations are soft alignments, so the voice is often still sounding at that frame: move the
         # cut to the quietest nearby point (never past the next word's start) and fade either side.
-        inserts = []  # (sample position, n samples)
+        inserts = []  # (sample position, n samples, breath)
         for pause in pauses:
             prev = [r for tk, r in zip(mtokens, tok_ids) if r and tk._.vis and tk._.vis[1] <= pause.offset]
             pos = 0
@@ -430,21 +471,30 @@ class Engine:
                 nxt = [r for tk, r in zip(mtokens, tok_ids) if r and r[0] >= b]
                 limit = cum[nxt[0][0]] * HOP if nxt else len(audio)
                 pos = _quiet_point(audio, frame * HOP, int(cum[b] * HOP) - PAUSE_SEARCH_BACK, limit)
-            inserts.append((pos, int(pause.seconds * SAMPLE_RATE)))
+            # A breath lengthens its pause, except when following a recording, whose timing it would change.
+            lengthen = pause.breath and breather and reference is None
+            seconds = breather.pause_seconds(pause.seconds) if lengthen else pause.seconds
+            if seconds > 0:
+                inserts.append((pos, int(seconds * SAMPLE_RATE), pause.breath))
 
         # Token timings (before inserting pauses), then shift by pauses that precede them.
         for info, r in zip(infos, tok_ids):
             if r:
                 info.start = cum[r[0]] * HOP / SAMPLE_RATE
                 info.end = cum[r[1]] * HOP / SAMPLE_RATE
+        level = breath.speech_rms(audio)
         audio = audio.copy()
-        for pos, _ in inserts:
+        for pos, _, _ in inserts:
             _fade_edges(audio, pos)
             for info in infos:  # a cut moved back into a word's tail ends that word there
                 if info.start is not None and info.start * SAMPLE_RATE < pos < info.end * SAMPLE_RATE:
                     info.end = pos / SAMPLE_RATE
-        for pos, n in sorted(inserts, reverse=True):
-            audio = np.concatenate([audio[:pos], np.zeros(n, dtype=np.float32), audio[pos:]])
+        # Breaths are drawn in text order so they do not depend on the order of insertion.
+        inserts.sort(key=lambda x: x[0])
+        silences = [breather.silence(n, level) if is_breath and breather else np.zeros(n, dtype=np.float32)
+                    for _, n, is_breath in inserts]
+        for (pos, n, _), silence in reversed(list(zip(inserts, silences))):
+            audio = np.concatenate([audio[:pos], silence, audio[pos:]])
             fpos, fn = pos // F0_HOP, n // F0_HOP
             nan = np.full(fn, np.nan, dtype=np.float32)
             f0p = np.concatenate([f0p[:fpos], nan, f0p[fpos:]])
@@ -455,7 +505,7 @@ class Engine:
                 if info.start is not None and info.start * SAMPLE_RATE >= pos - 1:
                     info.start += n / SAMPLE_RATE
                     info.end += n / SAMPLE_RATE
-        return audio, f0p, f0f, ps, f0r
+        return audio, f0p, f0f, ps, f0r, level
 
     @torch.no_grad()
     def _forward(self, ids: list[int], ref_s: torch.Tensor, speed: float, edits: _Edits | None):

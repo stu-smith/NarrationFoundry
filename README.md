@@ -42,8 +42,16 @@ up pronunciations and render audio.
 - **Projects** (`.ttsproj`, readable JSON): load, save, undo/redo, and a project-wide
   pronunciation lexicon. If another program (such as an agent) changes the file, the app
   reloads it automatically.
+- **Delivery and pacing**: one-click sample styles (Calm explainer, Excited launch, Trailer,
+  Conversational) that write their speed, pitch, pauses and emphasis into the sample, plus
+  settings for extra pauses between sentences, the gap between lines, and quiet in-breaths
+  before sentences and lines (off, subtle or natural).
 - **Export**: a single sample, or every sample into the project's export folder, as WAV, FLAC,
   Ogg Vorbis or MP3.
+- **Video timing**: each export also writes `<sample>.words.json` with when every word and line
+  is spoken, and optionally SRT / WebVTT subtitles. Give a region a **cue** name (or write
+  `{#reveal}` in markup) and its time is exported too, so a video's cuts can follow the script
+  instead of hand-copied timings. Cues show as small flags in the designer.
 - **Markup import**: type annotated text such as `I didn't say *she* stole it.` and get a sample
   with regions (see the reference under the book icon).
 - **Settings** (gear icon or Ctrl+,): light, dark or system theme, and links to the settings
@@ -116,7 +124,7 @@ Or in an `.mcp.json`:
 Tools: `get_guide`, `list_voices`, `create_project`, `get_project`, `update_project_settings`,
 `set_lexicon_entry`, `remove_lexicon_entry`, `get_sample`, `add_sample`, `update_sample`,
 `delete_sample`, `add_region`, `update_region`, `delete_region`, `phonemize`, `render_sample`,
-`record_reading`, `export_all`.
+`record_reading`, `export_all`, `get_word_timings`, `find_word_times`.
 
 - Samples can be referenced by id or name.
 - Regions can be located by `match` text rather than offsets.
@@ -126,6 +134,10 @@ Tools: `get_guide`, `list_voices`, `create_project`, `get_project`, `update_proj
   can check and fix them.
 - `record_reading` opens the app's recorder on your screen with the sample's text, waits while
   you record and keep a take, then attaches it so the voice follows your reading.
+- `get_word_timings` returns when each word, line and cue of a sample is spoken (rendering it
+  first if it changed), and `find_word_times` returns the start of phrases such as
+  `"sound effects"`, `"now#2"` (second occurrence) or `"#reveal"` (a cue), so an agent can time
+  pictures to the narration. `export_all` lists the words and subtitle files it wrote.
 
 ## How it works
 

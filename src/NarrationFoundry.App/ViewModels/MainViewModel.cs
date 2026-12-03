@@ -81,6 +81,9 @@ public sealed partial class MainViewModel : ObservableObject
     public IReadOnlyList<VoiceInfo> VoiceList => Voices.All;
     public IReadOnlyList<string> Formats => Exporter.Formats;
     public IReadOnlyList<PresetInfo> PresetList => Presets.All;
+    public IReadOnlyList<DeliveryPreset> DeliveryList => DeliveryPresets.All;
+    public IReadOnlyList<string> BreathOptions => BreathModes.All;
+    public IReadOnlyList<string> SubtitleOptions => Subtitles.Options;
 
     [ObservableProperty] public partial Project Project { get; private set; }
     [ObservableProperty] public partial string? ProjectPath { get; private set; }
@@ -556,6 +559,15 @@ public sealed partial class MainViewModel : ObservableObject
         else if (HasSelection) await AddRegion(preset);
     }
 
+    /// <summary>Applies a delivery preset to the selected sample (its values are written into the sample).</summary>
+    [RelayCommand]
+    private void ApplyDelivery(DeliveryPreset? preset)
+    {
+        if (SelectedSample is not { } s || preset is null) return;
+        DeliveryPresets.Apply(s, preset);
+        Status = $"Delivery “{preset.Name}”: speed, pitch, pauses and emphasis set. Adjust any of them below.";
+    }
+
     private bool HasRegion() => SelectedRegion is not null;
 
     [RelayCommand(CanExecute = nameof(HasRegion))]
@@ -792,7 +804,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Status = $"Exporting “{s.Name}”…";
             var client = await Engine.GetAsync();
-            var result = await client.SynthesizeAsync(SynthesisRequest.For(Project, s, dlg.FileName, projectPath: ProjectPath));
+            var result = (await Exporter.ExportSampleAsync(client, Project, ProjectPath, s, dlg.FileName)).Result;
             Status = $"Exported {Path.GetFileName(result.Output)} ({result.Duration:0.0} s)";
         }
         catch (Exception e) when (e is EngineException or InvalidOperationException or IOException)

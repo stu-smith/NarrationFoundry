@@ -24,6 +24,12 @@ public sealed partial class Project : ObservableObject
     /// <summary>wav, flac, ogg or mp3.</summary>
     [ObservableProperty] public partial string ExportFormat { get; set; } = "wav";
 
+    /// <summary>Write a &lt;sample&gt;.words.json with word, line and cue timings beside each exported audio file.</summary>
+    [ObservableProperty] public partial bool ExportWordTimings { get; set; } = true;
+
+    /// <summary>Subtitles written beside each exported audio file: none, srt, vtt or both.</summary>
+    [ObservableProperty] public partial string ExportSubtitles { get; set; } = "none";
+
     /// <summary>Pronunciations applied to every sample (inline region pronunciations win).</summary>
     public ObservableCollection<LexiconEntry> Lexicon { get; set; } = [];
 

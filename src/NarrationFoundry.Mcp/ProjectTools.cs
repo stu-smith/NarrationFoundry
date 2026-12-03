@@ -14,6 +14,11 @@ public sealed class ProjectTools(EngineService engine)
 {
     private const string PathDesc = "Path to the .ttsproj file (absolute, or relative to the working directory).";
     private const string SampleDesc = "Sample id or name.";
+    private const string DeliveryDesc = "Delivery preset: calm, excited, trailer or conversational (see get_guide). Writes its speed, pitch, pitch range, sentence pause and line gap into the sample (other parameters in the same call override them) and sets the pitch of emphasis regions.";
+    private const string SentencePauseDesc = "Extra silence between sentences within a line, in ms.";
+    private const string LineGapDesc = "Silence between lines in ms (default 200).";
+    private const string BreathsDesc = "Quiet in-breaths before sentences and lines: off, subtle or natural.";
+    private const string CueDesc = "Cue name (no spaces): the time the region's first word is spoken is exported as this cue in the word timings. Empty string removes it.";
 
     // ------------------------------------------------------------------ reference
 
@@ -59,7 +64,9 @@ public sealed class ProjectTools(EngineService engine)
         [Description("Default voice id.")] string? defaultVoice = null,
         [Description("Default speed (1 = normal).")] double? defaultSpeed = null,
         [Description("Folder for export_all, relative to the project file.")] string? exportFolder = null,
-        [Description("wav, flac, ogg or mp3.")] string? exportFormat = null)
+        [Description("wav, flac, ogg or mp3.")] string? exportFormat = null,
+        [Description("Write <sample>.words.json (word, line and cue timings) beside each exported audio file. On by default.")] bool? exportWordTimings = null,
+        [Description("Subtitles written beside each exported audio file: none, srt, vtt or both.")] string? exportSubtitles = null)
     {
         return Edit(path, (project, full) =>
         {
@@ -68,6 +75,8 @@ public sealed class ProjectTools(EngineService engine)
             if (defaultSpeed is not null) project.DefaultSpeed = CheckRange("defaultSpeed", defaultSpeed.Value, 0.3, 3);
             if (exportFolder is not null) project.ExportFolder = exportFolder;
             if (exportFormat is not null) project.ExportFormat = Format(exportFormat);
+            if (exportWordTimings is not null) project.ExportWordTimings = exportWordTimings.Value;
+            if (exportSubtitles is not null) project.ExportSubtitles = SubtitleOption(exportSubtitles);
             return ProjectSummary(project, full);
         });
     }
@@ -123,13 +132,19 @@ public sealed class ProjectTools(EngineService engine)
         string? notes = null,
         [Description("Recording of someone reading the text (wav, flac, ogg or mp3; absolute, or relative to the working directory). The speech follows its timing and intonation; regions still apply on top. Only used on single-line text. Empty string removes it.")] string? referenceAudio = null,
         [Description("How closely to follow the recording: 0 ignores it, 1 (the default) follows it fully.")] double? referenceStrength = null,
+        [Description(DeliveryDesc)] string? delivery = null,
+        [Description(SentencePauseDesc)] double? sentencePauseMs = null,
+        [Description(LineGapDesc)] double? lineGapMs = null,
+        [Description(BreathsDesc)] string? breaths = null,
         [Description("Insert at this index (default: end).")] int? index = null)
     {
         return Edit(path, (project, full) =>
         {
             var s = new Sample { Name = name, FileName = fileName, Notes = notes };
             SetContent(s, text, markup);
+            ApplyDelivery(s, delivery);
             ApplySampleSettings(s, voice, speed, pitch, pitchRange);
+            ApplyPacing(s, sentencePauseMs, lineGapMs, breaths);
             ApplyReference(s, full, referenceAudio, referenceStrength);
             project.Samples.Insert(Math.Clamp(index ?? project.Samples.Count, 0, project.Samples.Count), s);
             return SampleDetail(s);
@@ -151,7 +166,11 @@ public sealed class ProjectTools(EngineService engine)
         string? fileName = null,
         string? notes = null,
         [Description("Recording of someone reading the text (wav, flac, ogg or mp3; absolute, or relative to the working directory). The speech follows its timing and intonation; regions still apply on top. Only used on single-line text. Empty string removes it.")] string? referenceAudio = null,
-        [Description("How closely to follow the recording: 0 ignores it, 1 (the default) follows it fully.")] double? referenceStrength = null)
+        [Description("How closely to follow the recording: 0 ignores it, 1 (the default) follows it fully.")] double? referenceStrength = null,
+        [Description(DeliveryDesc)] string? delivery = null,
+        [Description(SentencePauseDesc + " 0 for none.")] double? sentencePauseMs = null,
+        [Description(LineGapDesc + " Negative resets it to the default.")] double? lineGapMs = null,
+        [Description(BreathsDesc)] string? breaths = null)
     {
         return Edit(path, (project, full) =>
         {
@@ -162,7 +181,9 @@ public sealed class ProjectTools(EngineService engine)
             List<object>? removed = null;
             if (markup is not null) SetContent(s, null, markup);
             else if (text is not null) removed = s.ReplaceText(text).Select(r => (object)new { r.Id, summary = RegionTools.Summary(r) }).ToList();
+            ApplyDelivery(s, delivery);
             ApplySampleSettings(s, voice, speed, pitch, pitchRange);
+            ApplyPacing(s, sentencePauseMs, lineGapMs, breaths);
             ApplyReference(s, full, referenceAudio, referenceStrength);
             return new { sample = SampleDetail(s), removedRegions = removed };
         });
@@ -202,7 +223,8 @@ public sealed class ProjectTools(EngineService engine)
         [Description("dB.")] double? volume = null,
         [Description("Experimental, -3..3.")] double? energy = null,
         double? pauseBeforeMs = null,
-        double? pauseAfterMs = null)
+        double? pauseAfterMs = null,
+        [Description(CueDesc)] string? cue = null)
     {
         return Edit(path, (project, _) =>
         {
@@ -211,7 +233,7 @@ public sealed class ProjectTools(EngineService engine)
             if (snapToWords) (a, b) = RegionTools.SnapToWords(s.Text, a, b);
             if (b <= a) throw new McpException("The region would be empty.");
             var r = new Region { Start = a, End = b };
-            SetRegionProperties(r, label, pronunciation, stress, pitch, rate, contour, contourSemitones, pitchRange, volume, energy, pauseBeforeMs, pauseAfterMs);
+            SetRegionProperties(r, label, pronunciation, stress, pitch, rate, contour, contourSemitones, pitchRange, volume, energy, pauseBeforeMs, pauseAfterMs, cue);
             s.Regions.Add(r);
             return RegionDetail(s, r);
         });
@@ -237,6 +259,7 @@ public sealed class ProjectTools(EngineService engine)
         double? energy = null,
         double? pauseBeforeMs = null,
         double? pauseAfterMs = null,
+        [Description(CueDesc)] string? cue = null,
         [Description("Property names to unset.")] string[]? clear = null)
     {
         return Edit(path, (project, _) =>
@@ -247,7 +270,7 @@ public sealed class ProjectTools(EngineService engine)
             if (a < 0 || b > s.Text.Length || b <= a) throw new McpException($"Invalid range [{a}, {b}) for text of length {s.Text.Length}.");
             (r.Start, r.End) = (a, b);
             foreach (var prop in clear ?? []) ClearProperty(r, prop);
-            SetRegionProperties(r, label, pronunciation, stress, pitch, rate, contour, contourSemitones, pitchRange, volume, energy, pauseBeforeMs, pauseAfterMs);
+            SetRegionProperties(r, label, pronunciation, stress, pitch, rate, contour, contourSemitones, pitchRange, volume, energy, pauseBeforeMs, pauseAfterMs, cue);
             return RegionDetail(s, r);
         });
     }
@@ -371,16 +394,66 @@ public sealed class ProjectTools(EngineService engine)
     }
 
     [McpServerTool(Name = "export_all")]
-    [Description("Renders every sample into the project's export folder.")]
+    [Description("Renders every sample into the project's export folder, with a <sample>.words.json of word, line and cue timings beside each (unless the project turns that off) and optional subtitles.")]
     public async Task<string> ExportAll(
         [Description(PathDesc)] string path,
         [Description("wav, flac, ogg or mp3; defaults to the project's export format.")] string? format = null,
+        [Description("Also write subtitles beside each file: none, srt, vtt or both. Defaults to the project's exportSubtitles setting.")] string? subtitles = null,
         CancellationToken ct = default)
     {
         var (project, full) = Load(path);
+        string? subs = subtitles is null ? null : SubtitleOption(subtitles);
         var client = await engine.GetAsync(ct);
-        var results = await Exporter.ExportAllAsync(client, project, full, format is null ? null : Format(format), ct: ct);
-        return Json(results.Select(x => new { sample = x.Sample.Name, file = x.Path, duration = Math.Round(x.Result.Duration, 2), x.Result.Warnings }));
+        var results = await Exporter.ExportAllAsync(client, project, full, format is null ? null : Format(format), subtitles: subs, ct: ct);
+        return Json(results.Select(x => new
+        {
+            sample = x.Sample.Name,
+            file = x.Path,
+            duration = Math.Round(x.Result.Duration, 2),
+            words = x.WordsPath,
+            subtitles = x.SubtitlePaths.Count > 0 ? x.SubtitlePaths : null,
+            cues = x.Timings is { Cues.Count: > 0 } t ? t.Cues : null,
+            x.Result.Warnings,
+        }));
+    }
+
+    [McpServerTool(Name = "get_word_timings")]
+    [Description("When each word of a sample is spoken: the words JSON written beside its exported audio (word text with punctuation, start and end in seconds, line, character range; each line's start and end; and cue times). " +
+                 "Renders the sample to its export path first if it has changed since the last render, so the times always match the audio file.")]
+    public async Task<string> GetWordTimings(
+        [Description(PathDesc)] string path,
+        [Description(SampleDesc)] string sample,
+        CancellationToken ct = default)
+    {
+        var (timings, audio, rendered) = await WordTimingsFor(path, sample, ct);
+        return Json(new { audioPath = audio, wordsPath = WordTimings.PathFor(audio), rendered, timings });
+    }
+
+    [McpServerTool(Name = "find_word_times")]
+    [Description("The times at which phrases are spoken in a sample, for timing pictures to the narration. Each phrase matches words ignoring case and punctuation; " +
+                 "\"phrase#2\" finds the second occurrence, and \"#name\" gives the time of the cue called name. Renders first if the sample changed.")]
+    public async Task<string> FindWordTimes(
+        [Description(PathDesc)] string path,
+        [Description(SampleDesc)] string sample,
+        [Description("Phrases to find, e.g. [\"Ask\", \"sound effects#2\", \"#reveal\"].")] string[] phrases,
+        CancellationToken ct = default)
+    {
+        var (timings, audio, rendered) = await WordTimingsFor(path, sample, ct);
+        return Json(new
+        {
+            audioPath = audio,
+            duration = timings.Duration,
+            rendered,
+            times = phrases.Select(p => WordTimings.Find(timings, p)),
+        });
+    }
+
+    private async Task<(WordTimingsFile Timings, string AudioPath, bool Rendered)> WordTimingsFor(string path, string sample, CancellationToken ct)
+    {
+        var (project, full) = Load(path);
+        var s = FindSample(project, sample);
+        if (string.IsNullOrWhiteSpace(s.Text)) throw new McpException("The sample has no text.");
+        return await Exporter.GetWordTimingsAsync(engine.GetAsync, project, full, s, ct);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -481,6 +554,33 @@ public sealed class ProjectTools(EngineService engine)
         if (referenceStrength is not null) s.ReferenceStrength = CheckRange("referenceStrength", referenceStrength.Value, 0, 1);
     }
 
+    private static string SubtitleOption(string option)
+    {
+        try { return Subtitles.NormalizeOption(option); }
+        catch (ArgumentException e) { throw new McpException(e.Message); }
+    }
+
+    private static void ApplyDelivery(Sample s, string? delivery)
+    {
+        if (string.IsNullOrWhiteSpace(delivery)) return;
+        var preset = DeliveryPresets.Find(delivery) ?? throw new McpException(
+            $"Unknown delivery '{delivery}'. Use {string.Join(", ", DeliveryPresets.All.Select(p => p.Key))}.");
+        DeliveryPresets.Apply(s, preset);
+    }
+
+    private static void ApplyPacing(Sample s, double? sentencePauseMs, double? lineGapMs, string? breaths)
+    {
+        if (sentencePauseMs is not null)
+            s.SentencePauseMs = CheckRange("sentencePauseMs", sentencePauseMs.Value, 0, 5000) is > 0 and var ms ? ms : null;
+        if (lineGapMs is not null) s.LineGapMs = lineGapMs < 0 ? null : CheckRange("lineGapMs", lineGapMs.Value, 0, 10000);
+        if (breaths is not null)
+        {
+            string b = breaths.Trim().ToLowerInvariant();
+            if (b.Length > 0 && !BreathModes.All.Contains(b)) throw new McpException("breaths must be off, subtle or natural.");
+            s.Breaths = BreathModes.IsOn(b) ? b : null;
+        }
+    }
+
     private static (int, int) Locate(Sample s, string? match, int occurrence, int? start, int? end)
     {
         if (!string.IsNullOrEmpty(match))
@@ -503,7 +603,7 @@ public sealed class ProjectTools(EngineService engine)
 
     private static void SetRegionProperties(Region r, string? label, string? pronunciation, double? stress, double? pitch,
         double? rate, string? contour, double? contourSemitones, double? pitchRange, double? volume, double? energy,
-        double? pauseBeforeMs, double? pauseAfterMs)
+        double? pauseBeforeMs, double? pauseAfterMs, string? cue)
     {
         if (label is not null) r.Label = label.Length == 0 ? null : label;
         if (pronunciation is not null) r.Pronunciation = pronunciation.Trim().Trim('/') is { Length: > 0 } ps ? ps : null;
@@ -526,6 +626,12 @@ public sealed class ProjectTools(EngineService engine)
         if (energy is not null) r.Energy = CheckRange("energy", energy.Value, -5, 5);
         if (pauseBeforeMs is not null) r.PauseBeforeMs = CheckRange("pauseBeforeMs", pauseBeforeMs.Value, 0, 10000);
         if (pauseAfterMs is not null) r.PauseAfterMs = CheckRange("pauseAfterMs", pauseAfterMs.Value, 0, 10000);
+        if (cue is not null)
+        {
+            string c = cue.Trim().TrimStart('#');
+            if (c.Any(char.IsWhiteSpace)) throw new McpException("A cue name cannot contain spaces.");
+            r.Cue = c.Length == 0 ? null : c;
+        }
     }
 
     private static void ClearProperty(Region r, string name)
@@ -544,6 +650,7 @@ public sealed class ProjectTools(EngineService engine)
             case "energy": r.Energy = null; break;
             case "pausebeforems": r.PauseBeforeMs = null; break;
             case "pauseafterms": r.PauseAfterMs = null; break;
+            case "cue": r.Cue = null; break;
             default: throw new McpException($"Unknown property '{name}'.");
         }
     }
@@ -556,6 +663,8 @@ public sealed class ProjectTools(EngineService engine)
         p.DefaultSpeed,
         p.ExportFolder,
         p.ExportFormat,
+        p.ExportWordTimings,
+        p.ExportSubtitles,
         lexicon = p.Lexicon,
         samples = p.Samples.Select(s => new { s.Id, s.Name, s.Text, s.Voice, regions = s.Regions.Count }),
     };
@@ -573,6 +682,10 @@ public sealed class ProjectTools(EngineService engine)
         s.Notes,
         s.ReferenceAudio,
         referenceStrength = s.ReferenceAudio is null ? (double?)null : s.ReferenceStrength,
+        s.Delivery,
+        s.SentencePauseMs,
+        s.LineGapMs,
+        s.Breaths,
         regions = s.Regions.OrderBy(r => r.Start).Select(r => RegionDetail(s, r)),
     };
 
@@ -595,5 +708,6 @@ public sealed class ProjectTools(EngineService engine)
         r.Energy,
         r.PauseBeforeMs,
         r.PauseAfterMs,
+        r.Cue,
     };
 }

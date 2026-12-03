@@ -396,7 +396,25 @@ public sealed class AnnotatedTextView : FrameworkElement
             }
             if (r.PauseBeforeMs > 0 && extents.Count > 0) DrawPause(dc, extents[0].Line, extents[0].X1 - 5, color);
             if (r.PauseAfterMs > 0 && extents.Count > 0) DrawPause(dc, extents[^1].Line, extents[^1].X2 + 3, color);
+            if (!string.IsNullOrWhiteSpace(r.Cue) && extents.Count > 0) DrawCue(dc, extents[0].Line, extents[0].X1);
         }
+    }
+
+    /// <summary>A small flag on a pole at the cue point (the region bar names the cue).</summary>
+    private void DrawCue(DrawingContext dc, int line, double x)
+    {
+        var brush = RegionColors.Brush(RegionKind.Cue);
+        double top = LineTop(line) - 1, pole = PadX + x - 1;
+        dc.DrawRectangle(brush, null, new Rect(pole, top, 1.5, TextHeight - 2));
+        var flag = new StreamGeometry();
+        using (var g = flag.Open())
+        {
+            g.BeginFigure(new Point(pole + 1.5, top), true, true);
+            g.LineTo(new Point(pole + 9, top + 3.5), true, false);
+            g.LineTo(new Point(pole + 1.5, top + 7), true, false);
+        }
+        flag.Freeze();
+        dc.DrawGeometry(brush, null, flag);
     }
 
     private static void DrawHandle(DrawingContext dc, double x, Rect bar) =>

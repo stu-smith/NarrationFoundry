@@ -24,6 +24,15 @@ public sealed class SynthesisRequest
     /// <summary>How closely to follow <see cref="ReferenceAudio"/>: 0 ignores it, 1 follows it fully.</summary>
     public double ReferenceStrength { get; set; } = 1.0;
 
+    /// <summary>Silence between lines in ms, or null for the engine default (200).</summary>
+    public double? LineGapMs { get; set; }
+
+    /// <summary>Extra silence between sentences within a line, in ms.</summary>
+    public double? SentencePauseMs { get; set; }
+
+    /// <summary>off, subtle or natural (see <see cref="Model.BreathModes"/>).</summary>
+    public string? Breaths { get; set; }
+
     /// <param name="projectPath">The project file, which relative reference-recording paths are resolved against.</param>
     public static SynthesisRequest For(Project project, Sample sample, string output, string? baselineOutput = null,
                                        string? projectPath = null) => new()
@@ -39,6 +48,9 @@ public sealed class SynthesisRequest
         BaselineOutput = baselineOutput,
         ReferenceAudio = ReferenceRecordings.Resolve(sample.ReferenceAudio, projectPath),
         ReferenceStrength = sample.ReferenceStrength,
+        LineGapMs = sample.LineGapMs,
+        SentencePauseMs = sample.SentencePauseMs,
+        Breaths = Model.BreathModes.IsOn(sample.Breaths) ? sample.Breaths : null,
     };
 
     /// <summary>Identifies the audio this request produces, so unchanged samples need not be re-rendered.</summary>
@@ -49,6 +61,7 @@ public sealed class SynthesisRequest
             Text = Text, Regions = Regions, Voice = Voice, Speed = Speed, Pitch = Pitch,
             PitchRange = PitchRange, Lexicon = new(Lexicon.OrderBy(kv => kv.Key)),
             ReferenceAudio = ReferenceAudio, ReferenceStrength = ReferenceStrength,
+            LineGapMs = LineGapMs, SentencePauseMs = SentencePauseMs, Breaths = Breaths,
         };
         string json = System.Text.Json.JsonSerializer.Serialize(copy, ProjectFile.JsonOptions);
         // A re-recorded reference changes the audio even though its path is the same.
@@ -96,6 +109,9 @@ public sealed class TokenTiming
     public string Controls { get; set; } = "";
     public int? CharStart { get; set; }
     public int? CharEnd { get; set; }
+
+    /// <summary>Index of the (non-empty) text line the token is on.</summary>
+    public int? Line { get; set; }
 
     public bool IsGuessed => Source == "guessed";
 }

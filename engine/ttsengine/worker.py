@@ -21,8 +21,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import document, markup
-from .engine import F0_HOP, F0_RATE, SAMPLE_RATE, VOICES, Engine, SynthResult
+from . import breath, document, markup
+from .engine import F0_HOP, F0_RATE, LINE_GAP_S, SAMPLE_RATE, VOICES, Engine, SynthResult
 from .prosody import Reference
 
 PROTOCOL_VERSION = 1
@@ -52,7 +52,9 @@ class Worker:
     def synthesize(self, p: dict) -> dict:
         text = p.get("text", "")
         regions = [document.Region.from_json(r) for r in p.get("regions", [])]
-        lines, warnings = document.build(text, regions)
+        breaths = breath.normalize_mode(p.get("breaths"))
+        lines, warnings = document.build(text, regions, sentence_pause_ms=float(p.get("sentencePauseMs") or 0.0),
+                                         breaths=breaths != "off")
         if not lines:
             raise ValueError("The sample has no text to speak")
         args = dict(
@@ -61,6 +63,8 @@ class Worker:
             lexicon={k.lower(): v.strip("/") for k, v in (p.get("lexicon") or {}).items()},
             global_pitch=float(p.get("pitch") or 0.0),
             global_range=float(p.get("pitchRange", 1.0) if p.get("pitchRange") is not None else 1.0),
+            line_gap=float(p["lineGapMs"]) / 1000 if p.get("lineGapMs") is not None else LINE_GAP_S,
+            breaths=breaths,
         )
         docs = [ln.doc for ln in lines]
         reference = self._reference(p, docs, warnings)
@@ -128,6 +132,7 @@ class Worker:
                 "text": t.text, "phonemes": t.phonemes, "source": t.source,
                 "start": _num(t.start), "end": _num(t.end), "controls": t.controls,
                 "charStart": char[0] if char else None, "charEnd": char[1] if char else None,
+                "line": t.line,
             })
         audio = result.audio
         n = len(audio) // F0_HOP

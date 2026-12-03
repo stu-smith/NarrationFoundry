@@ -27,13 +27,29 @@ public static class Guide
           volume            dB, e.g. +1.5 for emphasis                                      (-20..12)
           energy            experimental push on the model's energy curve                   (-3..3)
           pauseBeforeMs / pauseAfterMs   silence inserted before / after the region
-        Emphasis preset: pitch +2.5, rate 0.85, volume +1.5.
-        Sample-wide settings: voice, speed, pitch (semitones), pitchRange.
+          cue               a name, e.g. "reveal": the time the region's first word is spoken is
+                            exported as that cue (changes nothing in the speech)
+        Emphasis preset: pitch +2.5, rate 0.85, volume +1.5 (label "emphasis").
+        Sample-wide settings: voice, speed, pitch (semitones), pitchRange, sentencePauseMs (extra
+        silence between sentences in a line), lineGapMs (silence between lines, default 200),
+        breaths (off, subtle, natural: quiet in-breaths before sentences and lines; a pause is
+        lengthened where a breath needs more room) and delivery (a preset, below).
         Lines are synthesised separately with a short gap; regions are clipped at line breaks.
         Human reading: a sample may have a referenceAudio recording of someone reading its text
         (single-line samples only). The speech then follows the recording's timing and melody,
         by referenceStrength (0 ignores it, 1 follows it fully), and regions apply on top.
         record_reading opens a recorder on the user's screen so they can record that reading.
+        """;
+
+    public static string Timings => """
+        Word timings: exports write <sample>.words.json beside each audio file (project setting
+        exportWordTimings, on by default): every written word with its start and end in seconds
+        (pauses and line gaps included), its line and character range, each line's start and end,
+        and "cues": { name: seconds } for regions with a cue. get_word_timings returns the same
+        (rendering first if the sample changed), and find_word_times gives the start of phrases
+        ("phrase", "phrase#2" for the second occurrence, "#cue" for a cue), for timing pictures
+        to the narration. Subtitles: export_all(subtitles: srt, vtt or both) or the project
+        setting exportSubtitles write <sample>.srt / .vtt from the same timings.
         """;
 
     public static string Full => $"""
@@ -43,6 +59,12 @@ public static class Guide
 
         {Properties}
 
+        Delivery presets (update_sample delivery=...): each writes explicit values into the sample,
+        which stay editable afterwards; emphasis regions get the preset's emphasis pitch.
+        {DeliveryPresets.Table}
+
+        {Timings}
+
         {PhonemeKey}
 
         Markup (accepted by add_sample / update_sample as a quick way to create text + regions):
@@ -51,6 +73,7 @@ public static class Guide
         Workflow: add or edit samples, render_sample to check the result (its token list shows the
         phonemes used for each word; source "guessed" marks words not in the dictionary, which are
         the usual mispronunciations), fix with a pronunciation region or a project lexicon entry,
-        then export_all.
+        then export_all. For a video, put cues on the words pictures should change on and read
+        the cue times from get_word_timings or find_word_times.
         """;
 }

@@ -14,6 +14,7 @@ public static class RegionColors
         [RegionKind.Timing] = Color.FromRgb(0x6C, 0xCB, 0x7A),
         [RegionKind.Loudness] = Color.FromRgb(0xE8, 0x72, 0xAE),
         [RegionKind.Pause] = Color.FromRgb(0x9A, 0xA3, 0xB8),
+        [RegionKind.Cue] = Color.FromRgb(0xE6, 0xC8, 0x3C),
         [RegionKind.Mixed] = Color.FromRgb(0xA9, 0x8A, 0xFF),
         [RegionKind.Empty] = Color.FromRgb(0x7C, 0x85, 0x97),
     };

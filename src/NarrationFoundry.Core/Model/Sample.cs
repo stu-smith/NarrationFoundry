@@ -38,6 +38,18 @@ public sealed partial class Sample : ObservableObject
     /// <summary>How closely to follow the reference recording: 0 ignores it, 1 follows it fully.</summary>
     [ObservableProperty] public partial double ReferenceStrength { get; set; } = 1.0;
 
+    /// <summary>Silence between lines in ms, or null for the default (200 ms).</summary>
+    [ObservableProperty] public partial double? LineGapMs { get; set; }
+
+    /// <summary>Extra silence between sentences within a line, in ms (null or 0 for none).</summary>
+    [ObservableProperty] public partial double? SentencePauseMs { get; set; }
+
+    /// <summary>Breath sounds in the pauses before sentences and lines: off (null), subtle or natural.</summary>
+    [ObservableProperty] public partial string? Breaths { get; set; }
+
+    /// <summary>The delivery preset last applied (see <see cref="DeliveryPresets"/>); the values it set are stored explicitly.</summary>
+    [ObservableProperty] public partial string? Delivery { get; set; }
+
     public ObservableCollection<Region> Regions { get; set; } = [];
 
     /// <summary>

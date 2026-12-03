@@ -55,6 +55,7 @@ def test_synthesize_overlapping_regions_and_formats(worker, tmp_path):
     assert (ioss["phonemes"], ioss["source"], ioss["charStart"], ioss["charEnd"]) == ("ˈIɑs", "markup", 12, 16)
     today = next(t for t in r["tokens"] if t["text"] == "today")
     assert today["charStart"] == text.index("today")
+    assert (ioss["line"], today["line"]) == (0, 1)
     assert len(r["f0Final"]) == len(r["envelope"]) or abs(len(r["f0Final"]) - len(r["envelope"])) <= 2
 
 
@@ -92,3 +93,31 @@ def test_reference_recording(worker, tmp_path):
     wrong = worker("synthesize", text="Thanks!", voice="bf_emma", output=str(tmp_path / "w.wav"),
                    referenceAudio=str(ref))["result"]
     assert any("may not be a reading of this text" in w for w in wrong["warnings"])
+
+
+def _words(result):
+    return [t for t in result["tokens"] if t["start"] is not None and t["source"] != "punct"]
+
+
+def test_reference_reading_timings_follow_the_warped_audio(worker, tmp_path):
+    text = "Here are ten surnames that sound nothing like they look."
+    ref = tmp_path / "reading.wav"
+    made = worker("synthesize", text=text, regions=[{"start": 0, "end": 12, "rate": 0.5, "pauseAfterMs": 400}],
+                  voice="am_adam", output=str(ref))["result"]
+    led = worker("synthesize", text=text, voice="bf_emma", output=str(tmp_path / "led.wav"), referenceAudio=str(ref))["result"]
+    words = _words(led)
+    assert all(a["end"] <= b["start"] + 1e-6 for a, b in zip(words, words[1:]))
+    assert words[-1]["end"] <= led["duration"] + 1e-6
+    # The word times are the recording's, not Kokoro's own: "surnames" comes after the long pause.
+    surnames = lambda r: next(t["start"] for t in _words(r) if t["text"] == "surnames")
+    assert surnames(led) == pytest.approx(surnames(made), abs=0.1)
+
+
+def test_line_gap_sentence_pauses_and_breaths(worker, tmp_path):
+    text = "One sentence here. Another one.\nNext line."
+    base = worker("synthesize", text=text, output=str(tmp_path / "a.wav"))["result"]
+    more = worker("synthesize", text=text, output=str(tmp_path / "b.wav"), lineGapMs=700, sentencePauseMs=300)["result"]
+    assert more["duration"] - base["duration"] == pytest.approx(0.5 + 0.3, abs=0.03)
+    breathy = worker("synthesize", text=text, output=str(tmp_path / "c.wav"), breaths="natural")["result"]
+    assert breathy["duration"] > base["duration"] + 0.5
+    assert "error" not in worker("synthesize", text=text, output=str(tmp_path / "d.wav"), breaths="nonsense")

@@ -62,6 +62,7 @@ public static class ProjectFile
             s.Text ??= "";
             s.Regions ??= [];
             if (string.IsNullOrWhiteSpace(s.ReferenceAudio)) s.ReferenceAudio = null;
+            s.Breaths = BreathModes.IsOn(s.Breaths) ? s.Breaths!.Trim().ToLowerInvariant() : null;
             s.ReferenceStrength = double.IsFinite(s.ReferenceStrength) ? Math.Clamp(s.ReferenceStrength, 0, 1) : 1;
             var regionIds = new HashSet<string>();
             foreach (var r in s.Regions.ToList())
@@ -71,11 +72,13 @@ public static class ProjectFile
                     r.Id = Ids.New();
                     regionIds.Add(r.Id);
                 }
+                r.Cue = string.IsNullOrWhiteSpace(r.Cue) ? null : r.Cue.Trim();
                 r.Start = Math.Clamp(r.Start, 0, s.Text.Length);
                 r.End = Math.Clamp(r.End, r.Start, s.Text.Length);
                 if (r.End <= r.Start) s.Regions.Remove(r);
             }
         }
         project.Lexicon ??= [];
+        project.ExportSubtitles = project.ExportSubtitles?.Trim().ToLowerInvariant() is { } sub && Subtitles.Options.Contains(sub) ? sub : "none";
     }
 }

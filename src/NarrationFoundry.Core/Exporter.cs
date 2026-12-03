@@ -45,19 +45,66 @@ public static class Exporter
         return plan;
     }
 
-    public static async Task<List<(Sample Sample, string Path, SynthesisResult Result)>> ExportAllAsync(
+    /// <param name="subtitles">none, srt, vtt or both; null for the project's setting.</param>
+    public static async Task<List<ExportedSample>> ExportAllAsync(
         EngineClient engine, Project project, string? projectPath, string? format = null,
-        IProgress<(int Done, int Total, Sample Sample)>? progress = null, CancellationToken ct = default)
+        IProgress<(int Done, int Total, Sample Sample)>? progress = null, string? subtitles = null, CancellationToken ct = default)
     {
-        var results = new List<(Sample, string, SynthesisResult)>();
+        var results = new List<ExportedSample>();
         var plan = PlanExport(project, projectPath, format).Where(kv => !string.IsNullOrWhiteSpace(kv.Key.Text)).ToList();
         for (int i = 0; i < plan.Count; i++)
         {
             var (sample, path) = (plan[i].Key, plan[i].Value);
             progress?.Report((i, plan.Count, sample));
-            var result = await engine.SynthesizeAsync(SynthesisRequest.For(project, sample, path, projectPath: projectPath), ct);
-            results.Add((sample, path, result));
+            results.Add(await ExportSampleAsync(engine, project, projectPath, sample, path, subtitles, ct));
         }
         return results;
     }
+
+    /// <summary>Renders one sample to a file, plus the word timings and subtitles the project asks for.</summary>
+    public static async Task<ExportedSample> ExportSampleAsync(EngineClient engine, Project project, string? projectPath, Sample sample,
+                                                               string path, string? subtitles = null, CancellationToken ct = default)
+    {
+        var request = SynthesisRequest.For(project, sample, path, projectPath: projectPath);
+        var result = await engine.SynthesizeAsync(request, ct);
+        return WriteSidecars(project, sample, path, result, request.ContentKey(), subtitles);
+    }
+
+    /// <summary>Writes the words file (if the project exports word timings) and subtitles beside an exported audio file.</summary>
+    public static ExportedSample WriteSidecars(Project project, Sample sample, string path, SynthesisResult result, string? contentKey,
+                                               string? subtitles = null, bool? wordTimings = null)
+    {
+        string subs = Subtitles.NormalizeOption(subtitles, fallback: project.ExportSubtitles);
+        bool words = wordTimings ?? project.ExportWordTimings;
+        if (!words && subs == "none") return new ExportedSample(sample, path, result, null, []);
+        var timings = WordTimings.Build(sample, result, path, contentKey);
+        string? wordsPath = null;
+        if (words)
+        {
+            wordsPath = WordTimings.PathFor(path);
+            WordTimings.Save(timings, wordsPath);
+        }
+        return new ExportedSample(sample, path, result, wordsPath, Subtitles.Write(timings, path, subs), timings);
+    }
+
+    /// <summary>
+    /// A sample's word timings at its export path: read from the words file when it matches the sample
+    /// as it is now, otherwise rendered (audio and words file both written, as by an export).
+    /// </summary>
+    public static async Task<(WordTimingsFile Timings, string AudioPath, bool Rendered)> GetWordTimingsAsync(
+        Func<CancellationToken, Task<EngineClient>> engine, Project project, string? projectPath, Sample sample, CancellationToken ct = default)
+    {
+        string path = PlanExport(project, projectPath)[sample];
+        var request = SynthesisRequest.For(project, sample, path, projectPath: projectPath);
+        string key = request.ContentKey();
+        if (File.Exists(path) && WordTimings.Load(WordTimings.PathFor(path)) is { } cached && cached.ContentKey == key)
+            return (cached, path, false);
+        var result = await (await engine(ct)).SynthesizeAsync(request, ct);
+        var exported = WriteSidecars(project, sample, path, result, key, subtitles: "none", wordTimings: true);
+        return (exported.Timings!, path, true);
+    }
 }
+
+/// <summary>An exported sample: its audio, and the words and subtitle files written beside it.</summary>
+public sealed record ExportedSample(Sample Sample, string Path, SynthesisResult Result, string? WordsPath,
+                                    IReadOnlyList<string> SubtitlePaths, WordTimingsFile? Timings = null);

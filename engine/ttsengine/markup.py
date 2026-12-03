@@ -87,6 +87,7 @@ class Span:
 class Pause:
     offset: int  # offset into Document.visible
     seconds: float
+    breath: bool = False  # a pause before a sentence, where a breath may be heard
 
 
 @dataclass

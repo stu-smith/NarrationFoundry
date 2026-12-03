@@ -3,7 +3,7 @@ using NarrationFoundry.Core.Model;
 
 namespace NarrationFoundry.Core;
 
-public enum RegionKind { Pronunciation, Inflection, Timing, Loudness, Pause, Mixed, Empty }
+public enum RegionKind { Pronunciation, Inflection, Timing, Loudness, Pause, Cue, Mixed, Empty }
 
 /// <summary>Human-readable descriptions of regions, shared by the designer and the MCP server.</summary>
 public static class RegionTools
@@ -16,6 +16,8 @@ public static class RegionTools
         if (r.Rate is not null) kinds.Add(RegionKind.Timing);
         if (r.Volume is not null || r.Energy is not null) kinds.Add(RegionKind.Loudness);
         if (r.PauseBeforeMs is not null || r.PauseAfterMs is not null) kinds.Add(RegionKind.Pause);
+        // A cue does not change the speech, so it only sets the kind of a region that does nothing else.
+        if (kinds.Count == 0 && !string.IsNullOrWhiteSpace(r.Cue)) return RegionKind.Cue;
         return kinds.Count switch { 0 => RegionKind.Empty, 1 => kinds[0], _ => RegionKind.Mixed };
     }
 
@@ -33,6 +35,7 @@ public static class RegionTools
         if (r.Energy is double e) parts.Add($"energy {Signed(e)}");
         if (r.PauseBeforeMs is double pb) parts.Add($"pause {F(pb)}ms before");
         if (r.PauseAfterMs is double pa) parts.Add($"pause {F(pa)}ms after");
+        if (!string.IsNullOrWhiteSpace(r.Cue)) parts.Add($"cue #{r.Cue.Trim()}");
         return parts.Count == 0 ? "no properties" : string.Join(" · ", parts);
     }
 

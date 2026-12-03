@@ -46,6 +46,12 @@ public sealed partial class Region : ObservableObject
     [ObservableProperty] public partial double? PauseBeforeMs { get; set; }
     [ObservableProperty] public partial double? PauseAfterMs { get; set; }
 
+    /// <summary>
+    /// A named cue point at the start of the region: exported with the word timings as the time the
+    /// region's first word is spoken, so a video can be timed to the script. Does not change the speech.
+    /// </summary>
+    [ObservableProperty] public partial string? Cue { get; set; }
+
     [JsonIgnore] public int Length => End - Start;
 
     [JsonIgnore]
@@ -79,7 +85,7 @@ public sealed partial class Region : ObservableObject
         Label = o.Label; Pronunciation = o.Pronunciation; Stress = o.Stress; Pitch = o.Pitch;
         Rate = o.Rate; Contour = o.Contour; ContourSemitones = o.ContourSemitones;
         PitchRange = o.PitchRange; Volume = o.Volume; Energy = o.Energy;
-        PauseBeforeMs = o.PauseBeforeMs; PauseAfterMs = o.PauseAfterMs;
+        PauseBeforeMs = o.PauseBeforeMs; PauseAfterMs = o.PauseAfterMs; Cue = o.Cue;
     }
 }
 

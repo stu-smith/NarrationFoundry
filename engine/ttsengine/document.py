@@ -15,6 +15,7 @@ timings can be reported against the text the user edited.
 
 from __future__ import annotations
 
+import re
 from bisect import bisect_left
 from dataclasses import dataclass, field
 
@@ -95,8 +96,42 @@ def _link_feature(r: Region) -> str | None:
     return None
 
 
-def build(text: str, regions: list[Region]) -> tuple[list[Line], list[str]]:
-    """Split text into lines and apply regions. Returns (lines, warnings)."""
+SENTENCE_END = ".!?…"
+CLOSERS = "\"')]”’»"
+
+
+def sentence_breaks(visible: str) -> list[tuple[int, int]]:
+    """(start, end) of each sentence-ending punctuation run (closing quotes included) that has more
+    of the line after it. Abbreviations such as "e.g. this" are skipped by requiring the next
+    sentence to start with a capital, digit or opening quote."""
+    breaks = []
+    for m in re.finditer(rf"[{re.escape(SENTENCE_END)}]+[{re.escape(CLOSERS)}]*(?= +(\S))", visible):
+        nxt = visible[m.end():].lstrip()[:1]
+        if nxt and (nxt.isupper() or nxt.isdigit() or nxt in "\"'“‘(«"):
+            breaks.append((m.start(), m.end()))
+    return breaks
+
+
+def add_sentence_pauses(doc: Document, seconds: float, breath: bool) -> None:
+    """A pause at the end of each sentence but the line's last. A pause the regions already put at
+    that point is lengthened (and gets the breath) rather than adding a second one."""
+    for a, b in sentence_breaks(doc.visible):
+        # The word before the punctuation ends at a; a region pause there or just after counts.
+        existing = [p for p in doc.pauses if a <= p.offset <= b + 1]
+        if existing:
+            for p in existing:
+                p.seconds = max(p.seconds, seconds)
+                p.breath = p.breath or breath
+        else:
+            doc.pauses.append(Pause(b, seconds, breath))
+    doc.pauses.sort(key=lambda p: p.offset)
+
+
+def build(text: str, regions: list[Region], sentence_pause_ms: float = 0.0,
+          breaths: bool = False) -> tuple[list[Line], list[str]]:
+    """Split text into lines and apply regions. Returns (lines, warnings). With sentence_pause_ms,
+    extra silence goes between sentences within a line; with breaths, those pauses are marked as
+    places for a breath (the engine lengthens them to fit one)."""
     warnings: list[str] = []
     lines: list[Line] = []
     pos = 0
@@ -172,6 +207,9 @@ def build(text: str, regions: list[Region]) -> tuple[list[Line], list[str]]:
                 line.doc.pauses.append(Pause(line.vis_offset(r.start), r.pause_before_ms / 1000))
             if r.pause_after_ms and ls <= r.end <= le:
                 line.doc.pauses.append(Pause(line.vis_offset(r.end), r.pause_after_ms / 1000))
-        line.doc.pauses.sort(key=lambda p: p.offset)
+        if sentence_pause_ms > 0 or breaths:
+            add_sentence_pauses(line.doc, max(sentence_pause_ms, 0.0) / 1000, breaths)
+        else:
+            line.doc.pauses.sort(key=lambda p: p.offset)
         lines.append(line)
     return lines, warnings

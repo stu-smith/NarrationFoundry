@@ -111,3 +111,12 @@ public sealed class Seconds : IValueConverter
 
     public object ConvertBack(object? value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
 }
+
+/// <summary>Sample.Breaths (null when off) ↔ "off" / "subtle" / "natural".</summary>
+public sealed class BreathMode : IValueConverter
+{
+    public object Convert(object? value, Type t, object? p, CultureInfo c) => value as string ?? NarrationFoundry.Core.Model.BreathModes.Off;
+
+    public object? ConvertBack(object? value, Type t, object? p, CultureInfo c) =>
+        NarrationFoundry.Core.Model.BreathModes.IsOn(value as string) ? value : null;
+}
