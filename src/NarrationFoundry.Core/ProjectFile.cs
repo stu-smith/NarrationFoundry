@@ -63,7 +63,8 @@ public static class ProjectFile
             s.Regions ??= [];
             if (string.IsNullOrWhiteSpace(s.ReferenceAudio)) s.ReferenceAudio = null;
             s.Breaths = BreathModes.IsOn(s.Breaths) ? s.Breaths!.Trim().ToLowerInvariant() : null;
-            s.ReferenceStrength = double.IsFinite(s.ReferenceStrength) ? Math.Clamp(s.ReferenceStrength, 0, 1) : 1;
+            s.ReferenceTiming = double.IsFinite(s.ReferenceTiming) ? Math.Clamp(s.ReferenceTiming, 0, 1) : 1;
+            s.ReferencePitch = double.IsFinite(s.ReferencePitch) ? Math.Clamp(s.ReferencePitch, 0, 1) : 1;
             var regionIds = new HashSet<string>();
             foreach (var r in s.Regions.ToList())
             {

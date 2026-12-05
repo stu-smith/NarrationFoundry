@@ -21,8 +21,11 @@ public sealed class SynthesisRequest
     /// <summary>Full path of a recording of the text to follow (timing and intonation), if any.</summary>
     public string? ReferenceAudio { get; set; }
 
-    /// <summary>How closely to follow <see cref="ReferenceAudio"/>: 0 ignores it, 1 follows it fully.</summary>
-    public double ReferenceStrength { get; set; } = 1.0;
+    /// <summary>How closely to follow <see cref="ReferenceAudio"/>'s timing: 0 ignores it, 1 follows it fully.</summary>
+    public double ReferenceTiming { get; set; } = 1.0;
+
+    /// <summary>How closely to follow <see cref="ReferenceAudio"/>'s pitch: 0 ignores it, 1 follows it fully.</summary>
+    public double ReferencePitch { get; set; } = 1.0;
 
     /// <summary>Silence between lines in ms, or null for the engine default (200).</summary>
     public double? LineGapMs { get; set; }
@@ -47,7 +50,8 @@ public sealed class SynthesisRequest
         Output = output,
         BaselineOutput = baselineOutput,
         ReferenceAudio = ReferenceRecordings.Resolve(sample.ReferenceAudio, projectPath),
-        ReferenceStrength = sample.ReferenceStrength,
+        ReferenceTiming = sample.ReferenceTiming,
+        ReferencePitch = sample.ReferencePitch,
         LineGapMs = sample.LineGapMs,
         SentencePauseMs = sample.SentencePauseMs,
         Breaths = Model.BreathModes.IsOn(sample.Breaths) ? sample.Breaths : null,
@@ -60,7 +64,7 @@ public sealed class SynthesisRequest
         {
             Text = Text, Regions = Regions, Voice = Voice, Speed = Speed, Pitch = Pitch,
             PitchRange = PitchRange, Lexicon = new(Lexicon.OrderBy(kv => kv.Key)),
-            ReferenceAudio = ReferenceAudio, ReferenceStrength = ReferenceStrength,
+            ReferenceAudio = ReferenceAudio, ReferenceTiming = ReferenceTiming, ReferencePitch = ReferencePitch,
             LineGapMs = LineGapMs, SentencePauseMs = SentencePauseMs, Breaths = Breaths,
         };
         string json = System.Text.Json.JsonSerializer.Serialize(copy, ProjectFile.JsonOptions);

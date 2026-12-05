@@ -47,7 +47,8 @@ public partial class App : Application
                 result = new RecordingResult
                 {
                     Outcome = "saved", Output = window.Output, Seconds = Math.Round(window.Seconds, 2),
-                    ReferenceStrength = req.Voice is null ? null : Math.Round(window.ReferenceStrength, 2),
+                    ReferenceTiming = req.Voice is null ? null : Math.Round(window.ReferenceTiming, 2),
+                    ReferencePitch = req.Voice is null ? null : Math.Round(window.ReferencePitch, 2),
                 };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)

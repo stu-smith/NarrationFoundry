@@ -676,15 +676,23 @@
                                                Foreground="{DynamicResource TextDimBrush}" FontSize="12" />
                                 </DockPanel>
                                 <DockPanel Margin="0,10,0,0">
-                                    <TextBlock Text="Follow" Width="70" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="Timing" Width="70" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
                                     <TextBlock DockPanel.Dock="Right" Width="40" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextDimBrush}"
-                                               Text="{Binding ReferenceStrength, StringFormat={}{0:P0}}" />
+                                               Text="{Binding ReferenceTiming, StringFormat={}{0:P0}}" />
                                     <Slider Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" SmallChange="0.05" LargeChange="0.25"
-                                            Value="{Binding ReferenceStrength}" VerticalAlignment="Center"
-                                            ToolTip="How closely the voice follows the recording: 0% ignores it, 100% copies its timing and melody" />
+                                            Value="{Binding ReferenceTiming}" VerticalAlignment="Center"
+                                            ToolTip="How closely the voice follows the recording's timing: 0% keeps the voice's own rhythm, 100% copies the length of every sound and pause" />
+                                </DockPanel>
+                                <DockPanel Margin="0,6,0,0">
+                                    <TextBlock Text="Pitch" Width="70" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock DockPanel.Dock="Right" Width="40" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextDimBrush}"
+                                               Text="{Binding ReferencePitch, StringFormat={}{0:P0}}" />
+                                    <Slider Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" SmallChange="0.05" LargeChange="0.25"
+                                            Value="{Binding ReferencePitch}" VerticalAlignment="Center"
+                                            ToolTip="How closely the voice follows the recording's melody: 0% keeps the voice's own intonation, 100% copies it" />
                                 </DockPanel>
                                 <TextBlock Style="{StaticResource DimText}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
-                                           Text="0% ignores the recording, 100% copies its timing and melody. The dotted line in the pitch view is the recording's melody." />
+                                           Text="0% ignores the recording, 100% copies its timing or melody. The dotted line in the pitch view is the recording's melody." />
                             </StackPanel>
 
                             <TextBlock Style="{StaticResource Section}" Text="REGIONS" />

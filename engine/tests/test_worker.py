@@ -75,13 +75,23 @@ def test_reference_recording(worker, tmp_path):
 
     plain = worker("synthesize", text=text, voice="bf_emma", output=str(tmp_path / "plain.wav"))["result"]
     led = worker("synthesize", text=text, voice="bf_emma", output=str(tmp_path / "led.wav"),
-                 referenceAudio=str(ref), referenceStrength=1.0)["result"]
+                 referenceAudio=str(ref), referenceTiming=1.0, referencePitch=1.0)["result"]
     assert plain["f0Reference"] == [] and any(v for v in led["f0Reference"])
     assert led["duration"] > plain["duration"] + 0.2  # it took on the slower reading
     assert led["warnings"] == []
 
+    # Timing and pitch are followed independently.
+    melody = worker("synthesize", text=text, voice="bf_emma", output=str(tmp_path / "melody.wav"),
+                    referenceAudio=str(ref), referenceTiming=0, referencePitch=1)["result"]
+    assert any(v for v in melody["f0Reference"])
+    rhythm = worker("synthesize", text=text, voice="bf_emma", output=str(tmp_path / "rhythm.wav"),
+                    referenceAudio=str(ref), referenceTiming=1, referencePitch=0)["result"]
+    assert rhythm["duration"] > plain["duration"] + 0.2
+    # Without the timing it keeps Kokoro's rhythm (give or take frame rounding).
+    assert abs(melody["duration"] - plain["duration"]) < abs(rhythm["duration"] - plain["duration"])
+
     off = worker("synthesize", text=text, voice="bf_emma", output=str(tmp_path / "off.wav"),
-                 referenceAudio=str(ref), referenceStrength=0)["result"]
+                 referenceAudio=str(ref), referenceTiming=0, referencePitch=0)["result"]
     assert off["f0Reference"] == []
 
     two_lines = worker("synthesize", text=text + "\nAnd again.", voice="bf_emma", output=str(tmp_path / "two.wav"),

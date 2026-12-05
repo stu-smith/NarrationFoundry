@@ -14,7 +14,7 @@ namespace NarrationFoundry.App.Views;
 /// <summary>
 /// Records someone reading a sample's text: shows the text, a microphone picker with a level meter,
 /// record/stop, and playback of the take before it is kept. Given the sample's synthesis settings, it
-/// also plays the voice following the take, at a strength set with a slider. Space records or stops,
+/// also plays the voice following the take, with sliders for how closely it follows the timing and the pitch. Space records or stops,
 /// Enter keeps the take, Esc cancels. Saves to <see cref="Output"/> only when the take is kept.
 /// </summary>
 public sealed class RecordWindow : Window
@@ -42,12 +42,8 @@ public sealed class RecordWindow : Window
     private readonly Button _use = new() { Content = "Use recording", MinWidth = 120, Margin = new Thickness(8, 0, 0, 0) };
     private readonly Button _playVoice = new();
     private readonly TextBlock _playVoiceLabel = new() { Text = "Play voice", Margin = new Thickness(8, 0, 0, 0) };
-    private readonly Slider _strength = new()
-    {
-        Minimum = 0, Maximum = 1, TickFrequency = 0.05, IsSnapToTickEnabled = true, SmallChange = 0.05, LargeChange = 0.25,
-        Width = 180, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0), Focusable = false,
-    };
-    private readonly TextBlock _strengthValue = new() { Width = 40, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Slider _timing = StrengthSlider();
+    private readonly Slider _pitch = StrengthSlider();
 
     private volatile float _peak;
     private float _shownLevel;
@@ -55,7 +51,7 @@ public sealed class RecordWindow : Window
     private bool _hasTake, _rendering, _closed;
     private TextBlock? _playingLabel; // the label of the button whose audio is playing
     private int _takeNumber;
-    private (int Take, double Strength, string File)? _rendered; // the last voice render, reused while nothing changes
+    private (int Take, double Timing, double Pitch, string File)? _rendered; // the last voice render, reused while nothing changes
 
     /// <summary>Where the take is saved when the user keeps it.</summary>
     public string Output { get; }
@@ -63,8 +59,11 @@ public sealed class RecordWindow : Window
     /// <summary>Length of the kept take.</summary>
     public double Seconds { get; private set; }
 
-    /// <summary>How closely the voice should follow the take (0..1), as last set on the slider.</summary>
-    public double ReferenceStrength => _strength.Value;
+    /// <summary>How closely the voice should follow the take's timing (0..1), as last set on the slider.</summary>
+    public double ReferenceTiming => _timing.Value;
+
+    /// <summary>How closely the voice should follow the take's pitch (0..1), as last set on the slider.</summary>
+    public double ReferencePitch => _pitch.Value;
 
     /// <param name="standalone">Opened on its own (by a coding agent through the MCP server) rather than from the app.</param>
     /// <param name="voice">The sample's synthesis settings; with <paramref name="engine"/>, enables playing the voice following the take.</param>
@@ -136,10 +135,11 @@ public sealed class RecordWindow : Window
         _status.SetResourceReference(TextBlock.ForegroundProperty, "TextDimBrush");
         panel.Children.Add(_status);
 
-        // The voice following the take, at a chosen strength.
+        // The voice following the take, as closely as chosen.
         if (_voice is not null)
         {
             var voiceRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+            _playVoice.VerticalAlignment = VerticalAlignment.Center;
             _playVoice.Style = (Style)FindResource("SubtleButton");
             _playVoice.Margin = new Thickness(-8, 0, 0, 0);
             _playVoice.MinWidth = 120;
@@ -149,13 +149,12 @@ public sealed class RecordWindow : Window
             _playVoice.Click += (_, _) => TogglePlayVoice();
             _playVoice.IsEnabled = false;
             voiceRow.Children.Add(_playVoice);
-            voiceRow.Children.Add(new TextBlock { Text = "Follow recording", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) });
-            _strength.ToolTip = "How closely the voice follows your timing and intonation: 0% ignores the take, 100% follows it fully";
-            _strength.Value = Math.Clamp(_voice.ReferenceStrength, 0, 1);
-            _strength.ValueChanged += (_, _) => ShowStrength();
-            voiceRow.Children.Add(_strength);
-            voiceRow.Children.Add(_strengthValue);
-            ShowStrength();
+            var sliders = new StackPanel { Margin = new Thickness(16, 0, 0, 0) };
+            sliders.Children.Add(StrengthRow("Follow timing", _timing, _voice.ReferenceTiming,
+                "How closely the voice follows your timing: 0% keeps its own rhythm, 100% copies the length of every sound and pause"));
+            sliders.Children.Add(StrengthRow("Follow pitch", _pitch, _voice.ReferencePitch,
+                "How closely the voice follows your intonation: 0% keeps its own melody, 100% copies yours"));
+            voiceRow.Children.Add(sliders);
             panel.Children.Add(voiceRow);
         }
 
@@ -195,7 +194,26 @@ public sealed class RecordWindow : Window
         Closed += (_, _) => CleanUp();
     }
 
-    private void ShowStrength() => _strengthValue.Text = $"{_strength.Value:0%}";
+    private static Slider StrengthSlider() => new()
+    {
+        Minimum = 0, Maximum = 1, TickFrequency = 0.05, IsSnapToTickEnabled = true, SmallChange = 0.05, LargeChange = 0.25,
+        Width = 180, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0), Focusable = false,
+    };
+
+    /// <summary>A labelled slider with its value as a percentage, starting at <paramref name="start"/>.</summary>
+    private static StackPanel StrengthRow(string label, Slider slider, double start, string tip)
+    {
+        var value = new TextBlock { Width = 40, VerticalAlignment = VerticalAlignment.Center };
+        slider.ToolTip = tip;
+        slider.Value = Math.Clamp(start, 0, 1);
+        slider.ValueChanged += (_, _) => value.Text = $"{slider.Value:0%}";
+        value.Text = $"{slider.Value:0%}";
+        return new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2),
+            Children = { new TextBlock { Text = label, Width = 95, VerticalAlignment = VerticalAlignment.Center }, slider, value },
+        };
+    }
 
     private TextBlock Dim(string text, double top, double bottom)
     {
@@ -386,7 +404,7 @@ public sealed class RecordWindow : Window
     private static bool IsEngineFailure(Exception e) =>
         e is EngineException or InvalidOperationException or IOException or System.Net.Http.HttpRequestException;
 
-    /// <summary>Renders the sample following the current take at the slider's strength (unless already rendered), then plays it.</summary>
+    /// <summary>Renders the sample following the current take as the sliders say (unless already rendered), then plays it.</summary>
     private async void TogglePlayVoice()
     {
         if (_playingLabel == _playVoiceLabel)
@@ -395,9 +413,9 @@ public sealed class RecordWindow : Window
             return;
         }
         if (_voice is null || _engine is null || !_hasTake || _rendering || _recorder.IsRecording) return;
-        double strength = _strength.Value;
+        double timing = _timing.Value, pitch = _pitch.Value;
         int take = _takeNumber;
-        if (_rendered is { } done && done.Take == take && done.Strength == strength && File.Exists(done.File))
+        if (_rendered is { } done && done.Take == take && done.Timing == timing && done.Pitch == pitch && File.Exists(done.File))
         {
             Play(done.File, _playVoiceLabel);
             return;
@@ -414,7 +432,8 @@ public sealed class RecordWindow : Window
         {
             Text = _voice.Text, Regions = _voice.Regions, Voice = _voice.Voice, Speed = _voice.Speed, Pitch = _voice.Pitch,
             PitchRange = _voice.PitchRange, Lexicon = _voice.Lexicon,
-            ReferenceAudio = _take, ReferenceStrength = strength, Output = $"{_voiceStem}-{take}-{strength * 100:0}.wav",
+            ReferenceAudio = _take, ReferenceTiming = timing, ReferencePitch = pitch,
+            Output = $"{_voiceStem}-{take}-{timing * 100:0}-{pitch * 100:0}.wav",
         };
         SynthesisResult result;
         try
@@ -442,10 +461,11 @@ public sealed class RecordWindow : Window
             }
         }
         if (_closed) return;
-        _rendered = (take, strength, result.Output);
+        _rendered = (take, timing, pitch, result.Output);
+        string following = $"timing {timing:0%}, pitch {pitch:0%}";
         SetStatus(result.Warnings.Count > 0
-            ? $"The voice at {strength:0%}: {result.Duration:0.0} s, with a warning: {result.Warnings[0]}"
-            : $"The voice following your take at {strength:0%}: {result.Duration:0.0} s. Move the slider and play it again to compare.");
+            ? $"The voice ({following}): {result.Duration:0.0} s, with a warning: {result.Warnings[0]}"
+            : $"The voice following your take ({following}): {result.Duration:0.0} s. Move the sliders and play it again to compare.");
         Play(result.Output, _playVoiceLabel);
     }
 

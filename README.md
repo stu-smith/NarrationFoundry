@@ -32,8 +32,8 @@ up pronunciations and render audio.
   play from that point.
 - **Human reading**: record yourself (or anyone) reading a single-line sample, or attach an
   existing recording, and the voice follows its timing and intonation (the recording's melody
-  appears dotted in the pitch view). A Follow slider sets how closely, from 0% to 100%, and
-  regions still apply on top. The built-in recorder shows the text to read, a microphone level
+  appears dotted in the pitch view). Timing and Pitch sliders set how closely it follows each,
+  from 0% to 100% (e.g. your melody with the voice's own rhythm), and regions still apply on top. The built-in recorder shows the text to read, a microphone level
   meter and play-back before you keep a take; takes go in a `recordings` folder next to the
   project. Attached files can be WAV, FLAC, Ogg or MP3, or m4a (e.g. from Windows Voice Recorder)
   and similar, which are converted to WAV. A coding agent can open the recorder for you with the

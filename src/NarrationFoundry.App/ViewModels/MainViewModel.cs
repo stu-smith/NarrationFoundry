@@ -903,8 +903,9 @@ public sealed partial class MainViewModel : ObservableObject
                                         voice: SynthesisRequest.For(Project, s, "", projectPath: ProjectPath), engine: Engine) { Owner = _window };
         if (recorder.ShowDialog() != true) return;
         s.ReferenceAudio = ReferenceRecordings.Store(recorder.Output, ProjectPath);
-        s.ReferenceStrength = Math.Round(recorder.ReferenceStrength, 2);
-        Status = $"Recorded {Path.GetFileName(recorder.Output)} ({recorder.Seconds:0.0} s); the voice now follows it at {s.ReferenceStrength:0%}" +
+        s.ReferenceTiming = Math.Round(recorder.ReferenceTiming, 2);
+        s.ReferencePitch = Math.Round(recorder.ReferencePitch, 2);
+        Status = $"Recorded {Path.GetFileName(recorder.Output)} ({recorder.Seconds:0.0} s); the voice now follows its timing at {s.ReferenceTiming:0%} and its pitch at {s.ReferencePitch:0%}" +
                  (s.Text.Contains('\n') ? ". Note: a recording is only followed on single-line text." : ".");
     }
 

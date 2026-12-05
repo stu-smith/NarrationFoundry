@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace NarrationFoundry.Core.Model;
@@ -35,8 +36,24 @@ public sealed partial class Sample : ObservableObject
     /// </summary>
     [ObservableProperty] public partial string? ReferenceAudio { get; set; }
 
-    /// <summary>How closely to follow the reference recording: 0 ignores it, 1 follows it fully.</summary>
-    [ObservableProperty] public partial double ReferenceStrength { get; set; } = 1.0;
+    /// <summary>How closely to follow the reference recording's timing (sound lengths and pauses): 0 ignores it, 1 follows it fully.</summary>
+    [ObservableProperty] public partial double ReferenceTiming { get; set; } = 1.0;
+
+    /// <summary>How closely to follow the reference recording's pitch (its melody): 0 ignores it, 1 follows it fully.</summary>
+    [ObservableProperty] public partial double ReferencePitch { get; set; } = 1.0;
+
+    /// <summary>Files saved before timing and pitch were separate had one strength for both; reading it sets both.</summary>
+    [JsonPropertyName("referenceStrength")]
+    public double? LegacyReferenceStrength
+    {
+        get => null;
+        set
+        {
+            if (value is not { } v) return;
+            ReferenceTiming = v;
+            ReferencePitch = v;
+        }
+    }
 
     /// <summary>Silence between lines in ms, or null for the default (200 ms).</summary>
     [ObservableProperty] public partial double? LineGapMs { get; set; }

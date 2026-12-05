@@ -22,7 +22,7 @@ public sealed class RecordingRequest
 
     /// <summary>
     /// The sample's synthesis settings, so the recorder can play the voice following a take; its
-    /// ReferenceStrength is where the recorder's strength slider starts. No voice preview if null.
+    /// ReferenceTiming and ReferencePitch are where the recorder's sliders start. No voice preview if null.
     /// </summary>
     public SynthesisRequest? Voice { get; set; }
 
@@ -44,8 +44,11 @@ public sealed class RecordingResult
     public string? Output { get; set; }
     public double? Seconds { get; set; }
 
-    /// <summary>The strength the user last chose for following the take, if the recorder offered the voice preview.</summary>
-    public double? ReferenceStrength { get; set; }
+    /// <summary>How closely the user last chose to follow the take's timing, if the recorder offered the voice preview.</summary>
+    public double? ReferenceTiming { get; set; }
+
+    /// <summary>How closely the user last chose to follow the take's pitch, if the recorder offered the voice preview.</summary>
+    public double? ReferencePitch { get; set; }
     public string? Error { get; set; }
 
     public static RecordingResult? Load(string path) =>

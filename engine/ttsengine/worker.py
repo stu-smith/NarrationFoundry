@@ -88,8 +88,10 @@ class Worker:
         """The request's reference recording, or None (with a warning if one was asked for but
         cannot be used). Decoded recordings are cached by path and modification time."""
         path = p.get("referenceAudio")
-        strength = float(p.get("referenceStrength", 1.0) if p.get("referenceStrength") is not None else 1.0)
-        if not path or strength <= 0:
+        def strength(key: str) -> float:
+            return min(max(float(p[key]), 0.0), 1.0) if p.get(key) is not None else 1.0
+        timing, pitch = strength("referenceTiming"), strength("referencePitch")
+        if not path or (timing <= 0 and pitch <= 0):
             return None
         if len(docs) != 1:
             warnings.append("The reference recording was not used: it only works on a single line of text.")
@@ -106,8 +108,7 @@ class Worker:
             except Exception as e:  # unreadable or unsupported file
                 warnings.append(f"The reference recording could not be read: {e}")
                 return None
-        strength = min(strength, 1.0)
-        return Reference(self._references[key], timing=strength, pitch=strength)
+        return Reference(self._references[key], timing=timing, pitch=pitch)
 
     def phonemize(self, p: dict) -> dict:
         """Dictionary pronunciation of plain text (lexicon applied), word by word."""

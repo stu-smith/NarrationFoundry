@@ -18,6 +18,9 @@ public sealed class ProjectTools(EngineService engine)
     private const string SentencePauseDesc = "Extra silence between sentences within a line, in ms.";
     private const string LineGapDesc = "Silence between lines in ms (default 200).";
     private const string BreathsDesc = "Quiet in-breaths before sentences and lines: off, subtle or natural.";
+    private const string ReferenceTimingDesc = "How closely to follow the recording's timing (the length of each sound and pause): 0 ignores it, 1 (the default) follows it fully.";
+    private const string ReferencePitchDesc = "How closely to follow the recording's pitch (its melody): 0 ignores it, 1 (the default) follows it fully.";
+    private const string ReferenceStrengthDesc = "Sets referenceTiming and referencePitch together (either given separately overrides it).";
     private const string CueDesc = "Cue name (no spaces): the time the region's first word is spoken is exported as this cue in the word timings. Empty string removes it.";
 
     // ------------------------------------------------------------------ reference
@@ -131,7 +134,9 @@ public sealed class ProjectTools(EngineService engine)
         [Description("Export file name without extension; defaults to the name.")] string? fileName = null,
         string? notes = null,
         [Description("Recording of someone reading the text (wav, flac, ogg or mp3; absolute, or relative to the working directory). The speech follows its timing and intonation; regions still apply on top. Only used on single-line text. Empty string removes it.")] string? referenceAudio = null,
-        [Description("How closely to follow the recording: 0 ignores it, 1 (the default) follows it fully.")] double? referenceStrength = null,
+        [Description(ReferenceTimingDesc)] double? referenceTiming = null,
+        [Description(ReferencePitchDesc)] double? referencePitch = null,
+        [Description(ReferenceStrengthDesc)] double? referenceStrength = null,
         [Description(DeliveryDesc)] string? delivery = null,
         [Description(SentencePauseDesc)] double? sentencePauseMs = null,
         [Description(LineGapDesc)] double? lineGapMs = null,
@@ -145,7 +150,7 @@ public sealed class ProjectTools(EngineService engine)
             ApplyDelivery(s, delivery);
             ApplySampleSettings(s, voice, speed, pitch, pitchRange);
             ApplyPacing(s, sentencePauseMs, lineGapMs, breaths);
-            ApplyReference(s, full, referenceAudio, referenceStrength);
+            ApplyReference(s, full, referenceAudio, referenceTiming ?? referenceStrength, referencePitch ?? referenceStrength);
             project.Samples.Insert(Math.Clamp(index ?? project.Samples.Count, 0, project.Samples.Count), s);
             return SampleDetail(s);
         });
@@ -166,7 +171,9 @@ public sealed class ProjectTools(EngineService engine)
         string? fileName = null,
         string? notes = null,
         [Description("Recording of someone reading the text (wav, flac, ogg or mp3; absolute, or relative to the working directory). The speech follows its timing and intonation; regions still apply on top. Only used on single-line text. Empty string removes it.")] string? referenceAudio = null,
-        [Description("How closely to follow the recording: 0 ignores it, 1 (the default) follows it fully.")] double? referenceStrength = null,
+        [Description(ReferenceTimingDesc)] double? referenceTiming = null,
+        [Description(ReferencePitchDesc)] double? referencePitch = null,
+        [Description(ReferenceStrengthDesc)] double? referenceStrength = null,
         [Description(DeliveryDesc)] string? delivery = null,
         [Description(SentencePauseDesc + " 0 for none.")] double? sentencePauseMs = null,
         [Description(LineGapDesc + " Negative resets it to the default.")] double? lineGapMs = null,
@@ -184,7 +191,7 @@ public sealed class ProjectTools(EngineService engine)
             ApplyDelivery(s, delivery);
             ApplySampleSettings(s, voice, speed, pitch, pitchRange);
             ApplyPacing(s, sentencePauseMs, lineGapMs, breaths);
-            ApplyReference(s, full, referenceAudio, referenceStrength);
+            ApplyReference(s, full, referenceAudio, referenceTiming ?? referenceStrength, referencePitch ?? referenceStrength);
             return new { sample = SampleDetail(s), removedRegions = removed };
         });
     }
@@ -334,15 +341,20 @@ public sealed class ProjectTools(EngineService engine)
                  "The user can also play the voice following their take, with a slider for how closely it follows. " +
                  "Waits until they keep a take or cancel (this can take a few minutes; tell the user to look for the recorder window). " +
                  "A kept take is saved as a WAV and attached as the sample's referenceAudio, so the speech follows its timing and intonation, " +
-                 "at the strength the user chose on the slider. Only used on single-line samples.")]
+                 "as closely as the user chose on the timing and pitch sliders. Only used on single-line samples.")]
     public async Task<string> RecordReading(
         [Description(PathDesc)] string path,
         [Description(SampleDesc)] string sample,
         [Description("Where to save the WAV; default recordings/<sample name>.wav next to the project (numbered if taken).")] string? output = null,
-        [Description("Where the recorder's slider for how closely to follow the recording starts, 0..1 (default: the sample's setting, initially 1). The strength the user leaves it at is saved.")] double? referenceStrength = null,
+        [Description("Where the recorder's slider for following the recording's timing starts, 0..1 (default: the sample's setting, initially 1). Where the user leaves it is saved.")] double? referenceTiming = null,
+        [Description("Where the recorder's slider for following the recording's pitch starts, 0..1 (default: the sample's setting, initially 1). Where the user leaves it is saved.")] double? referencePitch = null,
+        [Description("Starts both sliders here (referenceTiming and referencePitch override it).")] double? referenceStrength = null,
         CancellationToken ct = default)
     {
-        if (referenceStrength is not null) CheckRange("referenceStrength", referenceStrength.Value, 0, 1);
+        referenceTiming ??= referenceStrength;
+        referencePitch ??= referenceStrength;
+        if (referenceTiming is not null) CheckRange("referenceTiming", referenceTiming.Value, 0, 1);
+        if (referencePitch is not null) CheckRange("referencePitch", referencePitch.Value, 0, 1);
         var (project, full) = Load(path);
         var s = FindSample(project, sample);
         if (string.IsNullOrWhiteSpace(s.Text)) throw new McpException("The sample has no text to read.");
@@ -356,7 +368,8 @@ public sealed class ProjectTools(EngineService engine)
         Directory.CreateDirectory(dir);
         string requestPath = Path.Combine(dir, $"record-{Guid.NewGuid():N}.json");
         var voice = SynthesisRequest.For(project, s, "", projectPath: full);
-        voice.ReferenceStrength = referenceStrength ?? s.ReferenceStrength;
+        voice.ReferenceTiming = referenceTiming ?? s.ReferenceTiming;
+        voice.ReferencePitch = referencePitch ?? s.ReferencePitch;
         new RecordingRequest { Text = s.Text, Title = s.Name, Output = wav, Voice = voice }.Save(requestPath);
         RecordingResult? result;
         try
@@ -388,7 +401,7 @@ public sealed class ProjectTools(EngineService engine)
         return Edit(path, (p, f) =>
         {
             var target = FindSample(p, s.Id);
-            ApplyReference(target, f, wav, result.ReferenceStrength ?? referenceStrength);
+            ApplyReference(target, f, wav, result.ReferenceTiming ?? referenceTiming, result.ReferencePitch ?? referencePitch);
             return new { outcome = "saved", recording = wav, seconds = result.Seconds, sample = SampleDetail(target) };
         });
     }
@@ -536,7 +549,7 @@ public sealed class ProjectTools(EngineService engine)
         if (pitchRange is not null) s.PitchRange = CheckRange("pitchRange", pitchRange.Value, 0, 3);
     }
 
-    private static void ApplyReference(Sample s, string projectPath, string? referenceAudio, double? referenceStrength)
+    private static void ApplyReference(Sample s, string projectPath, string? referenceAudio, double? referenceTiming, double? referencePitch)
     {
         if (referenceAudio is not null)
         {
@@ -551,7 +564,8 @@ public sealed class ProjectTools(EngineService engine)
                 s.ReferenceAudio = ReferenceRecordings.Store(file, projectPath);
             }
         }
-        if (referenceStrength is not null) s.ReferenceStrength = CheckRange("referenceStrength", referenceStrength.Value, 0, 1);
+        if (referenceTiming is not null) s.ReferenceTiming = CheckRange("referenceTiming", referenceTiming.Value, 0, 1);
+        if (referencePitch is not null) s.ReferencePitch = CheckRange("referencePitch", referencePitch.Value, 0, 1);
     }
 
     private static string SubtitleOption(string option)
@@ -681,7 +695,8 @@ public sealed class ProjectTools(EngineService engine)
         s.PitchRange,
         s.Notes,
         s.ReferenceAudio,
-        referenceStrength = s.ReferenceAudio is null ? (double?)null : s.ReferenceStrength,
+        referenceTiming = s.ReferenceAudio is null ? (double?)null : s.ReferenceTiming,
+        referencePitch = s.ReferenceAudio is null ? (double?)null : s.ReferencePitch,
         s.Delivery,
         s.SentencePauseMs,
         s.LineGapMs,

@@ -36,8 +36,9 @@ public static class Guide
         lengthened where a breath needs more room) and delivery (a preset, below).
         Lines are synthesised separately with a short gap; regions are clipped at line breaks.
         Human reading: a sample may have a referenceAudio recording of someone reading its text
-        (single-line samples only). The speech then follows the recording's timing and melody,
-        by referenceStrength (0 ignores it, 1 follows it fully), and regions apply on top.
+        (single-line samples only). The speech then follows the recording's timing (sound lengths
+        and pauses) by referenceTiming and its melody by referencePitch (each 0 ignores it, 1
+        follows it fully; referenceStrength sets both), and regions apply on top.
         record_reading opens a recorder on the user's screen so they can record that reading.
         """;
 

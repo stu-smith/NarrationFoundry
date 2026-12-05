@@ -259,14 +259,26 @@ public class ReferenceRecordingTests
     {
         string json = """
             {"format":"narration-foundry-project","version":1,"samples":[
-              {"id":"a","text":"One.","referenceAudio":"take.wav","referenceStrength":7},
-              {"id":"b","text":"Two.","referenceAudio":"  ","referenceStrength":-1}]}
+              {"id":"a","text":"One.","referenceAudio":"take.wav","referenceTiming":7,"referencePitch":0.4},
+              {"id":"b","text":"Two.","referenceAudio":"  ","referenceTiming":-1}]}
             """;
         var p = ProjectFile.Parse(json);
-        Assert.Equal(("take.wav", 1.0), (p.Samples[0].ReferenceAudio, p.Samples[0].ReferenceStrength));
-        Assert.Equal((null, 0.0), (p.Samples[1].ReferenceAudio, p.Samples[1].ReferenceStrength));
-        var again = ProjectFile.Parse(ProjectFile.Serialize(p));
-        Assert.Equal("take.wav", again.Samples[0].ReferenceAudio);
+        Assert.Equal(("take.wav", 1.0, 0.4), (p.Samples[0].ReferenceAudio, p.Samples[0].ReferenceTiming, p.Samples[0].ReferencePitch));
+        Assert.Equal((null, 0.0, 1.0), (p.Samples[1].ReferenceAudio, p.Samples[1].ReferenceTiming, p.Samples[1].ReferencePitch));
+        string saved = ProjectFile.Serialize(p);
+        Assert.DoesNotContain("referenceStrength", saved);
+        var again = ProjectFile.Parse(saved);
+        Assert.Equal(("take.wav", 1.0, 0.4), (again.Samples[0].ReferenceAudio, again.Samples[0].ReferenceTiming, again.Samples[0].ReferencePitch));
+    }
+
+    [Fact]
+    public void A_single_reference_strength_from_older_files_sets_timing_and_pitch()
+    {
+        var p = ProjectFile.Parse("""
+            {"format":"narration-foundry-project","version":1,"samples":[
+              {"id":"a","text":"One.","referenceAudio":"take.wav","referenceStrength":0.6}]}
+            """);
+        Assert.Equal((0.6, 0.6), (p.Samples[0].ReferenceTiming, p.Samples[0].ReferencePitch));
     }
 
     [Fact]
@@ -276,16 +288,19 @@ public class ReferenceRecordingTests
         string project = In("proj", "p.ttsproj"), take = In("proj", "take.wav");
         File.WriteAllBytes(take, new byte[100]);
         var p = new Project();
-        var s = new Sample { Text = "Hello there.", ReferenceAudio = "take.wav", ReferenceStrength = 0.5 };
+        var s = new Sample { Text = "Hello there.", ReferenceAudio = "take.wav", ReferenceTiming = 0.5, ReferencePitch = 0.8 };
         p.Samples.Add(s);
 
         var req = SynthesisRequest.For(p, s, "out.wav", projectPath: project);
-        Assert.Equal((take, 0.5), (req.ReferenceAudio, req.ReferenceStrength));
+        Assert.Equal((take, 0.5, 0.8), (req.ReferenceAudio, req.ReferenceTiming, req.ReferencePitch));
         string key = req.ContentKey();
 
-        s.ReferenceStrength = 0.75;
+        s.ReferenceTiming = 0.75;
         Assert.NotEqual(key, SynthesisRequest.For(p, s, "out.wav", projectPath: project).ContentKey());
-        s.ReferenceStrength = 0.5;
+        s.ReferenceTiming = 0.5;
+        s.ReferencePitch = 0.3;
+        Assert.NotEqual(key, SynthesisRequest.For(p, s, "out.wav", projectPath: project).ContentKey());
+        s.ReferencePitch = 0.8;
         Assert.Equal(key, SynthesisRequest.For(p, s, "out.wav", projectPath: project).ContentKey());
 
         File.WriteAllBytes(take, new byte[200]); // re-recorded
@@ -312,17 +327,18 @@ public class RecordingTests
     {
         string path = Path.Combine(Path.GetTempPath(), $"req-{Guid.NewGuid():N}.json");
         var project = new Project();
-        var sample = new Sample { Name = "Greeting", Text = "Hello.", Voice = "bf_emma", ReferenceStrength = 0.6 };
+        var sample = new Sample { Name = "Greeting", Text = "Hello.", Voice = "bf_emma", ReferenceTiming = 0.6, ReferencePitch = 0.2 };
         sample.Regions.Add(new Region { Start = 0, End = 5, Pitch = 2 });
         new RecordingRequest { Text = "Hello.", Title = "Greeting", Output = @"C:\x\y.wav", Voice = SynthesisRequest.For(project, sample, "") }.Save(path);
         var req = RecordingRequest.Load(path);
         Assert.Equal(("Hello.", "Greeting", @"C:\x\y.wav"), (req.Text, req.Title, req.Output));
-        Assert.Equal(("Hello.", "bf_emma", 0.6, 2.0), (req.Voice!.Text, req.Voice.Voice, req.Voice.ReferenceStrength, req.Voice.Regions.Single().Pitch));
+        Assert.Equal(("Hello.", "bf_emma", 0.6, 0.2, 2.0),
+                     (req.Voice!.Text, req.Voice.Voice, req.Voice.ReferenceTiming, req.Voice.ReferencePitch, req.Voice.Regions.Single().Pitch));
 
         Assert.Null(RecordingResult.Load(RecordingRequest.ResultPath(path)));
-        new RecordingResult { Outcome = "saved", Output = req.Output, Seconds = 2.5, ReferenceStrength = 0.75 }.Save(RecordingRequest.ResultPath(path));
+        new RecordingResult { Outcome = "saved", Output = req.Output, Seconds = 2.5, ReferenceTiming = 0.75, ReferencePitch = 0.25 }.Save(RecordingRequest.ResultPath(path));
         var result = RecordingResult.Load(RecordingRequest.ResultPath(path))!;
-        Assert.Equal(("saved", 2.5, 0.75), (result.Outcome, result.Seconds, result.ReferenceStrength));
+        Assert.Equal(("saved", 2.5, 0.75, 0.25), (result.Outcome, result.Seconds, result.ReferenceTiming, result.ReferencePitch));
 
         new RecordingRequest { Text = "Hello.", Output = @"C:\x\y.wav" }.Save(path);
         Assert.Null(RecordingRequest.Load(path).Voice); // older callers: no voice preview
