@@ -1,0 +1,29 @@
+[project]
+name = "qwen-tts-spike"
+version = "0.0.0"
+description = "Phase 0 spike: Qwen3-TTS on Windows (see docs/plans/qwen-tts-engine.md). Not shipped."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "qwen-tts",
+    "torch>=2.7",
+    "torchaudio>=2.7",
+    "soundfile",
+    "numpy",
+    "psutil>=7.2.2",
+    "faster-qwen3-tts==0.3.2",
+    "qwen-asr>=0.0.6",
+]
+
+[tool.uv]
+package = false
+# qwen-tts pins transformers==4.57.3 and qwen-asr pins ==4.57.6; the aligner works on 4.57.3 (identical output).
+override-dependencies = ["transformers==4.57.3"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true

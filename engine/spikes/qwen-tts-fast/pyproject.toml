@@ -1,0 +1,18 @@
+[project]
+name = "qwen-tts-fast-spike"
+version = "0.0.0"
+description = "Phase 0 spike: faster-qwen3-tts (CUDA graphs) on Windows. Not shipped."
+requires-python = ">=3.12,<3.13"
+dependencies = ["faster-qwen3-tts", "transformers==5.15.1", "torch>=2.7", "torchaudio>=2.7", "soundfile", "numpy", "psutil"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
