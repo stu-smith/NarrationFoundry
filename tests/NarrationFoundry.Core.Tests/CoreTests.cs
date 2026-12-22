@@ -346,3 +346,37 @@ public class RecordingTests
         File.Delete(RecordingRequest.ResultPath(path));
     }
 }
+
+public class EngineInfoTests
+{
+    private static EngineInfo Parse(string json) =>
+        System.Text.Json.JsonSerializer.Deserialize<EngineInfo>(json, ProjectFile.JsonOptions)!;
+
+    [Fact]
+    public void Protocol_2_hello_carries_engine_capabilities_and_voice_objects()
+    {
+        var info = Parse("""
+            {"event": "ready", "protocol": 2, "engine": "qwen", "sampleRate": 24000, "formats": ["wav"],
+             "capabilities": {"phonemes": false, "regionPitch": false, "wordTimings": "aligned", "voiceClone": true},
+             "voices": [{"id": "qwen:ryan", "name": "Ryan", "language": "en-US", "gender": "male", "kind": "builtin"}]}
+            """);
+        Assert.Equal("qwen", info.Engine);
+        Assert.False(info.Capabilities.Phonemes);
+        Assert.False(info.Capabilities.RegionPitch);
+        Assert.True(info.Capabilities.Volume); // not mentioned: the default
+        Assert.Equal("aligned", info.Capabilities.WordTimings);
+        Assert.True(info.Capabilities.VoiceClone);
+        var ryan = Assert.Single(info.Voices);
+        Assert.Equal(("qwen:ryan", "Ryan", "en-US", "male"), (ryan.Id, ryan.Name, ryan.Language, ryan.Gender));
+    }
+
+    [Fact]
+    public void Protocol_1_hello_reads_as_kokoro_with_every_capability()
+    {
+        var info = Parse("""{"event": "ready", "protocol": 1, "voices": ["af_heart", "bm_george"], "sampleRate": 24000, "formats": ["wav"]}""");
+        Assert.Equal("kokoro", info.Engine);
+        Assert.True(info.Capabilities.Phonemes && info.Capabilities.ReferenceProsody);
+        Assert.Equal("exact", info.Capabilities.WordTimings);
+        Assert.Equal(["af_heart", "bm_george"], info.Voices.Select(v => v.Id));
+    }
+}

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using NarrationFoundry.Core.Model;
 
 namespace NarrationFoundry.Core.Engine;
@@ -127,12 +129,81 @@ public sealed class PhonemizeResult
     public List<string> Warnings { get; set; } = [];
 }
 
+/// <summary>The worker's hello. Protocol 1 workers (Kokoro only) send no engine or capabilities, and voices as ids.</summary>
 public sealed class EngineInfo
 {
     public int Protocol { get; set; }
-    public List<string> Voices { get; set; } = [];
+
+    /// <summary>The backend the worker runs, e.g. kokoro.</summary>
+    public string Engine { get; set; } = "kokoro";
+
+    /// <summary>Which controls the engine honours; Kokoro's (all of them) when the worker does not say.</summary>
+    public EngineCapabilities Capabilities { get; set; } = new();
+
+    [JsonConverter(typeof(EngineVoiceListConverter))]
+    public List<EngineVoice> Voices { get; set; } = [];
     public int SampleRate { get; set; }
     public List<string> Formats { get; set; } = [];
+}
+
+/// <summary>What an engine can do with a sample's regions and settings. Defaults are Kokoro's.</summary>
+public sealed class EngineCapabilities
+{
+    /// <summary>Pronunciation regions and the lexicon (phoneme input).</summary>
+    public bool Phonemes { get; set; } = true;
+    public bool Stress { get; set; } = true;
+    public bool RegionPitch { get; set; } = true;
+    public bool RegionRate { get; set; } = true;
+    public bool Contour { get; set; } = true;
+    public bool PitchRange { get; set; } = true;
+    public bool Energy { get; set; } = true;
+    public bool Pauses { get; set; } = true;
+    public bool Volume { get; set; } = true;
+
+    /// <summary>Follows a reference recording's timing and pitch.</summary>
+    public bool ReferenceProsody { get; set; } = true;
+
+    /// <summary>exact (from the model), aligned (measured from the audio afterwards) or none.</summary>
+    public string WordTimings { get; set; } = "exact";
+
+    /// <summary>Results carry the model's own predicted pitch curve as well as the final one.</summary>
+    public bool F0Predicted { get; set; } = true;
+    public bool VoiceDesign { get; set; }
+    public bool VoiceClone { get; set; }
+}
+
+public sealed class EngineVoice
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+
+    /// <summary>BCP 47, e.g. en-GB.</summary>
+    public string Language { get; set; } = "";
+    public string Gender { get; set; } = "";
+
+    /// <summary>builtin, designed or cloned.</summary>
+    public string Kind { get; set; } = "builtin";
+}
+
+/// <summary>Reads a voice list of objects (protocol 2) or of plain ids (protocol 1).</summary>
+internal sealed class EngineVoiceListConverter : JsonConverter<List<EngineVoice>>
+{
+    public override List<EngineVoice> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        using var doc = JsonDocument.ParseValue(ref reader);
+        return doc.RootElement.EnumerateArray()
+            .Select(e => e.ValueKind == JsonValueKind.String
+                ? new EngineVoice { Id = e.GetString()!, Name = e.GetString()! }
+                : e.Deserialize<EngineVoice>(options)!)
+            .ToList();
+    }
+
+    public override void Write(Utf8JsonWriter writer, List<EngineVoice> value, JsonSerializerOptions options)
+    {
+        writer.WriteStartArray();
+        foreach (var voice in value) JsonSerializer.Serialize(writer, voice, options);
+        writer.WriteEndArray();
+    }
 }
 
 public sealed class EngineException(string message) : Exception(message);
