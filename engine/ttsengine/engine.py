@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -24,68 +24,16 @@ import torch
 from kokoro import KModel, KPipeline
 
 from . import breath, document, markup
+from .common import (F0_HOP, F0_RATE, HOP, LINE_GAP_S, PAUSE_SEARCH_BACK, SAMPLE_RATE, LineJoiner, SynthResult,
+                     TokenInfo, fade_edges, quiet_point)
 from .markup import Controls, Document
 from .prosody import Reference, TransferPlan, plan as plan_transfer
 
 REPO_ID = "hexgrad/Kokoro-82M"
-SAMPLE_RATE = 24000
-HOP = 600
-F0_HOP = HOP // 2
-F0_RATE = SAMPLE_RATE / F0_HOP  # 80 F0 frames per second
 MAX_PHONEMES = 510
-LINE_GAP_S = 0.2
 SMOOTH_FRAMES = 7  # ~90 ms of F0 frames; softens the edges of edited regions
 LN_SEMITONE = np.log(2) / 12
-# Pause placement: how far before the preceding word's predicted end and after the predicted cut to
-# look for the quietest point, the RMS window used to judge it, and the fade either side of the cut.
-PAUSE_SEARCH_BACK = int(0.04 * SAMPLE_RATE)
-PAUSE_SEARCH_AHEAD = int(0.15 * SAMPLE_RATE)
-PAUSE_RMS_WINDOW = int(0.01 * SAMPLE_RATE)
-PAUSE_FADE = int(0.008 * SAMPLE_RATE)
 SILENT_SYMBOLS = set(' .,!?;:—…"()“”')  # phoneme-string symbols that are pauses, not sounds
-
-# English voices only: the markup relies on misaki's English G2P.
-VOICES = [
-    "af_heart", "af_bella", "af_nicole", "af_aoede", "af_kore", "af_sarah", "af_nova",
-    "af_sky", "af_alloy", "af_jessica", "af_river",
-    "am_michael", "am_fenrir", "am_puck", "am_echo", "am_eric", "am_liam", "am_onyx",
-    "am_adam", "am_santa",
-    "bf_emma", "bf_isabella", "bf_alice", "bf_lily",
-    "bm_george", "bm_fable", "bm_lewis", "bm_daniel",
-]
-
-
-@dataclass
-class TokenInfo:
-    text: str
-    phonemes: str
-    source: str  # markup | lexicon | gold | silver | guessed | punct
-    start: float | None = None  # seconds in the final audio
-    end: float | None = None
-    controls: str = ""
-    line: int = 0  # index of the Document (line) the token came from
-    vis: tuple[int, int] | None = None  # offsets into that Document's visible text
-
-
-@dataclass
-class SynthResult:
-    audio: np.ndarray
-    tokens: list[TokenInfo]
-    phonemes: list[str]  # one entry per model call (chunk)
-    f0_predicted: np.ndarray  # Hz at F0_RATE, NaN in inserted silences
-    f0_final: np.ndarray
-    g2p_seconds: float
-    synth_seconds: float
-    warnings: list[str] = field(default_factory=list)
-    f0_reference: np.ndarray | None = None  # reference contour on Kokoro's voice, with a reference
-
-    @property
-    def duration(self) -> float:
-        return len(self.audio) / SAMPLE_RATE
-
-    @property
-    def rtf(self) -> float:
-        return self.synth_seconds / self.duration if self.duration else 0.0
 
 
 @dataclass
@@ -125,33 +73,6 @@ def _source(tk) -> str:
         return "punct"
     # Merged words (contractions etc.) often lose their rating; those are rule-derived, not guesses.
     return {5: "markup", 4: "gold", 3: "silver", 2: "guessed"}.get(rating, "derived")
-
-
-def _quiet_point(audio: np.ndarray, target: int, lo: int, hi: int) -> int:
-    """The sample in [lo, hi), searched up to PAUSE_SEARCH_AHEAD past the target, where the audio is
-    quietest over a PAUSE_RMS_WINDOW; ties go to the point nearest the target."""
-    lo = max(0, lo)
-    hi = min(len(audio), hi, target + PAUSE_SEARCH_AHEAD)
-    if hi <= lo:
-        return int(np.clip(target, 0, len(audio)))
-    half = PAUSE_RMS_WINDOW // 2
-    padded = np.pad(audio.astype(np.float64) ** 2, (half, half))
-    energy = np.concatenate([[0.0], np.cumsum(padded)])
-    candidates = np.arange(lo, hi + 1)
-    rms = np.sqrt((energy[candidates + 2 * half] - energy[candidates]) / (2 * half))
-    nearness = np.abs(candidates - target) / max(hi - lo, 1)
-    return int(candidates[np.argmin(rms + 1e-4 * nearness)])
-
-
-def _fade_edges(audio: np.ndarray, pos: int, n: int = 0) -> None:
-    """Fades the audio out just before pos and in just after it (in place), so silence spliced in at
-    pos never starts or ends mid-waveform."""
-    n = n or PAUSE_FADE
-    ramp = (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, n))).astype(audio.dtype)  # 0 -> 1
-    k = min(n, pos)
-    audio[pos - k:pos] *= ramp[::-1][n - k:]
-    k = min(n, len(audio) - pos)
-    audio[pos:pos + k] *= ramp[:k]
 
 
 def _smooth(x: np.ndarray, n: int = SMOOTH_FRAMES) -> np.ndarray:
@@ -235,18 +156,13 @@ class Engine:
         pack = pipe.load_voice(voice).to(self.device)
         lexicon = lexicon or {}
         warnings: list[str] = []
-        audio_parts: list[np.ndarray] = []
-        f0p_parts: list[np.ndarray] = []
-        f0f_parts: list[np.ndarray] = []
         f0r: np.ndarray | None = None
         all_tokens: list[TokenInfo] = []
         all_ps: list[str] = []
         t_g2p = t_syn = 0.0
-        n_out = 0  # samples of audio produced so far
-        line_breaths: list[tuple[int, int, float]] = []  # (speech onset, quiet samples before it, level)
         breather = breath.Breather(breaths if prosody else "off", breath.seed_for([d.visible for d in docs], voice),
                                    SAMPLE_RATE, male=voice[1:2] == "m")
-        level = 0.0  # speech level of the latest line, for matching breaths to it
+        joiner = LineJoiner(line_gap, breather)
 
         for line_no, doc in enumerate(docs):
             if not prosody:
@@ -271,7 +187,7 @@ class Engine:
                         owner = ci
                 chunk_pauses[owner].append(pause)
             line_parts = []  # (audio, f0p, f0f) per chunk, token times relative to the line's start
-            local = 0.0
+            local = chunk_level = 0.0
             for chunk, pauses in zip(chunks, chunk_pauses):
                 t0 = time.perf_counter()
                 out = self._synth_chunk(
@@ -289,47 +205,16 @@ class Engine:
                 all_ps.append(ps)
                 local += len(audio) / SAMPLE_RATE
 
-            if not line_parts:
-                all_tokens.extend(infos)
-                continue
-            if audio_parts:
-                gap = int(max(line_gap, 0.0) * SAMPLE_RATE)
-                if breather.on:
-                    # Kokoro leaves some silence at both ends of a line: the breath goes there, and the
-                    # gap only grows if the silence on both sides of it is too short for one.
-                    tail = breath.quiet_tail(audio_parts[-1], level)
-                    lead = breath.quiet_lead(line_parts[0][0], chunk_level)
-                    gap = max(gap, int(breath.needed_seconds() * SAMPLE_RATE) - tail - lead)
-                    line_breaths.append((n_out + gap + lead, tail + gap + lead, level))
-                audio_parts.append(np.zeros(gap, dtype=np.float32))
-                nan = np.full(gap // F0_HOP, np.nan, dtype=np.float32)
-                f0p_parts.append(nan)
-                f0f_parts.append(nan)
-                n_out += gap
-            clock = n_out / SAMPLE_RATE
-            for info in infos:
-                if info.start is not None:
-                    info.start += clock
-                    info.end += clock
-            for audio, f0p, f0f in line_parts:
-                audio_parts.append(audio)
-                f0p_parts.append(f0p)
-                f0f_parts.append(f0f)
-                n_out += len(audio)
+            joiner.add(line_parts, infos, chunk_level)
             all_tokens.extend(infos)
-            level = chunk_level
 
-        if not audio_parts:
-            raise ValueError("Nothing to say")
-        full = np.concatenate(audio_parts)
-        for onset, room, lvl in line_breaths:
-            breather.place(full, onset, room, lvl)
+        full, f0p_all, f0f_all = joiner.finish()
         return SynthResult(
             audio=full,
             tokens=all_tokens,
             phonemes=all_ps,
-            f0_predicted=np.concatenate(f0p_parts),
-            f0_final=np.concatenate(f0f_parts),
+            f0_predicted=f0p_all,
+            f0_final=f0f_all,
             g2p_seconds=t_g2p,
             synth_seconds=t_syn,
             warnings=warnings,
@@ -470,7 +355,7 @@ class Engine:
                 frame = int(cum[b] + (pred_dur[b] // 2 if b < len(ids) - 1 and ids[b] == vocab[" "] else 0))
                 nxt = [r for tk, r in zip(mtokens, tok_ids) if r and r[0] >= b]
                 limit = cum[nxt[0][0]] * HOP if nxt else len(audio)
-                pos = _quiet_point(audio, frame * HOP, int(cum[b] * HOP) - PAUSE_SEARCH_BACK, limit)
+                pos = quiet_point(audio, frame * HOP, int(cum[b] * HOP) - PAUSE_SEARCH_BACK, limit)
             # A breath lengthens its pause, except when following a recording, whose timing it would change.
             lengthen = pause.breath and breather and reference is None
             seconds = breather.pause_seconds(pause.seconds) if lengthen else pause.seconds
@@ -485,7 +370,7 @@ class Engine:
         level = breath.speech_rms(audio)
         audio = audio.copy()
         for pos, _, _ in inserts:
-            _fade_edges(audio, pos)
+            fade_edges(audio, pos)
             for info in infos:  # a cut moved back into a word's tail ends that word there
                 if info.start is not None and info.start * SAMPLE_RATE < pos < info.end * SAMPLE_RATE:
                     info.end = pos / SAMPLE_RATE

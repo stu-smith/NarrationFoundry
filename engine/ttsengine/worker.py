@@ -1,6 +1,6 @@
 """JSON-lines worker driven by Narration Foundry over stdin/stdout.
 
-    python -m ttsengine.worker [--backend kokoro] [--device cpu]
+    python -m ttsengine.worker [--backend kokoro|qwen] [--model-size 0.6b|1.7b] [--device cpu|cuda]
 
 Requests are one JSON object per line: {"id": 1, "method": "synthesize", "params": {...}}.
 Responses: {"id": 1, "result": {...}} or {"id": 1, "error": {"message": "..."}}.
@@ -25,7 +25,7 @@ import soundfile as sf
 from . import backend as backends
 from . import breath, document
 from .backend import Backend
-from .engine import F0_HOP, F0_RATE, LINE_GAP_S, SynthResult
+from .common import F0_HOP, F0_RATE, LINE_GAP_S, SynthResult
 from .prosody import Reference
 
 # 2: hello gains engine and capabilities, and lists voices as objects rather than ids.
@@ -70,6 +70,8 @@ class Worker:
             global_range=float(p.get("pitchRange", 1.0) if p.get("pitchRange") is not None else 1.0),
             line_gap=float(p["lineGapMs"]) / 1000 if p.get("lineGapMs") is not None else LINE_GAP_S,
             breaths=breaths,
+            take=int(p.get("take") or 0),
+            respellings={k.lower(): v for k, v in (p.get("respellings") or {}).items() if v and v.strip()},
         )
         docs = [ln.doc for ln in lines]
         reference = self._reference(p, docs, warnings)
@@ -200,8 +202,9 @@ def _write(audio: np.ndarray, path: str, sample_rate: int) -> str:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m ttsengine.worker")
-    ap.add_argument("--backend", choices=sorted(backends.BACKENDS), default="kokoro")
-    ap.add_argument("--device", help="torch device, e.g. cpu or cuda (default: the backend's own)")
+    ap.add_argument("--backend", choices=backends.BACKENDS, default="kokoro")
+    ap.add_argument("--model-size", choices=("0.6b", "1.7b"), help="Qwen model size (default 0.6b)")
+    ap.add_argument("--device", help="torch device, e.g. cpu or cuda (default: Kokoro cpu, Qwen cuda if available)")
     args = ap.parse_args(argv)
     # Keep the real stdout for the protocol and point fd 1 at stderr, so stray output from
     # libraries (including native ones such as espeak-ng) cannot corrupt the stream.
@@ -211,7 +214,7 @@ def main(argv: list[str] | None = None) -> None:
     sys.stdin.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     try:
-        Worker(proto, backends.create(args.backend, args.device)).run()
+        Worker(proto, backends.create(args.backend, args.device, args.model_size)).run()
     except SystemExit:
         pass
 

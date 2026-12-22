@@ -195,7 +195,24 @@ Capabilities (booleans, with the region properties they gate):
 
 `wordTimings` is `"exact"` | `"aligned"` | `"none"`. No behaviour change for Kokoro in this phase; existing tests must pass.
 
-## Phase 2: Qwen backend (CustomVoice)
+## Phase 2: Qwen backend (CustomVoice) — done (Python side)
+
+`engine/ttsengine/qwen.py`, run with `python -m ttsengine.worker --backend qwen [--model-size 1.7b] [--device cpu]`.
+Shared result types, pause splicing and line joining moved to `common.py`, so the worker starts without
+Kokoro installed. Built as below, with these differences:
+
+- No instructions yet (they work only on 1.7B): a later step.
+- Sample speed/pitch/range and region pitch/rate/contour/range/energy give one combined warning. Phoneme pronunciations
+  and lexicon words without a respelling give a warning naming the words.
+- Protocol additions, Python side only (C# in phases 3 and 5): region `sayAs`, request `respellings`
+  ({word: text}) and `take`. Capabilities gain `respellings` and `takes`.
+- Rejected takes are logged to the engine log. A line whose 3 takes all look broken keeps the least broken one and
+  warns "Try another take".
+- `phonemize` returns an error on the qwen engine.
+- Measured on the showcase project (12 samples, 167 s): RTF 0.30 on the RTX 5080 including alignment. On CPU, RTF 3.2.
+  `engine/spikes/qwen-tts/render_showcase.py` renders it, with say-as respellings for its pronunciations.
+- Tests: `engine/tests/test_qwen.py`. The logic tests run anywhere; the worker tests run only where the Qwen packages
+  are installed (for now the spike venv).
 
 `engine/ttsengine/qwen.py`, `QwenBackend`:
 

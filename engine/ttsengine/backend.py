@@ -1,19 +1,32 @@
 """Speech backends the worker can drive. A backend loads its models, lists its voices, says which
 controls it honours (capabilities) and synthesises parsed lines into a SynthResult.
 
-Kokoro is the only backend so far; it supports every control. A backend without some of them (no
-phoneme input, no duration or pitch hooks) reports that here, so the app can disable those controls
-rather than have them silently ignored.
+Kokoro supports every control. Qwen3-TTS (qwen.py) has no phoneme input and no duration or pitch
+hooks, and reports that here, so the app can disable those controls rather than have them silently
+ignored. Backends are imported only when created, so each needs only its own packages.
 """
 
 from __future__ import annotations
 
-from typing import Callable, Protocol
+from typing import TYPE_CHECKING, Callable, Protocol
 
 from . import markup
-from .engine import SAMPLE_RATE, VOICES, Engine, SynthResult
+from .common import SAMPLE_RATE, SynthResult
 from .markup import Document
 from .prosody import Reference
+
+if TYPE_CHECKING:
+    from .engine import Engine
+
+# English voices only: the markup relies on misaki's English G2P.
+KOKORO_VOICES = [
+    "af_heart", "af_bella", "af_nicole", "af_aoede", "af_kore", "af_sarah", "af_nova",
+    "af_sky", "af_alloy", "af_jessica", "af_river",
+    "am_michael", "am_fenrir", "am_puck", "am_echo", "am_eric", "am_liam", "am_onyx",
+    "am_adam", "am_santa",
+    "bf_emma", "bf_isabella", "bf_alice", "bf_lily",
+    "bm_george", "bm_fable", "bm_lewis", "bm_daniel",
+]
 
 
 class Backend(Protocol):
@@ -33,7 +46,8 @@ class Backend(Protocol):
     def synthesize_docs(self, docs: list[Document], *, reference: Reference | None = None, prosody: bool = True,
                         **args) -> SynthResult:
         """Synthesises lines (one Document each). args: voice, speed, lexicon, global_pitch, global_range,
-        line_gap, breaths."""
+        line_gap, breaths, take (which seeded take, for backends that sample) and respellings
+        ({word: how to spell it so it is said right}, for backends without phoneme input)."""
 
     def phonemize(self, text: str, voice: str, lexicon: dict[str, str]) -> dict:
         """Dictionary pronunciation of plain text, word by word: {phonemes, tokens, warnings}."""
@@ -49,12 +63,13 @@ class KokoroBackend:
         self.engine: Engine | None = None
 
     def load(self, log: Callable[[str], None]) -> None:
+        from .engine import Engine
         log("Loading Kokoro model (downloads ~330 MB if not already cached)...")
         self.engine = Engine(self.device)
         self.engine.pipeline(self.default_voice)  # load G2P now rather than on the first request
 
     def voices(self) -> list[dict]:
-        return [_describe_voice(v) for v in VOICES]
+        return [_describe_voice(v) for v in KOKORO_VOICES]
 
     def capabilities(self) -> dict:
         return {
@@ -72,10 +87,14 @@ class KokoroBackend:
             "f0Predicted": True,  # the result carries the model's own pitch curve
             "voiceDesign": False,
             "voiceClone": False,
+            "respellings": False,  # says words as say-as respellings (it uses phonemes instead)
+            "takes": False,  # sampled, so another take number gives another reading
         }
 
     def synthesize_docs(self, docs: list[Document], *, reference: Reference | None = None, prosody: bool = True,
                         **args) -> SynthResult:
+        args.pop("take", None)  # deterministic: there is only one take
+        args.pop("respellings", None)  # phonemes say it exactly
         return self.engine.synthesize_docs(docs, reference=reference, prosody=prosody, **args)
 
     def phonemize(self, text: str, voice: str, lexicon: dict[str, str]) -> dict:
@@ -100,11 +119,13 @@ def _describe_voice(voice_id: str) -> dict:
     }
 
 
-BACKENDS: dict[str, type] = {"kokoro": KokoroBackend}
+BACKENDS = ("kokoro", "qwen")
 
 
-def create(name: str, device: str | None = None) -> Backend:
-    if name not in BACKENDS:
-        raise ValueError(f"Unknown backend '{name}'. Use one of: {', '.join(BACKENDS)}")
-    cls = BACKENDS[name]
-    return cls(device) if device else cls()
+def create(name: str, device: str | None = None, model_size: str | None = None) -> Backend:
+    if name == "kokoro":
+        return KokoroBackend(device or "cpu")
+    if name == "qwen":
+        from .qwen import QwenBackend
+        return QwenBackend(device, model_size or "0.6b")
+    raise ValueError(f"Unknown backend '{name}'. Use one of: {', '.join(BACKENDS)}")

@@ -170,6 +170,12 @@ public sealed class EngineCapabilities
     public bool F0Predicted { get; set; } = true;
     public bool VoiceDesign { get; set; }
     public bool VoiceClone { get; set; }
+
+    /// <summary>Says words as their say-as respellings (engines without phoneme input).</summary>
+    public bool Respellings { get; set; }
+
+    /// <summary>Samples, so another take number gives another reading.</summary>
+    public bool Takes { get; set; }
 }
 
 public sealed class EngineVoice

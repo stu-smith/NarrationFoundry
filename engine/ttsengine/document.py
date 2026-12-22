@@ -6,6 +6,7 @@ so this module builds the Documents directly:
 
   * prosody properties become Spans (the engine sums overlapping spans),
   * pronunciation / stress become misaki links in the G2P text ([word](/IPA/), [word](+1)),
+  * say-as respellings are kept for engines without phoneme input,
   * pause before / after become Pauses.
 
 Each text line becomes one Document. Whitespace runs collapse to a single space as in
@@ -27,6 +28,7 @@ class Region:
     start: int
     end: int
     pronunciation: str | None = None
+    say_as: str | None = None  # a respelling, for engines without phoneme input
     stress: float | None = None
     pitch: float | None = None
     rate: float | None = None
@@ -44,6 +46,7 @@ class Region:
             start=int(d["start"]),
             end=int(d["end"]),
             pronunciation=(d.get("pronunciation") or None),
+            say_as=((d.get("sayAs") or "").strip() or None),
             stress=d.get("stress"),
             pitch=d.get("pitch"),
             rate=d.get("rate"),
@@ -165,13 +168,10 @@ def build(text: str, regions: list[Region], sentence_pause_ms: float = 0.0,
             va, vb = line.vis_offset(a), line.vis_offset(b)
             return (va, vb) if va < vb else None
 
-        # Pronunciation and stress links: whole words only, no overlaps (first one wins).
-        links: list[tuple[int, int, str]] = []
-        for r in sorted(regions, key=lambda r: (r.start, -r.end)):
-            feature = _link_feature(r)
-            rng = clip(r) if feature else None
+        def whole_words(r: Region) -> tuple[int, int] | None:
+            rng = clip(r)
             if not rng:
-                continue
+                return None
             a, b = rng
             while a > 0 and _is_word(visible[a - 1]) and _is_word(visible[a]):
                 a -= 1
@@ -181,8 +181,16 @@ def build(text: str, regions: list[Region], sentence_pause_ms: float = 0.0,
                 a += 1
             while b > a and visible[b - 1] == " ":
                 b -= 1
-            if a >= b:
+            return (a, b) if a < b else None
+
+        # Pronunciation and stress links: whole words only, no overlaps (first one wins).
+        links: list[tuple[int, int, str]] = []
+        for r in sorted(regions, key=lambda r: (r.start, -r.end)):
+            feature = _link_feature(r)
+            rng = whole_words(r) if feature else None
+            if not rng:
                 continue
+            a, b = rng
             if links and a < links[-1][1]:
                 warnings.append(f"Pronunciation for '{visible[a:b]}' overlaps another pronunciation and was ignored")
                 continue
@@ -197,6 +205,16 @@ def build(text: str, regions: list[Region], sentence_pause_ms: float = 0.0,
             cursor = b
         g2p.append(visible[cursor:])
         line.doc.g2p_text = "".join(g2p)
+
+        # Respellings: whole words, no overlaps (first one wins).
+        for r in sorted(regions, key=lambda r: (r.start, -r.end)):
+            rng = whole_words(r) if r.say_as else None
+            if not rng:
+                continue
+            if line.doc.respellings and rng[0] < line.doc.respellings[-1][1]:
+                warnings.append(f"Say-as for '{visible[rng[0]:rng[1]]}' overlaps another and was ignored")
+                continue
+            line.doc.respellings.append((rng[0], rng[1], r.say_as))
 
         for r in regions:
             controls = r.controls()
