@@ -137,7 +137,7 @@ public class EngineRoutingTests
         string root = Path.Combine(Path.GetTempPath(), "nf-test-" + Guid.NewGuid().ToString("N"));
         await using var engine = new EngineService(new RuntimeManager(root, root));
         var (p, s) = Make("qwen:ryan");
-        var e = await Assert.ThrowsAsync<QwenNotSetUpException>(() => engine.SynthesizeAsync(SynthesisRequest.For(p, s, "a.wav")));
+        var e = await Assert.ThrowsAsync<QwenNotSetUpException>(() => engine.SynthesizeAsync(SynthesisRequest.For(p, s, "a.wav"), TestContext.Current.CancellationToken));
         Assert.Contains("not set up", e.Message);
         Assert.Equal("0.6b", e.ModelSize);
         Assert.Equal(EngineState.Stopped, engine.State); // Kokoro's state is untouched
@@ -154,7 +154,7 @@ public class EngineRoutingTests
             var off = SynthesisRequest.For(p, s, "a.wav");
             Assert.Equal("0.6b", off.ModelSize);
             Assert.Contains("not enabled", Assert.Single(off.Notes));
-
+            9
             SpeechEngines.LargeQwenOverride = true;
             var on = SynthesisRequest.For(p, s, "a.wav");
             Assert.Equal("1.7b", on.ModelSize);

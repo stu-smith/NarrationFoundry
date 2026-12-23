@@ -42,7 +42,8 @@ public sealed partial class ProjectVoice : ObservableObject
 
     [JsonIgnore] public string KindLabel => Kind == Designed ? "designed" : "cloned";
 
-    public VoiceInfo Describe() => new(VoiceId, Name, KindLabel, "", SpeechEngines.Qwen, Language, Kind);
+    public VoiceInfo Describe() => new(VoiceId, Name, KindLabel, "", SpeechEngines.Qwen, Language, Kind, Description,
+                                       Voices.CountryOf(Language));
 
     /// <summary>Folder next to the project file where voice clips are kept.</summary>
     public const string Folder = "voices";

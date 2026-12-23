@@ -5,8 +5,10 @@ namespace NarrationFoundry.Core.Model;
 /// <param name="Engine">The engine that speaks it (see <see cref="SpeechEngines"/>).</param>
 /// <param name="Language">BCP 47, e.g. en-GB.</param>
 /// <param name="Kind">builtin, designed or cloned.</param>
+/// <param name="Description">What it sounds like, when known: a Qwen speaker's character, or a designed voice's description.</param>
+/// <param name="Country">ISO 3166 code of where it is from (US, GB, CN...), when known; plain "en" says nothing.</param>
 public sealed record VoiceInfo(string Id, string Name, string Accent, string Gender, string Engine = SpeechEngines.Kokoro,
-                               string Language = "en", string Kind = "builtin")
+                               string Language = "en", string Kind = "builtin", string? Description = null, string? Country = null)
 {
     public string Display => Engine == SpeechEngines.Kokoro
         ? $"{Name} ({Accent} {Gender.ToLowerInvariant()})"
@@ -41,6 +43,20 @@ public static class Voices
         Qwen("eric", "Eric", "zh", "male"), Qwen("ono_anna", "Ono Anna", "ja", "female"),
         Qwen("sohee", "Sohee", "ko", "female"),
     ];
+
+    /// <summary>What Qwen's speakers sound like (from the Qwen3-TTS model card), and where from when their language doesn't say.</summary>
+    private static readonly Dictionary<string, (string Description, string? Country)> QwenSpeakerNotes = new()
+    {
+        [SpeechEngines.QwenPrefix + "ryan"] = ("Dynamic, with a strong rhythmic drive", null),
+        [SpeechEngines.QwenPrefix + "aiden"] = ("Sunny and American, with a clear midrange", "US"),
+        [SpeechEngines.QwenPrefix + "vivian"] = ("Bright, slightly edgy and young", null),
+        [SpeechEngines.QwenPrefix + "serena"] = ("Warm, gentle and young", null),
+        [SpeechEngines.QwenPrefix + "uncle_fu"] = ("Seasoned, with a low, mellow timbre", null),
+        [SpeechEngines.QwenPrefix + "dylan"] = ("Youthful Beijing voice, clear and natural", null),
+        [SpeechEngines.QwenPrefix + "eric"] = ("Lively Chengdu voice, with a slightly husky brightness", null),
+        [SpeechEngines.QwenPrefix + "ono_anna"] = ("Playful, with a light, nimble timbre", null),
+        [SpeechEngines.QwenPrefix + "sohee"] = ("Warm, with rich emotion", null),
+    };
 
     private static EngineVoice Qwen(string id, string name, string language, string gender) =>
         new() { Id = SpeechEngines.QwenPrefix + id, Name = name, Language = language, Gender = gender };
@@ -82,11 +98,29 @@ public static class Voices
         string accent = id.StartsWith('b') ? "British" : "American";
         string gender = id.Length > 1 && id[1] == 'm' ? "Male" : "Female";
         string name = id.Length > 3 ? char.ToUpperInvariant(id[3]) + id[4..] : id;
-        return new VoiceInfo(id, name, accent, gender, SpeechEngines.Kokoro, accent == "British" ? "en-GB" : "en-US");
+        return new VoiceInfo(id, name, accent, gender, SpeechEngines.Kokoro, accent == "British" ? "en-GB" : "en-US",
+                             Country: accent == "British" ? "GB" : "US");
     }
 
-    private static VoiceInfo FromEngine(string engine, EngineVoice v) =>
-        new(v.Id, v.Name, LanguageName(v.Language), Capitalize(v.Gender), engine, v.Language, v.Kind);
+    private static VoiceInfo FromEngine(string engine, EngineVoice v)
+    {
+        var notes = QwenSpeakerNotes.GetValueOrDefault(v.Id);
+        return new(v.Id, v.Name, LanguageName(v.Language), Capitalize(v.Gender), engine, v.Language, v.Kind,
+                   notes.Description, notes.Country ?? CountryOf(v.Language));
+    }
+
+    /// <summary>Where a language is from: its region if it names one (en-GB), else where it is mostly spoken; null for plain English.</summary>
+    public static string? CountryOf(string language)
+    {
+        var parts = language.Split('-');
+        if (parts.Length > 1 && parts[^1].Length == 2) return parts[^1].ToUpperInvariant();
+        return parts[0] switch
+        {
+            "zh" => "CN", "ja" => "JP", "ko" => "KR", "de" => "DE", "fr" => "FR", "es" => "ES", "it" => "IT",
+            "pt" => "PT", "ru" => "RU",
+            _ => null,
+        };
+    }
 
     private static string LanguageName(string language) => language.Split('-')[0] switch
     {

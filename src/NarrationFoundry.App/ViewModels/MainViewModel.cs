@@ -2,10 +2,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using NarrationFoundry.App.Controls;
 using NarrationFoundry.App.Services;
 using NarrationFoundry.App.Views;
 using NarrationFoundry.Core;
@@ -14,7 +16,27 @@ using NarrationFoundry.Core.Model;
 
 namespace NarrationFoundry.App.ViewModels;
 
-public sealed record VoiceOption(string Id, string Display);
+/// <summary>A voice in the voice lists: its name, then a flag, a gender symbol and what it is.</summary>
+public sealed record VoiceOption(string Id, string Name, string Description, string? Country = null, string Gender = "")
+{
+    public ImageSource? Flag => Flags.For(Country);
+    public string GenderSymbol => Gender switch { "Female" => "♀", "Male" => "♂", _ => "" };
+
+    /// <summary>What screen readers say for the item.</summary>
+    public override string ToString() => Name;
+
+    public static VoiceOption From(VoiceInfo v, string? id = null, string? name = null) =>
+        new(id ?? v.Id, name ?? v.Name, Describe(v), v.Country, v.Gender);
+
+    private static string Describe(VoiceInfo v) => (v.Engine, v.Kind) switch
+    {
+        (SpeechEngines.Kokoro, _) => $"{v.Accent} English · Kokoro",
+        (_, ProjectVoice.Designed) => $"Designed: {v.Description ?? "from a description"} · Qwen",
+        (_, ProjectVoice.Cloned) => "Cloned from a recording · Qwen",
+        _ => string.Join(" · ", new[] { v.Description, v.Accent, SpeechEngines.DisplayName(v.Engine) }.Where(x => !string.IsNullOrEmpty(x))),
+    };
+}
+
 public sealed record ModelSizeOption(string Size, string Display);
 
 public sealed partial class MainViewModel : ObservableObject
@@ -59,6 +81,7 @@ public sealed partial class MainViewModel : ObservableObject
         Player.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(AudioPlayer.IsPlaying)) PlayCommand.NotifyCanExecuteChanged();
+            if (e.PropertyName is nameof(AudioPlayer.Position) or nameof(AudioPlayer.CurrentFile)) OnPropertyChanged(nameof(PlaybackTime));
         };
         Engine.PropertyChanged += (_, e) =>
         {
@@ -80,7 +103,7 @@ public sealed partial class MainViewModel : ObservableObject
     public AudioPlayer Player { get; } = new();
     public AppSettings Settings { get; }
     /// <summary>Every voice the project can use: its own (designed and cloned) first, then the engines'.</summary>
-    [ObservableProperty] public partial IReadOnlyList<VoiceInfo> VoiceList { get; private set; } = Voices.All;
+    [ObservableProperty] public partial IReadOnlyList<VoiceOption> VoiceList { get; private set; } = [];
     public IReadOnlyList<string> Formats => Exporter.Formats;
     public IReadOnlyList<PresetInfo> PresetList => Presets.All;
     public IReadOnlyList<DeliveryPreset> DeliveryList => DeliveryPresets.All;
@@ -114,6 +137,13 @@ public sealed partial class MainViewModel : ObservableObject
     public bool ShowRegionPanel => SelectedRegion is not null;
     public bool ShowSelectionPanel => SelectedRegion is null && HasSelection;
     public bool ShowSamplePanel => SelectedRegion is null && SelectedSample is not null;
+
+    /// <summary>
+    /// Seconds into the selected sample's audio while it (or its baseline) plays, for the playhead and word highlight;
+    /// -1 otherwise, so other audio (a voice being tried out, a clip, a recording) doesn't animate the sample.
+    /// </summary>
+    public double PlaybackTime =>
+        Result is { } r && Player.CurrentFile is { } file && (file == r.Output || file == r.Baseline?.Output) ? Player.Position : -1;
 
     /// <summary>What the selected sample's engine can do; controls for what it can't are disabled (their values are kept).</summary>
     public EngineCapabilities SampleCaps => SpeechEngines.CapabilitiesFor(SampleVoice);
@@ -215,7 +245,11 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     partial void OnSnapToWordsChanged(bool value) => Settings.SnapToWords = value;
-    partial void OnResultChanged(SynthesisResult? value) => OnPropertyChanged(nameof(ResultSummary));
+    partial void OnResultChanged(SynthesisResult? value)
+    {
+        OnPropertyChanged(nameof(ResultSummary));
+        OnPropertyChanged(nameof(PlaybackTime));
+    }
 
     private void NotifyPanels()
     {
@@ -229,9 +263,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void UpdateVoiceOptions()
     {
-        string def = Project.DescribeVoice(Project.DefaultVoice).Name;
-        VoiceList = Project.AllVoices();
-        SampleVoiceOptions = [new VoiceOption("", $"Project default ({def})"), .. VoiceList.Select(v => new VoiceOption(v.Id, v.Display))];
+        var def = Project.DescribeVoice(Project.DefaultVoice);
+        VoiceList = Project.AllVoices().Select(v => VoiceOption.From(v)).ToList();
+        SampleVoiceOptions = [VoiceOption.From(def, id: "", name: $"Project default ({def.Name})"), .. VoiceList];
     }
 
     // ------------------------------------------------------------------ change tracking, undo
@@ -1018,6 +1052,45 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (voice is not null && ReferenceRecordings.Resolve(voice.Audio, ProjectPath) is { } clip && File.Exists(clip)) Player.Play(clip);
         else Status = "The voice's clip can't be found.";
+    }
+
+    /// <summary>What a voice says when it is tried out from a voice list.</summary>
+    private const string PreviewLine = "Hello! This is how I sound. I can read your script quietly, brightly, or with a question or two.";
+
+    /// <summary>Renders (once) and plays a short line in a voice, to try it out; "" is the project default. Again stops it.</summary>
+    [RelayCommand]
+    private async Task PreviewVoice(string? voiceId)
+    {
+        string voice = string.IsNullOrEmpty(voiceId) ? Project.DefaultVoice : voiceId;
+        var request = SynthesisRequest.For(Project, new Sample { Text = PreviewLine, Voice = voice }, "", projectPath: ProjectPath);
+        request.Output = Path.Combine(_renderDir, "voice-" + request.ContentKey() + ".wav");
+        if (Player.IsPlaying && Player.CurrentFile == request.Output)
+        {
+            Player.Stop();
+            return;
+        }
+        if (!File.Exists(request.Output))
+        {
+            string name = Project.DescribeVoice(voice).Name;
+            try
+            {
+                if (!await EnsureQwenAsync([request]))
+                {
+                    Status = "Qwen voices aren't set up.";
+                    return;
+                }
+                Status = request.Engine == SpeechEngines.Qwen && !Engine.IsQwenRunning(request.ModelSize!) ? "Loading the Qwen voice model…"
+                    : Engine.State == EngineState.Ready ? $"Rendering {name}…" : "Starting the speech engine…";
+                await Engine.SynthesizeAsync(request);
+            }
+            catch (Exception e) when (e is EngineException or InvalidOperationException or IOException or System.Net.Http.HttpRequestException)
+            {
+                Status = $"Couldn't try {name}: {e.Message}";
+                return;
+            }
+            Status = $"Playing {name}.";
+        }
+        Player.Play(request.Output);
     }
 
     [RelayCommand]
