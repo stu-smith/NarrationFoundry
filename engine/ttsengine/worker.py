@@ -72,6 +72,7 @@ class Worker:
             breaths=breaths,
             take=int(p.get("take") or 0),
             respellings={k.lower(): v for k, v in (p.get("respellings") or {}).items() if v and v.strip()},
+            voice_clone=p.get("voiceClone"),
         )
         docs = [ln.doc for ln in lines]
         reference = self._reference(p, docs, warnings)
@@ -121,6 +122,18 @@ class Worker:
                 return None
         return Reference(self._references[key], timing=timing, pitch=pitch)
 
+    def design_voice(self, p: dict) -> dict:
+        """Speaks p["text"] in a new voice made from p["description"], to clone that voice from (Qwen only)."""
+        design = getattr(self.backend, "design_voice", None)
+        if design is None or not self.backend.capabilities().get("voiceDesign"):
+            raise ValueError(f"The {self.backend.name} engine cannot design voices.")
+        description, text = (p.get("description") or "").strip(), (p.get("text") or "").strip()
+        if not description or not text:
+            raise ValueError("Designing a voice needs a description and a line of text to speak.")
+        audio, warnings = design(description, text, take=int(p.get("take") or 0))
+        out = _write(audio, p["output"], self.backend.sample_rate)
+        return {"output": out, "duration": len(audio) / self.backend.sample_rate, "warnings": warnings}
+
     def phonemize(self, p: dict) -> dict:
         """Dictionary pronunciation of plain text (lexicon applied), word by word."""
         lexicon = {k.lower(): v.strip("/") for k, v in (p.get("lexicon") or {}).items()}
@@ -164,7 +177,8 @@ class Worker:
             if method == "shutdown":
                 self.send({"id": req_id, "result": {}})
                 raise SystemExit(0)
-            fn = {"hello": self.hello, "synthesize": self.synthesize, "phonemize": self.phonemize}.get(method)
+            fn = {"hello": self.hello, "synthesize": self.synthesize, "phonemize": self.phonemize,
+                  "designVoice": self.design_voice}.get(method)
             if fn is None:
                 raise ValueError(f"Unknown method '{method}'")
             self.send({"id": req_id, "result": fn(req.get("params") or {})})

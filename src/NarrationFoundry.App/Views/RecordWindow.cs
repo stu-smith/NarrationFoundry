@@ -67,8 +67,9 @@ public sealed class RecordWindow : Window
 
     /// <param name="standalone">Opened on its own (by a coding agent through the MCP server) rather than from the app.</param>
     /// <param name="voice">The sample's synthesis settings; with <paramref name="engine"/>, enables playing the voice following the take.</param>
+    /// <param name="intro">What to tell the reader, instead of explaining that the voice follows the reading.</param>
     public RecordWindow(string text, string? title, string output, bool standalone = false,
-                        SynthesisRequest? voice = null, EngineService? engine = null)
+                        SynthesisRequest? voice = null, EngineService? engine = null, string? intro = null)
     {
         Output = output;
         if (voice is not null && engine is not null) (_voice, _engine) = (voice, engine);
@@ -88,7 +89,7 @@ public sealed class RecordWindow : Window
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         panel.Children.Add(new TextBlock { Text = "Record a reading", Style = (Style)FindResource("TitleText") });
         panel.Children.Add(Dim((title is null ? "" : $"“{title}”. ") +
-                               "Read the text aloud the way you'd like it to sound: the voice will follow your timing and intonation.", 0, 6));
+                               (intro ?? "Read the text aloud the way you'd like it to sound: the voice will follow your timing and intonation."), 0, 6));
 
         // The text to read.
         var script = new TextBlock { Text = text, FontSize = 22, TextWrapping = TextWrapping.Wrap, LineHeight = 33 };

@@ -16,12 +16,18 @@ durations or pitch curve to edit. What this backend can still do, it does on the
 Other controls (pitch, rate, contour, range, energy, stress, phoneme pronunciations, the sample's
 speed and pitch) are ignored with a warning; capabilities() reports them as unsupported.
 
+Voices are the CustomVoice model's built-in speakers (qwen:ryan), or a project's own voices
+(qwen-clone:<id>, qwen-design:<id>), which the Base model clones from a clip and its transcript that
+the request carries (voiceClone). A designed voice's clip is made once by design_voice, with the
+1.7B VoiceDesign model, from a description. Each model is loaded the first time it is needed.
+
 On CUDA the model runs through faster-qwen3-tts (CUDA graphs, ~8x faster than the stock package);
 on CPU through qwen-tts. See docs/plans/qwen-tts-engine.md for the measurements behind the numbers.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import time
 import zlib
@@ -37,6 +43,7 @@ from .markup import _LINK, Document, Pause
 from .prosody import Reference
 
 VOICE_PREFIX = "qwen:"
+CLONE_PREFIXES = ("qwen-clone:", "qwen-design:")  # a project's own voices, cloned from a clip
 # (speaker id, display name, language, gender); English speakers first.
 SPEAKERS = [
     ("ryan", "Ryan", "en", "male"),
@@ -50,6 +57,8 @@ SPEAKERS = [
     ("sohee", "Sohee", "ko", "female"),
 ]
 MODEL_SIZES = ("0.6b", "1.7b")
+VOICE_DESIGN_REPO = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
+MALE_BELOW_HZ = 165  # a cloned voice whose median pitch is below this gets male breaths
 ALIGNER_REPO = "Qwen/Qwen3-ForcedAligner-0.6B"
 
 CHUNK_CHARS = 250  # longer lines are synthesised a few sentences at a time: fewer stalls, cheaper retries
@@ -77,6 +86,17 @@ class Word:
 
 
 # ---------------------------------------------------------------------------- text (no model needed)
+
+@dataclass
+class VoiceSpec:
+    """Who speaks: a built-in speaker, or a clip (and its transcript) to clone."""
+    key: str  # identifies the voice in take seeds
+    male: bool
+    speaker: str | None = None
+    clone_audio: str | None = None
+    clone_text: str = ""
+    clone_stamp: int = 0
+
 
 def _is_word_char(ch: str) -> bool:
     return ch.isalnum() or ch in "'’-"
@@ -257,34 +277,59 @@ class QwenBackend:
             raise ValueError(f"Unknown Qwen model size '{model_size}'. Use one of: {', '.join(MODEL_SIZES)}")
         self.device = device
         self.model_size = model_size
-        self.tts = None
+        self.models: dict[str, object] = {}  # custom, base, design: loaded on first use
         self.aligner = None
         self.log: Callable[[str], None] = lambda _: None
+        self._clone_stamps: dict[str, int] = {}  # clip path -> mtime its cached prompt was made from
+        self._clone_prompts: dict[tuple, object] = {}  # (path, mtime, text) -> prompt items (CPU)
+        self._clone_male: dict[tuple, bool] = {}
 
-    @property
-    def repo(self) -> str:
-        return f"Qwen/Qwen3-TTS-12Hz-{self.model_size.upper()}-CustomVoice"
+    def repo(self, kind: str) -> str:
+        if kind == "design":
+            return VOICE_DESIGN_REPO
+        return f"Qwen/Qwen3-TTS-12Hz-{self.model_size.upper()}-{'Base' if kind == 'base' else 'CustomVoice'}"
 
     def load(self, log: Callable[[str], None]) -> None:
+        """Loads the aligner, which every render needs; the speech models load when first used."""
         import torch
         self.log = log
         self.device = self.device or ("cuda" if torch.cuda.is_available() else "cpu")
-        cuda = self.device.startswith("cuda")
-        log(f"Loading {self.repo} on {'the GPU' if cuda else 'the CPU'}...")
-        repo = local_repo(self.repo)
-        if cuda:
-            from faster_qwen3_tts import FasterQwen3TTS
-            self.tts = FasterQwen3TTS.from_pretrained(repo, device=self.device, dtype=torch.bfloat16)
-            log("Preparing CUDA graphs...")
-            self.tts.warmup()
-        else:
-            from qwen_tts import Qwen3TTSModel
-            self.tts = Qwen3TTSModel.from_pretrained(repo, device_map="cpu", dtype=torch.float32,
-                                                     attn_implementation="sdpa")
         log(f"Loading {ALIGNER_REPO}...")
         from qwen_asr import Qwen3ForcedAligner
         self.aligner = Qwen3ForcedAligner.from_pretrained(local_repo(ALIGNER_REPO), device_map=self.device,
-                                                          dtype=torch.bfloat16 if cuda else torch.float32)
+                                                          dtype=torch.bfloat16 if self._cuda else torch.float32)
+
+    @property
+    def _cuda(self) -> bool:
+        return bool(self.device) and self.device.startswith("cuda")
+
+    def model(self, kind: str):
+        """The custom (built-in speakers), base (cloning) or design model, loading it if necessary."""
+        if kind in self.models:
+            return self.models[kind]
+        import torch
+        repo = self.repo(kind)
+        self.log(f"Loading {repo} on {'the GPU' if self._cuda else 'the CPU'}...")
+        if self._cuda:
+            from faster_qwen3_tts import FasterQwen3TTS
+            m = FasterQwen3TTS.from_pretrained(local_repo(repo), device=self.device, dtype=torch.bfloat16)
+            self.log("Preparing CUDA graphs...")
+            m.warmup()
+        else:
+            from qwen_tts import Qwen3TTSModel
+            m = Qwen3TTSModel.from_pretrained(local_repo(repo), device_map="cpu", dtype=torch.float32,
+                                              attn_implementation="sdpa")
+        self.models[kind] = m
+        return m
+
+    def release(self, kind: str) -> None:
+        """Frees a model's memory (the design model is used once per designed voice)."""
+        if self.models.pop(kind, None) is not None:
+            import gc
+            import torch
+            gc.collect()
+            if self._cuda:
+                torch.cuda.empty_cache()
 
     def voices(self) -> list[dict]:
         return [{"id": VOICE_PREFIX + sid, "name": name, "language": lang, "gender": gender, "kind": "builtin"}
@@ -294,8 +339,8 @@ class QwenBackend:
         return {
             "phonemes": False, "stress": False, "regionPitch": False, "regionRate": False, "contour": False,
             "pitchRange": False, "energy": False, "pauses": True, "volume": True, "referenceProsody": False,
-            "wordTimings": "aligned", "f0Predicted": False, "voiceDesign": False, "voiceClone": False,
-            "respellings": True, "takes": True,
+            "wordTimings": "aligned", "f0Predicted": False,
+            "respellings": True, "takes": True, "voiceDesign": True, "voiceClone": True,
         }
 
     def phonemize(self, text: str, voice: str, lexicon: dict[str, str]) -> dict:
@@ -307,9 +352,10 @@ class QwenBackend:
                         voice: str | None = None, speed: float = 1.0, lexicon: dict[str, str] | None = None,
                         global_pitch: float = 0.0, global_range: float = 1.0, line_gap: float = 0.2,
                         breaths: str = "off", take: int = 0, respellings: dict[str, str] | None = None,
-                        ) -> SynthResult:
-        speaker = self._speaker(voice or self.default_voice)
-        male = next(g for sid, _, _, g in SPEAKERS if sid == speaker) == "male"
+                        voice_clone: dict | None = None) -> SynthResult:
+        """voice_clone: {"audio": path, "text": transcript} for a project's own voice (qwen-clone:, qwen-design:)."""
+        spec = self._voice(voice or self.default_voice, voice_clone)
+        male = spec.male
         warnings: list[str] = []
         self._warn_unsupported(docs, speed, global_pitch, global_range, lexicon or {}, respellings or {}, warnings)
         breather = breath.Breather(breaths if prosody else "off", breath.seed_for([d.visible for d in docs], voice),
@@ -327,7 +373,7 @@ class QwenBackend:
                 if not any(ch.isalnum() for ch in spoken):
                     continue
                 t0 = time.perf_counter()
-                audio, chunk_words = self._take(spoken, segments, speaker, take, line_no, warnings)
+                audio, chunk_words = self._take(spoken, segments, spec, take, line_no, warnings)
                 t_syn += time.perf_counter() - t0
                 spoken_all.append(spoken)
                 lo = max(0, int((chunk_words[0].start - LEAD_KEEP_S) * SAMPLE_RATE)) if chunk_words else 0
@@ -357,21 +403,44 @@ class QwenBackend:
         full, f0p, f0f = joiner.finish()
         return SynthResult(full, tokens, spoken_all, f0p, f0f, 0.0, t_syn, warnings)
 
-    def _speaker(self, voice: str) -> str:
+    def _voice(self, voice: str, voice_clone: dict | None) -> VoiceSpec:
+        if voice.startswith(CLONE_PREFIXES):
+            path = (voice_clone or {}).get("audio")
+            if not path:
+                raise ValueError(f"The voice '{voice}' needs its clip (voiceClone.audio).")
+            try:
+                stamp = os.stat(path).st_mtime_ns
+            except OSError:
+                raise ValueError(f"The clip of the voice '{voice}' was not found: {path}") from None
+            text = ((voice_clone or {}).get("text") or "").strip()
+            return VoiceSpec(key=f"{voice}|{text}", male=self._is_male(path, stamp), clone_audio=path,
+                             clone_text=text, clone_stamp=stamp)
         sid = voice[len(VOICE_PREFIX):] if voice.startswith(VOICE_PREFIX) else voice
-        if sid not in {s for s, *_ in SPEAKERS}:
+        gender = next((g for s_, _, _, g in SPEAKERS if s_ == sid), None)
+        if gender is None:
             raise ValueError(f"Unknown qwen voice '{voice}'. Use one of: "
-                             + ", ".join(VOICE_PREFIX + s for s, *_ in SPEAKERS))
-        return sid
+                             + ", ".join(VOICE_PREFIX + s_ for s_, *_ in SPEAKERS))
+        return VoiceSpec(key=sid, male=gender == "male", speaker=sid)
 
-    def _take(self, spoken: str, segments, speaker: str, take: int, line_no: int,
+    def _is_male(self, path: str, stamp: int) -> bool:
+        """Whether a clip sounds like a male voice (for its breaths), from its median pitch."""
+        key = (path, stamp)
+        if key not in self._clone_male:
+            import librosa
+            audio, _ = librosa.load(path, sr=SAMPLE_RATE, mono=True, duration=30)
+            f0 = prosody_pitch(np.asarray(audio, dtype=np.float32))
+            voiced = f0[np.isfinite(f0) & (f0 > 50)]
+            self._clone_male[key] = bool(len(voiced)) and float(np.median(voiced)) < MALE_BELOW_HZ
+        return self._clone_male[key]
+
+    def _take(self, spoken: str, segments, voice: VoiceSpec, take: int, line_no: int,
               warnings: list[str]) -> tuple[np.ndarray, list[Word]]:
         """Generates and aligns a take of spoken, retrying with the next seed while it looks broken."""
         best = None
         max_tokens = min(int(TOKENS_PER_S * (len(spoken) / SLOWEST_CPS + 3)), 1800)
         for attempt in range(MAX_ATTEMPTS):
-            seed = zlib.crc32(f"{spoken}|{speaker}|{self.model_size}|{take}|{attempt}".encode("utf-8"))
-            audio = self._generate(spoken, speaker, seed, max_tokens)
+            seed = zlib.crc32(f"{spoken}|{voice.key}|{self.model_size}|{take}|{attempt}".encode("utf-8"))
+            audio = self._generate(spoken, voice, seed, max_tokens)
             words = map_words(self._align(audio, spoken), spoken, segments)
             problems = take_problems(words, len(audio) / SAMPLE_RATE, len(spoken))
             if not problems:
@@ -385,11 +454,75 @@ class QwenBackend:
                         f"({'; '.join(problems)}). Try another take.")
         return audio, words
 
-    def _generate(self, text: str, speaker: str, seed: int, max_tokens: int) -> np.ndarray:
+    def _generate(self, text: str, voice: VoiceSpec, seed: int, max_tokens: int) -> np.ndarray:
         import torch
+        # Load the model before seeding: loading (and capturing CUDA graphs) draws random numbers too.
+        m = self.model("custom" if voice.speaker is not None else "base")
+        if voice.speaker is None:
+            self._prepare_clone(m, voice)
         torch.manual_seed(seed)
-        wavs, sr = self.tts.generate_custom_voice(text=text, speaker=speaker, language="English",
-                                                  max_new_tokens=max_tokens)
+        if voice.speaker is not None:
+            wavs, sr = m.generate_custom_voice(text=text, speaker=voice.speaker, language="English", max_new_tokens=max_tokens)
+        else:
+            wavs, sr = self._generate_clone(m, text, voice, max_tokens)
+        return self._mono(wavs, sr)
+
+    def _prepare_clone(self, m, voice: VoiceSpec) -> None:
+        """Makes the clip's clone prompt before seeding, as making it may draw random numbers (like loading)."""
+        path, ref_text = voice.clone_audio, voice.clone_text
+        if self._cuda:
+            # faster-qwen3-tts caches the clip's prompt by path, so drop it when the clip has been re-recorded.
+            if self._clone_stamps.get(path) != voice.clone_stamp:
+                m._voice_prompt_cache = {k: v for k, v in m._voice_prompt_cache.items() if k[0] != str(path)}
+                self._clone_stamps[path] = voice.clone_stamp
+            return
+        key = (path, voice.clone_stamp, ref_text)
+        if key not in self._clone_prompts:
+            self._clone_prompts = {key: m.create_voice_clone_prompt(ref_audio=path, ref_text=ref_text or None,
+                                                                   x_vector_only_mode=not ref_text)}
+
+    def _generate_clone(self, m, text: str, voice: VoiceSpec, max_tokens: int):
+        path, ref_text = voice.clone_audio, voice.clone_text
+        if self._cuda:
+            return m.generate_voice_clone(text=text, language="English", ref_audio=path, ref_text=ref_text,
+                                          xvec_only=not ref_text, max_new_tokens=max_tokens)
+        key = (path, voice.clone_stamp, ref_text)
+        return m.generate_voice_clone(text=text, language="English", voice_clone_prompt=self._clone_prompts[key],
+                                      max_new_tokens=max_tokens)
+
+    def design_voice(self, description: str, text: str, take: int = 0) -> tuple[np.ndarray, list[str]]:
+        """A clip of text spoken by a voice made from description (1.7B VoiceDesign), to clone the voice from.
+        Retried like a take while it looks broken; the design model is released afterwards."""
+        import torch
+        warnings: list[str] = []
+        spoken = text.strip()
+        segments = [(0, len(spoken), 0, len(spoken), False)]
+        max_tokens = min(int(TOKENS_PER_S * (len(spoken) / SLOWEST_CPS + 3)), 1800)
+        best = None
+        try:
+            m = self.model("design")
+            for attempt in range(MAX_ATTEMPTS):
+                torch.manual_seed(zlib.crc32(f"design|{description}|{spoken}|{take}|{attempt}".encode("utf-8")))
+                wavs, sr = m.generate_voice_design(text=spoken, instruct=description, language="English",
+                                                   max_new_tokens=max_tokens)
+                audio = self._mono(wavs, sr)
+                words = map_words(self._align(audio, spoken), spoken, segments)
+                problems = take_problems(words, len(audio) / SAMPLE_RATE, len(spoken))
+                if words:  # keep a little silence either side, as a clone source should have
+                    lo = max(0, int((words[0].start - LEAD_KEEP_S) * SAMPLE_RATE))
+                    audio = audio[lo:min(len(audio), int((words[-1].end + TAIL_KEEP_S) * SAMPLE_RATE))]
+                if not problems:
+                    return _soft_ends(audio), warnings
+                self.log(f"Voice design attempt {attempt + 1} rejected ({'; '.join(problems)})")
+                if best is None or len(problems) < len(best[1]):
+                    best = (audio, problems)
+        finally:
+            self.release("design")
+        warnings.append(f"Every attempt at the voice looked flawed ({'; '.join(best[1])}). Try again.")
+        return _soft_ends(best[0]), warnings
+
+    @staticmethod
+    def _mono(wavs, sr) -> np.ndarray:
         if sr != SAMPLE_RATE:
             raise RuntimeError(f"Qwen3-TTS produced {sr} Hz audio; expected {SAMPLE_RATE}")
         return np.asarray(wavs[0], dtype=np.float32).reshape(-1)
@@ -436,6 +569,14 @@ class QwenBackend:
             names = ", ".join(f"'{w}'" for w in dict.fromkeys(unsaid))
             warnings.append(f"{names}: pronunciations given as phonemes or stress need the Kokoro engine. "
                             "Add a say-as respelling for the qwen engine, or it says them its own way.")
+
+
+def _soft_ends(audio: np.ndarray) -> np.ndarray:
+    """A copy of the audio faded in and out at its ends, so a clip cut from a take starts and ends cleanly."""
+    out = np.array(audio, dtype=np.float32)
+    fade_edges(out, 0)
+    fade_edges(out, len(out))
+    return out
 
 
 def local_repo(repo: str) -> str:

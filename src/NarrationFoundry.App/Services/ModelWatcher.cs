@@ -39,7 +39,7 @@ public sealed class ModelWatcher : IDisposable
 
     private static IEnumerable<object> Children(object o) => o switch
     {
-        Project p => [p.Samples, p.Lexicon],
+        Project p => [p.Samples, p.Lexicon, p.Voices],
         Sample s => [s.Regions],
         IEnumerable list and INotifyCollectionChanged => list.Cast<object>(),
         _ => [],

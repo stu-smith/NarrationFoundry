@@ -178,3 +178,59 @@ def test_qwen_respelling_and_warnings(worker, tmp_path):
     assert r["phonemes"] == ["Lord Chumley spoke."]
     assert any(w.startswith("Pitch changes (e.g. on 'Cholmondeley')") for w in r["warnings"])
     assert "error" in worker("phonemize", text="hello")
+
+
+def test_builtin_and_cloned_voices_are_told_apart(tmp_path):
+    backend = QwenBackend()
+    aiden = backend._voice("qwen:aiden", None)
+    assert (aiden.speaker, aiden.male, aiden.clone_audio) == ("aiden", True, None)
+    with pytest.raises(ValueError, match="clip"):
+        backend._voice("qwen-clone:abc", None)
+    with pytest.raises(ValueError, match="not found"):
+        backend._voice("qwen-design:abc", {"audio": str(tmp_path / "missing.wav")})
+    with pytest.raises(ValueError, match="Unknown qwen voice"):
+        backend._voice("qwen:nobody", None)
+    if importlib.util.find_spec("librosa") is None:
+        return
+    t = np.arange(SAMPLE_RATE * 2) / SAMPLE_RATE
+    sf.write(tmp_path / "low.wav", 0.3 * np.sin(2 * np.pi * 110 * t), SAMPLE_RATE)
+    sf.write(tmp_path / "high.wav", 0.3 * np.sin(2 * np.pi * 230 * t), SAMPLE_RATE)
+    low = backend._voice("qwen-clone:a", {"audio": str(tmp_path / "low.wav"), "text": " Hello. "})
+    assert (low.clone_text, low.male, low.speaker) == ("Hello.", True, None)
+    assert backend._voice("qwen-clone:b", {"audio": str(tmp_path / "high.wav")}).male is False
+
+
+def _cached(repo):
+    if not HAVE_QWEN:
+        return False
+    from huggingface_hub import snapshot_download
+    try:
+        snapshot_download(repo, local_files_only=True)
+        return True
+    except Exception:
+        return False
+
+
+@pytest.mark.skipif(not _cached("Qwen/Qwen3-TTS-12Hz-0.6B-Base"), reason="the Qwen Base model is not cached")
+def test_qwen_clones_a_voice_from_a_clip(worker, tmp_path):
+    line = "This is the voice to clone, speaking clearly and steadily."
+    worker("synthesize", text=line, voice="qwen:aiden", output=str(tmp_path / "ref.wav"))
+    clone = {"audio": str(tmp_path / "ref.wav"), "text": line}
+    text = "A different sentence, in the same voice."
+    a = worker("synthesize", text=text, voice="qwen-clone:t", voiceClone=clone, output=str(tmp_path / "a.wav"))["result"]
+    assert [w["text"] for w in _spoken_words(a)] == "A different sentence in the same voice".split()
+    worker("synthesize", text=text, voice="qwen-clone:t", voiceClone=clone, output=str(tmp_path / "b.wav"))
+    assert np.array_equal(sf.read(tmp_path / "a.wav")[0], sf.read(tmp_path / "b.wav")[0])  # seeded, as built-in voices are
+    xvec = worker("synthesize", text=text, voice="qwen-clone:t", voiceClone={"audio": clone["audio"]}, output=str(tmp_path / "c.wav"))
+    assert "result" in xvec  # no transcript: cloned from the sound alone
+    missing = worker("synthesize", text=text, voice="qwen-clone:t", output=str(tmp_path / "d.wav"))
+    assert "clip" in missing["error"]["message"]
+
+
+@pytest.mark.skipif(not _cached("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"), reason="the Qwen VoiceDesign model is not cached")
+def test_qwen_designs_a_voice(worker, tmp_path):
+    r = worker("designVoice", description="A calm, deep male voice, slow and warm.", text="Hello there. This is my voice.",
+               output=str(tmp_path / "v.wav"))["result"]
+    audio, sr = sf.read(tmp_path / "v.wav")
+    assert sr == SAMPLE_RATE and 1.0 < r["duration"] < 8 and len(audio) == pytest.approx(r["duration"] * SAMPLE_RATE, abs=2)
+    assert "error" in worker("designVoice", description="", text="x", output=str(tmp_path / "w.wav"))

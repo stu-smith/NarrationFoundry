@@ -54,11 +54,25 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
     public async Task<SynthesisResult> SynthesizeAsync(SynthesisRequest request, CancellationToken ct = default)
     {
         var client = request.Engine == SpeechEngines.Qwen
-            ? await GetQwenAsync(request.ModelSize, ct)
+            ? await GetQwenAsync(request.ModelSize, request.QwenModels, ct)
             : await GetAsync(ct);
         var result = await client.SynthesizeAsync(request, ct);
         result.Warnings.InsertRange(0, request.Notes);
         return result;
+    }
+
+    /// <summary>
+    /// Speaks <paramref name="text"/> in a new voice made from <paramref name="description"/> (Qwen's 1.7B
+    /// VoiceDesign model) and writes it to <paramref name="output"/>: the clip a designed voice is cloned from.
+    /// Another <paramref name="take"/> gives another voice for the same description.
+    /// </summary>
+    public async Task<DesignResult> DesignVoiceAsync(string description, string text, string output, int take, string? modelSize,
+                                                     CancellationToken ct = default)
+    {
+        if (!SpeechEngines.LargeQwenEnabled)
+            throw new InvalidOperationException("Designing a voice needs the Qwen 1.7B model, which is not enabled on this machine (Settings).");
+        var client = await GetQwenAsync(modelSize, QwenModels.VoiceDesign, ct);
+        return await client.DesignVoiceAsync(description, text, output, take, ct);
     }
 
     /// <summary>
@@ -124,9 +138,11 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
     /// Returns a ready Qwen engine running the given model size, starting it (or restarting it at another
     /// size) if necessary. It does not install anything: the Qwen runtime is set up from the app.
     /// </summary>
-    public async Task<EngineClient> GetQwenAsync(string? modelSize, CancellationToken ct = default)
+    /// <param name="models">The models the caller needs set up (the worker loads each on first use).</param>
+    public async Task<EngineClient> GetQwenAsync(string? modelSize, QwenModels models = QwenModels.CustomVoice, CancellationToken ct = default)
     {
         string size = SpeechEngines.NormalizeQwenModelSize(modelSize);
+        if (!Runtime.IsQwenSetUp(size, models)) throw new QwenNotSetUpException(size, await DownloadSizeAsync(size, models, ct));
         if (_qwen is { HasExited: false } && _qwenSize == size) return _qwen;
         await _qwenLock.WaitAsync(ct);
         try
@@ -134,7 +150,6 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
             if (_qwen is { HasExited: false } && _qwenSize == size) return _qwen;
             if (_qwen is not null) await _qwen.DisposeAsync(); // exited, or the other size: one Qwen model in memory at a time
             _qwen = null;
-            if (!Runtime.IsQwenSetUp(size)) throw new QwenNotSetUpException(size, await DownloadSizeAsync(size, ct));
             string device = SpeechEngines.QwenDevice;
             AddLog($"Loading Qwen3-TTS {size.ToUpperInvariant()} on {device}...");
             string status = StatusText, loading = $"Loading Qwen3-TTS {size.ToUpperInvariant()}...";
@@ -166,11 +181,11 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
     }
 
     /// <summary>What setting up the Qwen engine at this size would download, or null if that cannot be found (e.g. offline).</summary>
-    private async Task<long?> DownloadSizeAsync(string size, CancellationToken ct)
+    private async Task<long?> DownloadSizeAsync(string size, QwenModels models, CancellationToken ct)
     {
         try
         {
-            var plan = await Runtime.PlanQwenAsync(size, ct);
+            var plan = await Runtime.PlanQwenAsync(size, models, ct);
             return plan.HasUnknownSizes ? null : plan.TotalBytes;
         }
         catch (Exception e) when (e is IOException or HttpRequestException or InvalidOperationException)

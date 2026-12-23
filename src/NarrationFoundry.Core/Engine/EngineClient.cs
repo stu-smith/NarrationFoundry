@@ -93,6 +93,9 @@ public sealed class EngineClient : IAsyncDisposable
     public Task<SynthesisResult> SynthesizeAsync(SynthesisRequest request, CancellationToken ct = default) =>
         CallAsync<SynthesisResult>("synthesize", request, ct);
 
+    public Task<DesignResult> DesignVoiceAsync(string description, string text, string output, int take = 0, CancellationToken ct = default) =>
+        CallAsync<DesignResult>("designVoice", new { description, text, output, take }, ct);
+
     public Task<PhonemizeResult> PhonemizeAsync(string text, string voice, IDictionary<string, string>? lexicon = null, CancellationToken ct = default) =>
         CallAsync<PhonemizeResult>("phonemize", new { text, voice, lexicon = lexicon ?? new Dictionary<string, string>() }, ct);
 

@@ -10,7 +10,7 @@ public sealed record VoiceInfo(string Id, string Name, string Accent, string Gen
 {
     public string Display => Engine == SpeechEngines.Kokoro
         ? $"{Name} ({Accent} {Gender.ToLowerInvariant()})"
-        : $"{Name} ({SpeechEngines.DisplayName(Engine)}, {Accent} {Gender.ToLowerInvariant()})";
+        : $"{Name} ({SpeechEngines.DisplayName(Engine)}, {(Accent + " " + Gender.ToLowerInvariant()).Trim()})";
 }
 
 /// <summary>

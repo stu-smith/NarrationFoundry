@@ -15,7 +15,7 @@ public sealed partial class Project : ObservableObject
     public int Version { get; set; } = CurrentVersion;
 
     [ObservableProperty] public partial string Name { get; set; } = "Untitled";
-    [ObservableProperty] public partial string DefaultVoice { get; set; } = Voices.Default;
+    [ObservableProperty] public partial string DefaultVoice { get; set; } = Model.Voices.Default;
     [ObservableProperty] public partial double DefaultSpeed { get; set; } = 1.0;
 
     /// <summary>Which Qwen3-TTS model speaks Qwen voices: 0.6b or 1.7b (see <see cref="Engine.SpeechEngines.QwenModelSizes"/>).</summary>
@@ -37,6 +37,20 @@ public sealed partial class Project : ObservableObject
     public ObservableCollection<LexiconEntry> Lexicon { get; set; } = [];
 
     public ObservableCollection<Sample> Samples { get; set; } = [];
+
+    /// <summary>The project's own voices (designed and cloned), which samples use as qwen-design: or qwen-clone: voices.</summary>
+    public ObservableCollection<ProjectVoice> Voices { get; set; } = [];
+
+    public ProjectVoice? FindVoice(string? voiceId) => voiceId is null ? null : Voices.FirstOrDefault(v => v.VoiceId == voiceId);
+
+    /// <summary>A voice id this project can speak with: an engine's voice, or one of its own.</summary>
+    public bool IsKnownVoice(string? voiceId) => Model.Voices.IsKnown(voiceId) || FindVoice(voiceId) is not null;
+
+    /// <summary>The project's own voices, then every engine's.</summary>
+    public IReadOnlyList<VoiceInfo> AllVoices() => [.. Voices.Select(v => v.Describe()), .. Model.Voices.All];
+
+    /// <summary>A voice's description, the project's own voices included.</summary>
+    public VoiceInfo DescribeVoice(string voiceId) => FindVoice(voiceId)?.Describe() ?? Model.Voices.Describe(voiceId);
 
     public Sample? FindSample(string idOrName) =>
         Samples.FirstOrDefault(s => s.Id == idOrName)

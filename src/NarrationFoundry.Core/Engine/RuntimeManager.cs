@@ -105,19 +105,69 @@ public sealed partial class RuntimeManager
         ? File.Exists(python)
         : File.Exists(QwenPython) && File.Exists(QwenMarker) && File.ReadAllText(QwenMarker) == QwenLockHash();
 
-    /// <summary>The model repos a Qwen engine of this size loads: the CustomVoice model and the forced aligner.</summary>
-    public static IReadOnlyList<string> QwenModelRepos(string size) =>
-        [$"Qwen/Qwen3-TTS-12Hz-{SpeechEngines.NormalizeQwenModelSize(size).ToUpperInvariant()}-CustomVoice", QwenAlignerRepo];
+    /// <summary>The speech tokenizer on its own. Every Qwen3-TTS model repo bundles the same one (682 MB), so setup
+    /// fetches the models without it and links this copy (or one already on disk) into each.</summary>
+    public const string QwenTokenizerRepo = "Qwen/Qwen3-TTS-Tokenizer-12Hz";
+
+    /// <summary>
+    /// The model repos a Qwen engine of this size loads for <paramref name="models"/>, with the forced aligner.
+    /// VoiceDesign exists only at 1.7B, whatever the size.
+    /// </summary>
+    public static IReadOnlyList<string> QwenModelRepos(string size, QwenModels models = QwenModels.CustomVoice)
+    {
+        string s = SpeechEngines.NormalizeQwenModelSize(size).ToUpperInvariant();
+        var repos = new List<string>();
+        if (models.HasFlag(QwenModels.CustomVoice)) repos.Add($"Qwen/Qwen3-TTS-12Hz-{s}-CustomVoice");
+        if (models.HasFlag(QwenModels.Base)) repos.Add($"Qwen/Qwen3-TTS-12Hz-{s}-Base");
+        if (models.HasFlag(QwenModels.VoiceDesign)) repos.Add(QwenVoiceDesignRepo);
+        repos.Add(QwenAlignerRepo);
+        return repos;
+    }
+
+    public const string QwenVoiceDesignRepo = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign";
+
+    /// <summary>The repos that load the speech tokenizer from a speech_tokenizer folder of their own.</summary>
+    private static bool NeedsTokenizer(string repo) => repo is not (QwenAlignerRepo or QwenTokenizerRepo);
 
     private string RepoDir(string repo) => Path.Combine(ModelCacheDir, "hub", "models--" + repo.Replace("/", "--"));
 
     /// <summary>Written into a repo's cache folder once all its files are downloaded (a partial download leaves no marker).</summary>
     private string RepoMarker(string repo) => Path.Combine(RepoDir(repo), ".narration-foundry-complete");
 
-    public bool IsQwenModelCached(string size) => QwenModelRepos(size).All(r => File.Exists(RepoMarker(r)));
+    public bool IsQwenModelCached(string size, QwenModels models = QwenModels.CustomVoice) =>
+        QwenModelRepos(size, models).All(r => File.Exists(RepoMarker(r)));
 
-    /// <summary>Nothing left to download for the Qwen engine at this model size.</summary>
-    public bool IsQwenSetUp(string size) => IsQwenInstalled && IsQwenModelCached(size);
+    /// <summary>Nothing left to download for the Qwen engine at this model size, for these models.</summary>
+    public bool IsQwenSetUp(string size, QwenModels models = QwenModels.CustomVoice) => IsQwenInstalled && IsQwenModelCached(size, models);
+
+    /// <summary>
+    /// A folder holding the speech tokenizer's files: the tokenizer repo if it was fetched, otherwise the
+    /// speech_tokenizer folder of any complete model repo (CustomVoice repos fetched before sharing have one).
+    /// </summary>
+    private string? TokenizerSource()
+    {
+        static string? Snapshot(string repoDir, string sub) =>
+            Directory.Exists(Path.Combine(repoDir, "snapshots"))
+                ? Directory.EnumerateDirectories(Path.Combine(repoDir, "snapshots"))
+                    .Select(d => Path.Combine(d, sub))
+                    .FirstOrDefault(d => File.Exists(Path.Combine(d, "model.safetensors")) && File.Exists(Path.Combine(d, "config.json")))
+                : null;
+        if (File.Exists(RepoMarker(QwenTokenizerRepo)) && Snapshot(RepoDir(QwenTokenizerRepo), "") is { } own) return own;
+        string hub = Path.Combine(ModelCacheDir, "hub");
+        if (!Directory.Exists(hub)) return null;
+        return Directory.EnumerateDirectories(hub, "models--Qwen--Qwen3-TTS-12Hz-*")
+            .Where(d => File.Exists(Path.Combine(d, ".narration-foundry-complete")))
+            .Select(d => Snapshot(d, "speech_tokenizer"))
+            .FirstOrDefault(d => d is not null);
+    }
+
+    /// <summary>The repos to fetch for a plan: the missing ones, preceded by the tokenizer if they need one and none is on disk.</summary>
+    internal List<string> MissingRepos(string size, QwenModels models)
+    {
+        var repos = QwenModelRepos(size, models).Where(r => !File.Exists(RepoMarker(r))).ToList();
+        if (repos.Any(NeedsTokenizer) && TokenizerSource() is null) repos.Insert(0, QwenTokenizerRepo);
+        return repos;
+    }
 
     private string LargeQwenFlag => Path.Combine(Root, "qwen-1.7b.enabled");
 
@@ -212,8 +262,11 @@ public sealed partial class RuntimeManager
         return new RuntimePlan(downloads, packages, installRuntime, fetchModel);
     }
 
-    /// <summary>Works out what the Qwen engine at <paramref name="size"/> would download, with sizes (null where they cannot be found).</summary>
-    public async Task<RuntimePlan> PlanQwenAsync(string size, CancellationToken ct = default)
+    /// <summary>
+    /// Works out what the Qwen engine at <paramref name="size"/> would download for <paramref name="models"/>, with
+    /// sizes (null where they cannot be found).
+    /// </summary>
+    public async Task<RuntimePlan> PlanQwenAsync(string size, QwenModels models = QwenModels.CustomVoice, CancellationToken ct = default)
     {
         size = SpeechEngines.NormalizeQwenModelSize(size);
         var downloads = new List<RuntimeDownload>();
@@ -241,17 +294,27 @@ public sealed partial class RuntimeManager
             }
         }
 
-        var repos = QwenModelRepos(size).Where(r => !File.Exists(RepoMarker(r))).ToList();
+        var repos = MissingRepos(size, models);
         if (repos.Count > 0)
         {
             long? bytes = 0;
             foreach (var repo in repos) bytes += await RepoSizeAsync(repo, ct);
-            string parts = string.Join(" and ", repos.Select(r => r == QwenAlignerRepo ? "the word aligner" : $"Qwen3-TTS {size.ToUpperInvariant()} CustomVoice"));
-            downloads.Add(new(RuntimeComponent.QwenModel, $"Qwen3-TTS {size.ToUpperInvariant()} voice model",
-                $"Model weights from Hugging Face: {parts}", bytes));
+            string parts = string.Join(", ", repos.Select(DescribeRepo));
+            string name = models.HasFlag(QwenModels.VoiceDesign) && !models.HasFlag(QwenModels.CustomVoice) && !models.HasFlag(QwenModels.Base)
+                ? "Qwen3-TTS voice design model" : $"Qwen3-TTS {size.ToUpperInvariant()} voice model";
+            downloads.Add(new(RuntimeComponent.QwenModel, name, $"Model weights from Hugging Face: {parts}", bytes));
         }
-        return new RuntimePlan(downloads, packages, installRuntime, repos.Count > 0, SpeechEngines.Qwen, size, repos);
+        return new RuntimePlan(downloads, packages, installRuntime, repos.Count > 0, SpeechEngines.Qwen, size, repos, models);
     }
+
+    private static string DescribeRepo(string repo) => repo switch
+    {
+        QwenAlignerRepo => "the word aligner",
+        QwenTokenizerRepo => "the speech tokenizer",
+        QwenVoiceDesignRepo => "voice design (1.7B)",
+        _ when repo.EndsWith("-Base", StringComparison.Ordinal) => $"voice cloning ({repo.Split('-')[3]})",
+        _ => $"built-in voices ({repo.Split('-')[3]})",
+    };
 
     /// <summary>Downloads and installs everything in <paramref name="plan"/>, reporting overall progress from 0 to 1.</summary>
     public async Task InstallAsync(RuntimePlan plan, IProgress<string>? log = null, IProgress<double>? progress = null,
@@ -354,8 +417,27 @@ public sealed partial class RuntimeManager
             // snapshot_download's parallel downloads would otherwise symlink without the privilege (WinError 1314).
             string script = "from huggingface_hub import snapshot_download\n" +
                             "from huggingface_hub.file_download import are_symlinks_supported\n" +
-                            $"are_symlinks_supported(r'{dir}')\n" +
-                            $"snapshot_download('{repo}', allow_patterns=[{patterns}])";
+                            $"are_symlinks_supported(r'{dir}')\n";
+            if (NeedsTokenizer(repo))
+            {
+                // Fetched without its copy of the speech tokenizer, which is linked in from the one on disk (hard links
+                // need no privilege; a copy if the cache spans volumes).
+                string source = TokenizerSource() ?? throw new InvalidOperationException("The speech tokenizer is missing; set up again.");
+                script += $"path = snapshot_download('{repo}', allow_patterns=[{patterns}], ignore_patterns=['speech_tokenizer/*'])\n" +
+                          "import os, shutil\n" +
+                          "dst = os.path.join(path, 'speech_tokenizer')\n" +
+                          "os.makedirs(dst, exist_ok=True)\n" +
+                          $"src = r'{source}'\n" +
+                          "for name in os.listdir(src):\n" +
+                          "    s, d = os.path.join(src, name), os.path.join(dst, name)\n" +
+                          "    if name.startswith('.') or not os.path.isfile(s) or os.path.exists(d): continue\n" +
+                          "    try: os.link(os.path.realpath(s), d)\n" +
+                          "    except OSError: shutil.copyfile(s, d)\n";
+            }
+            else
+            {
+                script += $"snapshot_download('{repo}', allow_patterns=[{patterns}])\n";
+            }
             long before = DirectorySize(dir), start = done;
             using var pollCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var poll = Task.Run(async () =>
@@ -398,6 +480,7 @@ public sealed partial class RuntimeManager
                 if (f.GetProperty("type").GetString() != "file") continue;
                 string path = f.GetProperty("path").GetString() ?? "";
                 if (!QwenModelPatterns.Any(p => path.EndsWith(p[1..], StringComparison.OrdinalIgnoreCase))) continue;
+                if (NeedsTokenizer(repo) && path.StartsWith("speech_tokenizer/", StringComparison.Ordinal)) continue; // linked, not fetched
                 total += f.TryGetProperty("lfs", out var lfs) && lfs.TryGetProperty("size", out var size) ? size.GetInt64() : f.GetProperty("size").GetInt64();
             }
             return total;

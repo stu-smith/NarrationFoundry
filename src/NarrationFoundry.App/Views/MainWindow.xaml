@@ -296,6 +296,39 @@
                                   SelectedValue="{Binding Project.QwenModelSize}"
                                   ToolTip="The Qwen3-TTS model that speaks this project's Qwen voices. 1.7B is enabled in Settings." />
 
+                        <TextBlock Style="{StaticResource Section}" Text="VOICES" />
+                        <TextBlock Style="{StaticResource DimText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="The project's own Qwen voices: designed from a description, or cloned from a recording. Samples use them like any voice." />
+                        <ItemsControl ItemsSource="{Binding Project.Voices}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6,4" Margin="2,0,0,0" ToolTip="Remove the voice"
+                                                Command="{Binding DataContext.RemoveVoiceCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11" />
+                                        </Button>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6,4" Margin="2,0,0,0" ToolTip="Play the voice's clip"
+                                                Command="{Binding DataContext.PlayVoiceCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="11" />
+                                        </Button>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding KindLabel}" Foreground="{DynamicResource TextDimBrush}" FontSize="12"
+                                                   VerticalAlignment="Center" Margin="6,0,4,0" ToolTip="{Binding Description}" />
+                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="Voice name" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <WrapPanel Margin="-8,0,0,0">
+                            <Button Style="{StaticResource SubtleButton}" Command="{Binding DesignVoiceCommand}"
+                                    ToolTip="Make a voice from a description (needs the Qwen 1.7B model)">
+                                <TextBlock Text="Design a voice…" Foreground="{DynamicResource AccentBrush}" />
+                            </Button>
+                            <Button Style="{StaticResource SubtleButton}" Command="{Binding CloneVoiceCommand}"
+                                    ToolTip="Clone a voice from a recording of it">
+                                <TextBlock Text="Clone a voice…" Foreground="{DynamicResource AccentBrush}" />
+                            </Button>
+                        </WrapPanel>
+
                         <TextBlock Style="{StaticResource Section}" Text="EXPORT" />
                         <TextBlock Style="{StaticResource LabelText}" Text="Folder (relative to the project file)" />
                         <DockPanel>
@@ -739,6 +772,12 @@
                                 <TextBlock Style="{StaticResource DimText}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
                                            Text="0% ignores the recording, 100% copies its timing or melody. The dotted line in the pitch view is the recording's melody." />
                             </StackPanel>
+                            <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Left" Margin="-8,6,0,0"
+                                    Visibility="{Binding DataContext.HasReference, ElementName=Root, Converter={StaticResource Visible}}"
+                                    Command="{Binding DataContext.CloneReferenceCommand, ElementName=Root}"
+                                    ToolTip="Make a Qwen voice cloned from this recording, and have this sample speak with it">
+                                <TextBlock Text="Clone this voice…" Foreground="{DynamicResource AccentBrush}" />
+                            </Button>
 
                             <TextBlock Style="{StaticResource Section}" Text="REGIONS" />
                             <TextBlock Style="{StaticResource DimText}" FontSize="12" Text="None yet. Select some text in the designer to add one."

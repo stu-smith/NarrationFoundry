@@ -18,8 +18,11 @@ public sealed record PackageDownload(string Name, string Version, string Url, lo
 /// </summary>
 public sealed class RuntimePlan(IReadOnlyList<RuntimeDownload> downloads, IReadOnlyList<PackageDownload> packages,
     bool installRuntime, bool fetchModel, string engine = SpeechEngines.Kokoro, string? modelSize = null,
-    IReadOnlyList<string>? modelRepos = null)
+    IReadOnlyList<string>? modelRepos = null, QwenModels qwenModels = QwenModels.None)
 {
+    /// <summary>The Qwen models this plan sets up, for a Qwen plan.</summary>
+    public QwenModels QwenModels { get; } = qwenModels;
+
     public IReadOnlyList<RuntimeDownload> Downloads { get; } = downloads;
     public IReadOnlyList<PackageDownload> Packages { get; } = packages;
 
@@ -197,4 +200,20 @@ internal static partial class UvLock
 
     [GeneratedRegex("""\(|\)|'[^']*'|"[^"]*"|==|!=|<=|>=|~=|<|>|[\w.]+""")]
     private static partial Regex MarkerToken();
+}
+
+/// <summary>The Qwen3-TTS models a render or a setup needs (the forced aligner always comes too).</summary>
+[Flags]
+public enum QwenModels
+{
+    None = 0,
+
+    /// <summary>The built-in speakers (qwen:ryan...).</summary>
+    CustomVoice = 1,
+
+    /// <summary>Voice cloning, which speaks the project's designed and cloned voices.</summary>
+    Base = 2,
+
+    /// <summary>Creates a voice from a description (1.7B only); used once per designed voice.</summary>
+    VoiceDesign = 4,
 }

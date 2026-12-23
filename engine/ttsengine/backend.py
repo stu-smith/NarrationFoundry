@@ -46,8 +46,9 @@ class Backend(Protocol):
     def synthesize_docs(self, docs: list[Document], *, reference: Reference | None = None, prosody: bool = True,
                         **args) -> SynthResult:
         """Synthesises lines (one Document each). args: voice, speed, lexicon, global_pitch, global_range,
-        line_gap, breaths, take (which seeded take, for backends that sample) and respellings
-        ({word: how to spell it so it is said right}, for backends without phoneme input)."""
+        line_gap, breaths, take (which seeded take, for backends that sample), respellings
+        ({word: how to spell it so it is said right}, for backends without phoneme input) and voice_clone
+        ({"audio": clip, "text": its transcript}, for a voice cloned from a clip)."""
 
     def phonemize(self, text: str, voice: str, lexicon: dict[str, str]) -> dict:
         """Dictionary pronunciation of plain text, word by word: {phonemes, tokens, warnings}."""
@@ -95,6 +96,7 @@ class KokoroBackend:
                         **args) -> SynthResult:
         args.pop("take", None)  # deterministic: there is only one take
         args.pop("respellings", None)  # phonemes say it exactly
+        args.pop("voice_clone", None)  # only Qwen clones voices
         return self.engine.synthesize_docs(docs, reference=reference, prosody=prosody, **args)
 
     def phonemize(self, text: str, voice: str, lexicon: dict[str, str]) -> dict:

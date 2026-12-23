@@ -66,6 +66,13 @@ public static class Guide
         Qwen samples its speech, so a take can occasionally stall or garble; takes that look broken
         are retried automatically, and render_sample warns if every retry looked flawed. Change the
         sample's take for another reading.
+        A project can have voices of its own, which samples use like any voice (list_voices with the
+        project path shows them): design_voice makes one from a description (qwen-design:<id>; needs
+        1.7B enabled), add_cloned_voice clones one from a recording of a real voice (qwen-clone:<id>;
+        only with its owner's permission), or from a sample's human reading (fromSample). Both are
+        spoken by cloning a short clip kept in the project's voices folder, so they sound the same in
+        every sample and work at either model size. design_voice with replace and another take tries
+        another voice for the same description.
         """;
 
     public static string Timings => """

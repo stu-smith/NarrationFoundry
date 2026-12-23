@@ -82,6 +82,18 @@ public static class ProjectFile
             }
         }
         project.Lexicon ??= [];
+        project.Voices ??= [];
+        var voiceIds = new HashSet<string>();
+        foreach (var v in project.Voices)
+        {
+            if (string.IsNullOrWhiteSpace(v.Id) || !voiceIds.Add(v.Id))
+            {
+                v.Id = Ids.New();
+                voiceIds.Add(v.Id);
+            }
+            v.Kind = v.Kind == ProjectVoice.Designed ? ProjectVoice.Designed : ProjectVoice.Cloned;
+            v.DesignTake = Math.Max(v.DesignTake, 0);
+        }
         project.QwenModelSize = Engine.SpeechEngines.NormalizeQwenModelSize(project.QwenModelSize);
         project.ExportSubtitles = project.ExportSubtitles?.Trim().ToLowerInvariant() is { } sub && Subtitles.Options.Contains(sub) ? sub : "none";
     }

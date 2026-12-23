@@ -33,8 +33,9 @@ public sealed class ProjectTools(EngineService engine)
     public static string GetGuide() => Guide.Full;
 
     [McpServerTool(Name = "list_voices", ReadOnly = true, Idempotent = true)]
-    [Description("Lists the voices, and the engines that speak them with what each can do (capabilities: which region and sample properties it honours).")]
-    public static string ListVoices() => Json(new
+    [Description("Lists the voices, and the engines that speak them with what each can do (capabilities: which region and sample properties it honours). " +
+                 "With a project path, its own designed and cloned voices come first.")]
+    public static string ListVoices([Description("Optional project whose own voices to include.")] string? path = null) => Json(new
     {
         engines = new[] { SpeechEngines.Kokoro, SpeechEngines.Qwen }.Select(e => new
         {
@@ -43,8 +44,101 @@ public sealed class ProjectTools(EngineService engine)
             description = SpeechEngines.Description(e),
             capabilities = SpeechEngines.Capabilities(e),
         }),
-        voices = Voices.All.Select(v => new { v.Id, v.Name, v.Accent, v.Gender, v.Engine, v.Language, v.Kind }),
+        voices = (path is null ? Voices.All : Load(path).Project.AllVoices())
+            .Select(v => new { v.Id, v.Name, v.Accent, v.Gender, v.Engine, v.Language, v.Kind }),
     });
+
+    // ------------------------------------------------------------------ the project's own voices
+
+    [McpServerTool(Name = "design_voice")]
+    [Description("Creates a voice from a description (e.g. \"a warm, older British woman, slow and low\") and adds it to the project as qwen-design:<id>, " +
+                 "for samples to use like any voice. Renders a short clip of the voice once (Qwen's 1.7B VoiceDesign model; needs Qwen set up " +
+                 "and 1.7B enabled in the app) and clones it for every sample, so the voice stays the same. Another take gives another voice for the same description.")]
+    public async Task<string> DesignVoice(
+        [Description(PathDesc)] string path,
+        string name,
+        [Description("What the voice should sound like: age, gender, accent, pace, character.")] string description,
+        [Description("What the clip says (default: a short varied line). The voice is cloned from it, so a line in the style of the script works best.")] string? text = null,
+        [Description("Which of the voices the description gives (default 0).")] int take = 0,
+        [Description("Replace this existing designed voice (id or name) instead of adding a new one, e.g. to try another take.")] string? replace = null,
+        CancellationToken ct = default)
+    {
+        var (project, full) = Load(path);
+        var existing = replace is null ? null : FindVoice(project, replace);
+        string clip = ProjectVoice.NewClipPath(full, name);
+        string line = string.IsNullOrWhiteSpace(text) ? ProjectVoice.DefaultDesignLine : text.Trim();
+        var result = await Setup(async () =>
+        {
+            try { return await engine.DesignVoiceAsync(description.Trim(), line, clip, Math.Max(take, 0), project.QwenModelSize, ct); }
+            catch (InvalidOperationException e) when (e is not QwenNotSetUpException) { throw new McpException(e.Message); }
+        });
+        return Edit(path, (p, f) =>
+        {
+            var v = existing is null ? null : p.Voices.FirstOrDefault(x => x.Id == existing.Id);
+            if (v is null) p.Voices.Add(v = new ProjectVoice { Kind = ProjectVoice.Designed });
+            v.Name = name;
+            v.Description = description.Trim();
+            v.DesignTake = Math.Max(take, 0);
+            v.Audio = ReferenceRecordings.Store(result.Output, f);
+            v.Transcript = line;
+            return new { voice = VoiceDetail(v), clip = result.Output, seconds = Math.Round(result.Duration, 2), result.Warnings };
+        });
+    }
+
+    [McpServerTool(Name = "add_cloned_voice")]
+    [Description("Adds a voice cloned from a recording to the project as qwen-clone:<id>, for samples to use like any voice (Qwen's Base model; needs Qwen set up in the app). " +
+                 "5 to 20 seconds of one person speaking clearly works best, with its transcript. Only clone a voice with its owner's permission. " +
+                 "The recording is copied into the project's voices folder.")]
+    public static string AddClonedVoice(
+        [Description(PathDesc)] string path,
+        string name,
+        [Description("The recording (wav, flac, ogg or mp3), or omit and give fromSample.")] string? audio = null,
+        [Description("What is said in the recording. Without it the voice is cloned from its sound alone, which is less close.")] string? transcript = null,
+        [Description("Clone the reading attached to this sample (its referenceAudio), with the sample's text as the transcript.")] string? fromSample = null)
+    {
+        return Edit(path, (project, full) =>
+        {
+            string source;
+            if (fromSample is not null)
+            {
+                var s = FindSample(project, fromSample);
+                source = ReferenceRecordings.Resolve(s.ReferenceAudio, full) ?? throw new McpException($"'{s.Name}' has no recording (referenceAudio).");
+                transcript ??= s.Text;
+            }
+            else
+            {
+                source = audio is not null ? FullPath(audio) : throw new McpException("Give audio or fromSample.");
+            }
+            if (!File.Exists(source)) throw new McpException($"Recording not found: {source}");
+            if (!ReferenceRecordings.IsSupported(source))
+                throw new McpException($"The engine reads {string.Join(", ", ReferenceRecordings.Formats)} recordings. Convert it first.");
+            string clip = Path.ChangeExtension(ProjectVoice.NewClipPath(full, name), Path.GetExtension(source));
+            Directory.CreateDirectory(Path.GetDirectoryName(clip)!);
+            File.Copy(source, clip, overwrite: true);
+            var v = new ProjectVoice
+            {
+                Name = name, Kind = ProjectVoice.Cloned, Audio = ReferenceRecordings.Store(clip, full),
+                Transcript = string.IsNullOrWhiteSpace(transcript) ? null : transcript.Trim(),
+            };
+            project.Voices.Add(v);
+            return VoiceDetail(v);
+        });
+    }
+
+    [McpServerTool(Name = "remove_voice", Destructive = true)]
+    [Description("Removes one of the project's own voices. Samples that used it go back to the project default voice (its clip file is left in the voices folder).")]
+    public static string RemoveVoice([Description(PathDesc)] string path, [Description("Voice id (qwen-design:..., qwen-clone:...) or name.")] string voice)
+    {
+        return Edit(path, (project, _) =>
+        {
+            var v = FindVoice(project, voice);
+            project.Voices.Remove(v);
+            var reset = project.Samples.Where(s => s.Voice == v.VoiceId).ToList();
+            foreach (var s in reset) s.Voice = null;
+            if (project.DefaultVoice == v.VoiceId) project.DefaultVoice = Voices.Default;
+            return new { removed = v.VoiceId, samplesReset = reset.Select(s => s.Name) };
+        });
+    }
 
     // ------------------------------------------------------------------ project
 
@@ -89,7 +183,7 @@ public sealed class ProjectTools(EngineService engine)
         {
             if (qwenModelSize is not null) project.QwenModelSize = QwenModelSize(qwenModelSize);
             if (name is not null) project.Name = name;
-            if (defaultVoice is not null) project.DefaultVoice = CheckVoice(defaultVoice);
+            if (defaultVoice is not null) project.DefaultVoice = CheckVoice(defaultVoice, project);
             if (defaultSpeed is not null) project.DefaultSpeed = CheckRange("defaultSpeed", defaultSpeed.Value, 0.3, 3);
             if (exportFolder is not null) project.ExportFolder = exportFolder;
             if (exportFormat is not null) project.ExportFormat = Format(exportFormat);
@@ -170,7 +264,7 @@ public sealed class ProjectTools(EngineService engine)
             var s = new Sample { Name = name, FileName = fileName, Notes = notes };
             SetContent(s, text, markup);
             ApplyDelivery(s, delivery);
-            ApplySampleSettings(s, voice, speed, pitch, pitchRange);
+            ApplySampleSettings(project, s, voice, speed, pitch, pitchRange);
             ApplyPacing(s, sentencePauseMs, lineGapMs, breaths);
             ApplyReference(s, full, referenceAudio, referenceTiming ?? referenceStrength, referencePitch ?? referenceStrength);
             ApplyTake(s, take);
@@ -213,7 +307,7 @@ public sealed class ProjectTools(EngineService engine)
             if (markup is not null) SetContent(s, null, markup);
             else if (text is not null) removed = s.ReplaceText(text).Select(r => (object)new { r.Id, summary = RegionTools.Summary(r) }).ToList();
             ApplyDelivery(s, delivery);
-            ApplySampleSettings(s, voice, speed, pitch, pitchRange);
+            ApplySampleSettings(project, s, voice, speed, pitch, pitchRange);
             ApplyPacing(s, sentencePauseMs, lineGapMs, breaths);
             ApplyReference(s, full, referenceAudio, referenceTiming ?? referenceStrength, referencePitch ?? referenceStrength);
             ApplyTake(s, take);
@@ -571,8 +665,15 @@ public sealed class ProjectTools(EngineService engine)
             ? size.Trim().ToLowerInvariant()
             : throw new McpException($"qwenModelSize must be {string.Join(" or ", SpeechEngines.QwenModelSizes)}.");
 
-    private static string CheckVoice(string voice) =>
-        Voices.IsKnown(voice) ? voice : throw new McpException($"Unknown voice '{voice}'. Use list_voices.");
+    private static string CheckVoice(string voice, Project? project = null) =>
+        (project?.IsKnownVoice(voice) ?? Voices.IsKnown(voice)) ? voice : throw new McpException($"Unknown voice '{voice}'. Use list_voices (with the project path for its own voices).");
+
+    private static ProjectVoice FindVoice(Project project, string voice) =>
+        project.FindVoice(voice)
+        ?? project.Voices.FirstOrDefault(v => v.Id == voice || string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase))
+        ?? throw new McpException($"The project has no voice '{voice}'. Its voices: {string.Join(", ", project.Voices.Select(v => $"{v.Name} ({v.VoiceId})"))}.");
+
+    private static object VoiceDetail(ProjectVoice v) => new { id = v.VoiceId, v.Name, v.Kind, v.Description, v.DesignTake, v.Audio, v.Transcript };
 
     private static string Format(string format)
     {
@@ -599,9 +700,9 @@ public sealed class ProjectTools(EngineService engine)
         }
     }
 
-    private static void ApplySampleSettings(Sample s, string? voice, double? speed, double? pitch, double? pitchRange)
+    private static void ApplySampleSettings(Project project, Sample s, string? voice, double? speed, double? pitch, double? pitchRange)
     {
-        if (voice is not null) s.Voice = voice.Length == 0 ? null : CheckVoice(voice);
+        if (voice is not null) s.Voice = voice.Length == 0 ? null : CheckVoice(voice, project);
         if (speed is not null) s.Speed = CheckRange("speed", speed.Value, 0.3, 3);
         if (pitch is not null) s.Pitch = CheckRange("pitch", pitch.Value, -12, 12);
         if (pitchRange is not null) s.PitchRange = CheckRange("pitchRange", pitchRange.Value, 0, 3);
@@ -741,6 +842,7 @@ public sealed class ProjectTools(EngineService engine)
         p.ExportSubtitles,
         p.QwenModelSize,
         qwen17BEnabled = SpeechEngines.LargeQwenEnabled,
+        voices = p.Voices.Select(VoiceDetail),
         lexicon = p.Lexicon,
         samples = p.Samples.Select(s => new { s.Id, s.Name, s.Text, s.Voice, regions = s.Regions.Count }),
     };
@@ -748,7 +850,7 @@ public sealed class ProjectTools(EngineService engine)
     /// <summary>The engine that speaks a sample, and what it can do.</summary>
     private static (string Engine, EngineCapabilities Caps) EngineOf(Project p, Sample s)
     {
-        string engine = SpeechEngines.For(Voices.IsKnown(s.Voice) ? s.Voice : p.DefaultVoice);
+        string engine = SpeechEngines.For(p.IsKnownVoice(s.Voice) ? s.Voice : p.DefaultVoice);
         return (engine, SpeechEngines.Capabilities(engine));
     }
 

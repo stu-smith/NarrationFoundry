@@ -55,6 +55,14 @@ public sealed class SynthesisRequest
     /// render is only reproducible on the same kind of device. Picks the worker rather than being read by it.</summary>
     public string? Device { get; set; }
 
+    /// <summary>The clip (and its transcript) a project's own voice is cloned from, for qwen-clone: and qwen-design: voices.</summary>
+    public VoiceClone? VoiceClone { get; set; }
+
+    /// <summary>The Qwen models the request needs: built-in speakers, or cloning for a project's own voice.</summary>
+    [JsonIgnore]
+    public QwenModels QwenModels => Engine != SpeechEngines.Qwen ? QwenModels.None
+        : Voice.StartsWith(SpeechEngines.QwenPrefix, StringComparison.Ordinal) ? QwenModels.CustomVoice : QwenModels.Base;
+
     /// <summary>Warnings about how the request was made, added to the result's (e.g. 1.7B not enabled, so 0.6B).</summary>
     [JsonIgnore] public List<string> Notes { get; set; } = [];
 
@@ -62,7 +70,8 @@ public sealed class SynthesisRequest
     public static SynthesisRequest For(Project project, Sample sample, string output, string? baselineOutput = null,
                                        string? projectPath = null)
     {
-        string voice = Voices.IsKnown(sample.Voice) ? sample.Voice! : project.DefaultVoice;
+        string voice = project.IsKnownVoice(sample.Voice) ? sample.Voice! : project.DefaultVoice;
+        var own = project.FindVoice(voice);
         bool qwen = SpeechEngines.For(voice) == SpeechEngines.Qwen;
         var respellings = qwen ? project.RespellingMap() : null;
         string? size = qwen ? SpeechEngines.NormalizeQwenModelSize(project.QwenModelSize) : null;
@@ -93,6 +102,11 @@ public sealed class SynthesisRequest
             Respellings = respellings is { Count: > 0 } ? respellings : null,
             ModelSize = size,
             Notes = notes,
+            VoiceClone = own is null ? null : new VoiceClone
+            {
+                Audio = ReferenceRecordings.Resolve(own.Audio, projectPath) ?? "",
+                Text = own.Transcript?.Trim() ?? "",
+            },
             Device = qwen ? SpeechEngines.DeviceClass(SpeechEngines.QwenDevice) : null,
         };
     }
@@ -107,14 +121,31 @@ public sealed class SynthesisRequest
             ReferenceAudio = ReferenceAudio, ReferenceTiming = ReferenceTiming, ReferencePitch = ReferencePitch,
             LineGapMs = LineGapMs, SentencePauseMs = SentencePauseMs, Breaths = Breaths, Take = Take,
             Respellings = Respellings is null ? null : new(Respellings.OrderBy(kv => kv.Key)),
-            ModelSize = ModelSize, Device = Device,
+            ModelSize = ModelSize, Device = Device, VoiceClone = VoiceClone,
         };
         string json = System.Text.Json.JsonSerializer.Serialize(copy, ProjectFile.JsonOptions);
         // A re-recorded reference changes the audio even though its path is the same.
-        if (ReferenceAudio is not null && File.Exists(ReferenceAudio))
-            json += $"|{File.GetLastWriteTimeUtc(ReferenceAudio).Ticks}:{new FileInfo(ReferenceAudio).Length}";
+        foreach (var file in new[] { ReferenceAudio, VoiceClone?.Audio })
+            if (file is not null && File.Exists(file))
+                json += $"|{File.GetLastWriteTimeUtc(file).Ticks}:{new FileInfo(file).Length}";
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json)))[..16];
     }
+}
+
+/// <summary>A clip to clone a voice from, and what is said in it (empty: clone from the sound of the voice alone).</summary>
+public sealed class VoiceClone
+{
+    /// <summary>Full path of the clip.</summary>
+    public string Audio { get; set; } = "";
+    public string Text { get; set; } = "";
+}
+
+/// <summary>A designed voice's clip, from <see cref="EngineService.DesignVoiceAsync"/>.</summary>
+public sealed class DesignResult
+{
+    public string Output { get; set; } = "";
+    public double Duration { get; set; }
+    public List<string> Warnings { get; set; } = [];
 }
 
 public sealed class SynthesisResult

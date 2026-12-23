@@ -31,7 +31,7 @@ public sealed class SetupWindow : Window
         if (plan.IsComplete) return true;
         if (plan.Downloads.Count == 0) await engine.Runtime.InstallAsync(plan, engine.Log);
         else new SetupWindow(engine.Runtime, plan, engine.Log) { Owner = owner }.ShowDialog();
-        return plan.Engine == SpeechEngines.Qwen ? engine.Runtime.IsQwenSetUp(plan.ModelSize!) : engine.Runtime.IsSetUp;
+        return plan.Engine == SpeechEngines.Qwen ? engine.Runtime.IsQwenSetUp(plan.ModelSize!, plan.QwenModels) : engine.Runtime.IsSetUp;
     }
 
     private static string Intro(RuntimeManager runtime, RuntimePlan plan)

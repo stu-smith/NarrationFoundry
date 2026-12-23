@@ -354,7 +354,32 @@ Built as below, plus the controls phases 3–4 left for here (say-as, take, mode
 - Server instructions in `NarrationFoundry.Mcp`: one line saying Qwen voices exist, sound more natural, and ignore
   phoneme-level controls.
 
-## Phase 6: voice design and cloning
+## Phase 6: voice design and cloning — done
+
+Built as below, with these differences and findings:
+
+- `Project.Voices` holds `ProjectVoice { id, name, kind (designed | cloned), description, designTake, audio, transcript,
+  language }`; samples use them as `qwen-design:<id>` / `qwen-clone:<id>`. Both kinds render the same way: the Base
+  model at the project's size cloning the clip (`voices/<name>.wav` beside the project), with the transcript; without
+  one, from the speaker embedding alone (`x_vector_only`). The request carries `voiceClone: {audio, text}`; the clip's
+  file stamp is in the content key.
+- Designing needs 1.7B enabled (as the Settings text says), and VoiceDesign + Base set up. The design clip is retried
+  like a take while the aligner finds it broken, then trimmed; the design model is released after each use.
+- The worker loads only the aligner at start; CustomVoice, Base and VoiceDesign load on first use, so a project using
+  only its own voices never loads CustomVoice. Clone prompts are cached per clip (by modification time): faster-qwen3-tts
+  caches by path itself, so its cache is cleared when the clip changes. Breaths for a cloned voice are male or female by
+  the clip's median pitch (below 165 Hz is male).
+- **Shared tokenizer:** setup fetches each model without `speech_tokenizer/` and hard-links the tokenizer files into it
+  from a copy on disk: `Qwen/Qwen3-TTS-Tokenizer-12Hz` if fetched, otherwise any complete model repo's own copy, so
+  existing installs download nothing extra. Measured: Base 0.6B + VoiceDesign = 5.67 GB, the tokenizer files one inode.
+  `QwenModels` flags (CustomVoice, Base, VoiceDesign) say what a render or setup needs.
+- App: Project tab VOICES (rename, play, remove; Design a voice…, Clone a voice…), the sample's "Clone this voice…"
+  (clones its human reading with the sample's text as the transcript, and has the sample speak with it). The clone
+  dialog shows the consent notice and requires a "this is my voice, or I have permission" tick.
+- MCP: `design_voice` (with `replace` + `take` to try another voice), `add_cloned_voice` (file or `fromSample`),
+  `remove_voice`; `list_voices(path)` includes the project's voices.
+- Measured on the RTX 5080: designing (1.7B load + CUDA graphs + render) 19 s; first clone render 12 s (Base load),
+  then like built-in voices. Median pitch of the designed clip 178 Hz, its clones 172–198 Hz (Ryan: 126 Hz).
 
 - **Designed voices** (1.7B VoiceDesign): a project-level list of voices `{ id, name, description, language }` with
   ids `qwen-design:<id>`. Since a description renders a slightly different voice every time, render a short
