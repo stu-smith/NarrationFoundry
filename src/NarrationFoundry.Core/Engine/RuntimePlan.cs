@@ -4,7 +4,7 @@ using Tomlyn.Model;
 
 namespace NarrationFoundry.Core.Engine;
 
-public enum RuntimeComponent { Uv, Python, Packages, Model }
+public enum RuntimeComponent { Uv, Python, Packages, Model, QwenPackages, QwenModel }
 
 /// <summary>One thing setup will download. <see cref="Bytes"/> is null when the size could not be found.</summary>
 public sealed record RuntimeDownload(RuntimeComponent Component, string Name, string Description, long? Bytes);
@@ -12,18 +12,31 @@ public sealed record RuntimeDownload(RuntimeComponent Component, string Name, st
 /// <summary>A locked package file that setup will download.</summary>
 public sealed record PackageDownload(string Name, string Version, string Url, long? Bytes);
 
-/// <summary>What the speech engine still needs before it can run, from <see cref="RuntimeManager.PlanAsync"/>.</summary>
+/// <summary>
+/// What a speech engine still needs before it can run, from <see cref="RuntimeManager.PlanAsync"/> (Kokoro)
+/// or <see cref="RuntimeManager.PlanQwenAsync"/> (Qwen, at one model size).
+/// </summary>
 public sealed class RuntimePlan(IReadOnlyList<RuntimeDownload> downloads, IReadOnlyList<PackageDownload> packages,
-    bool installRuntime, bool fetchModel)
+    bool installRuntime, bool fetchModel, string engine = SpeechEngines.Kokoro, string? modelSize = null,
+    IReadOnlyList<string>? modelRepos = null)
 {
     public IReadOnlyList<RuntimeDownload> Downloads { get; } = downloads;
     public IReadOnlyList<PackageDownload> Packages { get; } = packages;
 
+    /// <summary>The engine this plan sets up (see <see cref="SpeechEngines"/>).</summary>
+    public string Engine { get; } = engine;
+
+    /// <summary>Qwen's model size, for a Qwen plan.</summary>
+    public string? ModelSize { get; } = modelSize;
+
     /// <summary>uv, Python or the engine's packages need installing or updating.</summary>
     public bool InstallRuntime { get; } = installRuntime;
 
-    /// <summary>The voice model is not in the local cache.</summary>
+    /// <summary>The engine's model weights are not all in the local cache.</summary>
     public bool FetchModel { get; } = fetchModel;
+
+    /// <summary>The Hugging Face repos to fetch, for a Qwen plan.</summary>
+    public IReadOnlyList<string> ModelRepos { get; } = modelRepos ?? [];
 
     public bool IsComplete => !InstallRuntime && !FetchModel;
     public long TotalBytes => Downloads.Sum(d => d.Bytes ?? 0);
@@ -49,7 +62,9 @@ internal static partial class UvLock
     /// The files needed for <paramref name="root"/>'s runtime dependencies (not its dev group), skipping
     /// packages for other platforms and those whose locked version <paramref name="isInstalled"/> says is present.
     /// </summary>
-    public static List<PackageDownload> RequiredFiles(string lockText, string root, Func<string, string, bool> isInstalled)
+    /// <param name="extras">The root's extras to install (uv sync --extra), e.g. cuda.</param>
+    public static List<PackageDownload> RequiredFiles(string lockText, string root, Func<string, string, bool> isInstalled,
+                                                      IReadOnlyCollection<string>? extras = null)
     {
         var doc = TomlSerializer.Deserialize<TomlTable>(lockText)!;
         var packages = ((TomlTableArray)doc["package"]).Select(t => new Package((string)t["name"], (string)t["version"], t)).ToList();
@@ -58,19 +73,22 @@ internal static partial class UvLock
         var seen = new HashSet<(string, string, string)>();
         var queue = new Queue<(Package Package, IEnumerable<string> Extras)>();
         var start = packages.First(p => p.Name == root);
-        queue.Enqueue((start, []));
+        var rootExtras = extras ?? [];
+        // uv writes a conflicting extra into markers as extra-<length of the package name>-<package>-<extra>.
+        var activeExtras = rootExtras.Select(e => $"extra-{root.Length}-{root}-{e}").ToHashSet();
+        queue.Enqueue((start, rootExtras));
         seen.Add((start.Name, start.Version, ""));
         while (queue.Count > 0)
         {
-            var (package, extras) = queue.Dequeue();
+            var (package, packageExtras) = queue.Dequeue();
             needed.Add(package);
             var deps = Dependencies(package.Table, "dependencies");
             if (package.Table.TryGetValue("optional-dependencies", out var optional))
-                foreach (var extra in extras)
+                foreach (var extra in packageExtras)
                     deps = deps.Concat(Dependencies((TomlTable)optional, extra));
             foreach (var dep in deps)
             {
-                if (dep.TryGetValue("marker", out var marker) && !MarkerApplies((string)marker)) continue;
+                if (dep.TryGetValue("marker", out var marker) && !MarkerApplies((string)marker, activeExtras)) continue;
                 string name = (string)dep["name"];
                 string? version = dep.TryGetValue("version", out var v) ? (string)v : null;
                 var target = packages.FirstOrDefault(p => p.Name == name && (version is null || p.Version == version));
@@ -124,23 +142,59 @@ internal static partial class UvLock
         tag.StartsWith("cp3") && int.TryParse(tag[3..], out int minor) && minor <= 12;
 
     /// <summary>
-    /// Evaluates a PEP 508 marker for Windows x64 CPython 3.12. Handles "and"/"or" of simple comparisons;
-    /// anything it does not understand counts as true, so sizes err towards too large.
+    /// Evaluates a PEP 508 marker for Windows x64 CPython 3.12 with the given extras: "and", "or" and parentheses
+    /// over simple comparisons. A comparison it does not understand counts as true, so sizes err towards too large.
     /// </summary>
-    internal static bool MarkerApplies(string marker)
+    internal static bool MarkerApplies(string marker, IReadOnlySet<string>? extras = null)
     {
-        if (marker.Contains('(')) return true;
-        return marker.Split(" or ").Any(any => any.Split(" and ").All(ClauseApplies));
+        var tokens = MarkerToken().Matches(marker).Select(m => m.Value).ToList();
+        int pos = 0;
+        bool result = Or();
+        return pos == tokens.Count ? result : true; // trailing tokens: not understood
+
+        bool Or()
+        {
+            bool value = And();
+            while (pos < tokens.Count && tokens[pos] == "or") { pos++; value |= And(); }
+            return value;
+        }
+
+        bool And()
+        {
+            bool value = Atom();
+            while (pos < tokens.Count && tokens[pos] == "and") { pos++; value &= Atom(); }
+            return value;
+        }
+
+        bool Atom()
+        {
+            if (pos >= tokens.Count) return true;
+            if (tokens[pos] == "(")
+            {
+                pos++;
+                bool value = Or();
+                if (pos < tokens.Count && tokens[pos] == ")") pos++;
+                return value;
+            }
+            if (pos + 2 >= tokens.Count) { pos = tokens.Count; return true; } // not a comparison
+            string left = tokens[pos], op = tokens[pos + 1], right = tokens[pos + 2];
+            pos += 3;
+            return ClauseApplies(left, op, right, extras);
+        }
     }
 
-    private static bool ClauseApplies(string clause)
+    private static bool ClauseApplies(string left, string op, string right, IReadOnlySet<string>? extras)
     {
-        var m = ClauseRegex().Match(clause.Trim());
-        if (!m.Success || !MarkerEnvironment.TryGetValue(m.Groups[1].Value, out var actual)) return true;
-        bool equal = actual == m.Groups[3].Value;
-        return m.Groups[2].Value == "==" ? equal : !equal;
+        if (op is not ("==" or "!=")) return true;
+        bool quotedRight = right.Length >= 2 && right[0] is '\'' or '"';
+        string variable = quotedRight ? left : right, value = (quotedRight ? right : left).Trim('\'', '"');
+        bool equal;
+        if (variable == "extra") equal = extras?.Contains(value) ?? false;
+        else if (MarkerEnvironment.TryGetValue(variable, out var actual)) equal = actual == value;
+        else return true;
+        return op == "==" ? equal : !equal;
     }
 
-    [GeneratedRegex("""^(\w+)\s*(==|!=)\s*['"]([^'"]*)['"]$""")]
-    private static partial Regex ClauseRegex();
+    [GeneratedRegex("""\(|\)|'[^']*'|"[^"]*"|==|!=|<=|>=|~=|<|>|[\w.]+""")]
+    private static partial Regex MarkerToken();
 }

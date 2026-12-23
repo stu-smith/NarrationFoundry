@@ -291,6 +291,10 @@
                                   SelectedValue="{Binding Project.DefaultVoice}" MaxDropDownHeight="420" />
                         <c:OptionalNumber Label="Default speed" Value="{Binding Project.DefaultSpeed}" AllowUnset="False"
                                           Minimum="0.5" Maximum="2" Step="0.05" DefaultValue="1" Unit="×" Margin="0,8,0,0" />
+                        <TextBlock Style="{StaticResource LabelText}" Text="Qwen model" />
+                        <ComboBox ItemsSource="{Binding QwenModelOptions}" SelectedValuePath="Size" DisplayMemberPath="Display"
+                                  SelectedValue="{Binding Project.QwenModelSize}"
+                                  ToolTip="The Qwen3-TTS model that speaks this project's Qwen voices. 1.7B is enabled in Settings." />
 
                         <TextBlock Style="{StaticResource Section}" Text="EXPORT" />
                         <TextBlock Style="{StaticResource LabelText}" Text="Folder (relative to the project file)" />

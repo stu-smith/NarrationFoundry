@@ -65,6 +65,8 @@ public sealed class EngineClient : IAsyncDisposable
             psi.ArgumentList.Add(device);
         }
         foreach (var (k, v) in runtime.WorkerEnvironment()) psi.Environment[k] = v;
+        // Setup has fetched Qwen's models (EngineService checks); never let the worker download gigabytes itself.
+        if (engine == SpeechEngines.Qwen) psi.Environment["HF_HUB_OFFLINE"] = "1";
 
         var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
         var client = new EngineClient(process);

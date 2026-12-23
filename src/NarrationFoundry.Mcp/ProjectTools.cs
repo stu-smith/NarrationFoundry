@@ -322,7 +322,7 @@ public sealed class ProjectTools(EngineService engine)
         var s = FindSample(project, sample);
         if (string.IsNullOrWhiteSpace(s.Text)) throw new McpException("The sample has no text.");
         string outPath = output is not null ? FullPath(output) : Exporter.PlanExport(project, full, format is null ? null : Format(format))[s];
-        var r = await engine.SynthesizeAsync(SynthesisRequest.For(project, s, outPath, projectPath: full), ct);
+        var r = await Setup(() => engine.SynthesizeAsync(SynthesisRequest.For(project, s, outPath, projectPath: full), ct));
         return Json(new
         {
             output = r.Output,
@@ -414,7 +414,7 @@ public sealed class ProjectTools(EngineService engine)
     {
         var (project, full) = Load(path);
         string? subs = subtitles is null ? null : SubtitleOption(subtitles);
-        var results = await Exporter.ExportAllAsync(engine, project, full, format is null ? null : Format(format), subtitles: subs, ct: ct);
+        var results = await Setup(() => Exporter.ExportAllAsync(engine, project, full, format is null ? null : Format(format), subtitles: subs, ct: ct));
         return Json(results.Select(x => new
         {
             sample = x.Sample.Name,
@@ -463,7 +463,7 @@ public sealed class ProjectTools(EngineService engine)
         var (project, full) = Load(path);
         var s = FindSample(project, sample);
         if (string.IsNullOrWhiteSpace(s.Text)) throw new McpException("The sample has no text.");
-        return await Exporter.GetWordTimingsAsync(engine, project, full, s, ct);
+        return await Setup(() => Exporter.GetWordTimingsAsync(engine, project, full, s, ct));
     }
 
     // ------------------------------------------------------------------ helpers
@@ -509,6 +509,16 @@ public sealed class ProjectTools(EngineService engine)
     private static Region FindRegion(Sample s, string id) =>
         s.Regions.FirstOrDefault(r => r.Id == id) ?? throw new McpException(
             $"No region '{id}' in sample '{s.Name}'. Regions: {string.Join(", ", s.Regions.Select(r => r.Id))}");
+
+    /// <summary>
+    /// Runs an engine call, passing on a missing Qwen setup as a tool error the agent can read: the server never
+    /// downloads Qwen's gigabytes itself, so the agent has to ask the user to set it up in the app.
+    /// </summary>
+    private static async Task<T> Setup<T>(Func<Task<T>> call)
+    {
+        try { return await call(); }
+        catch (QwenNotSetUpException e) { throw new McpException(e.Message + " Ask the user to do that; don't retry until they have."); }
+    }
 
     private static string CheckVoice(string voice) =>
         Voices.IsKnown(voice) ? voice : throw new McpException($"Unknown voice '{voice}'. Use list_voices.");

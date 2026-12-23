@@ -203,6 +203,33 @@ public class UvLockTests
     public void Markers_are_evaluated_for_windows(string marker, bool applies) =>
         Assert.Equal(applies, UvLock.MarkerApplies(marker));
 
+    [Theory]
+    [InlineData("extra == 'extra-3-pkg-cuda'", true)]
+    [InlineData("extra == 'extra-3-pkg-cpu'", false)]
+    [InlineData("extra != 'extra-3-pkg-cpu' and extra != 'extra-3-pkg-cuda'", false)]
+    [InlineData("(sys_platform != 'darwin' and extra == 'extra-3-pkg-cuda') or (extra == 'extra-3-pkg-cpu' and extra == 'extra-3-pkg-cuda')", true)]
+    [InlineData("(sys_platform == 'darwin' and extra == 'extra-3-pkg-cuda') or (extra == 'extra-3-pkg-cpu' and extra == 'extra-3-pkg-cuda')", false)]
+    [InlineData("(extra == 'extra-3-pkg-cpu' and extra == 'extra-3-pkg-cuda') or (extra != 'extra-3-pkg-cpu' and extra != 'extra-3-pkg-cuda')", false)]
+    [InlineData("python_full_version >= '3.12' and (sys_platform == 'win32')", true)]
+    public void Markers_with_parentheses_and_extras_are_evaluated(string marker, bool applies) =>
+        Assert.Equal(applies, UvLock.MarkerApplies(marker, new HashSet<string> { "extra-3-pkg-cuda" }));
+
+    [Theory]
+    [InlineData("cuda", "2.11.0+cu128")]
+    [InlineData("cpu", "2.11.0+cpu")]
+    public void Qwen_files_follow_the_pytorch_variant(string variant, string torchVersion)
+    {
+        string lockText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "engine", "qwen", "uv.lock"));
+        var files = UvLock.RequiredFiles(lockText, "ttsengine-qwen", (_, _) => false, [variant]);
+        var torch = Assert.Single(files, f => f.Name == "torch"); // not also the PyPI build of the no-extra fork
+        Assert.Equal(torchVersion, torch.Version);
+        Assert.EndsWith("win_amd64.whl", torch.Url);
+        Assert.Single(files, f => f.Name == "torchaudio");
+        Assert.Equal(variant == "cuda", files.Any(f => f.Name == "faster-qwen3-tts"));
+        Assert.Contains(files, f => f.Name == "qwen-tts");
+        Assert.DoesNotContain(files, f => f.Name is "gradio" or "flask"); // excluded in pyproject.toml
+    }
+
     [Fact]
     public void Runtime_files_come_from_the_engine_lock()
     {

@@ -63,6 +63,13 @@ public class EngineRoutingTests
     [Fact]
     public void Qwen_content_key_tracks_model_size_take_and_respellings()
     {
+        SpeechEngines.LargeQwenOverride = true;
+        try { ContentKeyTracksQwenSettings(); }
+        finally { SpeechEngines.LargeQwenOverride = null; }
+    }
+
+    private static void ContentKeyTracksQwenSettings()
+    {
         var (p, s) = Make("qwen:ryan");
         string key = SynthesisRequest.For(p, s, "a.wav").ContentKey();
 
@@ -130,8 +137,57 @@ public class EngineRoutingTests
         string root = Path.Combine(Path.GetTempPath(), "nf-test-" + Guid.NewGuid().ToString("N"));
         await using var engine = new EngineService(new RuntimeManager(root, root));
         var (p, s) = Make("qwen:ryan");
-        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => engine.SynthesizeAsync(SynthesisRequest.For(p, s, "a.wav")));
-        Assert.Contains("Qwen", e.Message);
+        var e = await Assert.ThrowsAsync<QwenNotSetUpException>(() => engine.SynthesizeAsync(SynthesisRequest.For(p, s, "a.wav")));
+        Assert.Contains("not set up", e.Message);
+        Assert.Equal("0.6b", e.ModelSize);
         Assert.Equal(EngineState.Stopped, engine.State); // Kokoro's state is untouched
+    }
+
+    [Fact]
+    public void A_project_set_to_17b_renders_with_06b_until_17b_is_enabled()
+    {
+        var (p, s) = Make("qwen:ryan");
+        p.QwenModelSize = "1.7b";
+        try
+        {
+            SpeechEngines.LargeQwenOverride = false;
+            var off = SynthesisRequest.For(p, s, "a.wav");
+            Assert.Equal("0.6b", off.ModelSize);
+            Assert.Contains("not enabled", Assert.Single(off.Notes));
+
+            SpeechEngines.LargeQwenOverride = true;
+            var on = SynthesisRequest.For(p, s, "a.wav");
+            Assert.Equal("1.7b", on.ModelSize);
+            Assert.Empty(on.Notes);
+            Assert.NotEqual(off.ContentKey(), on.ContentKey()); // enabling it re-renders
+        }
+        finally
+        {
+            SpeechEngines.LargeQwenOverride = null;
+        }
+    }
+
+    [Fact]
+    public void Large_qwen_flag_is_kept_in_the_runtime_folder()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "nf-test-" + Guid.NewGuid().ToString("N"));
+        var runtime = new RuntimeManager(root, root);
+        Assert.False(runtime.IsLargeQwenEnabled);
+        runtime.IsLargeQwenEnabled = true;
+        Assert.True(new RuntimeManager(root, root).IsLargeQwenEnabled);
+        runtime.IsLargeQwenEnabled = false;
+        Assert.False(runtime.IsLargeQwenEnabled);
+        Directory.Delete(root, recursive: true);
+    }
+
+    [Fact]
+    public void A_fresh_runtime_has_no_qwen_setup()
+    {
+        if (Environment.GetEnvironmentVariable("NARRATION_FOUNDRY_QWEN_PYTHON") is { Length: > 0 }) return;
+        string root = Path.Combine(Path.GetTempPath(), "nf-test-" + Guid.NewGuid().ToString("N"));
+        var runtime = new RuntimeManager(root, Path.Combine(AppContext.BaseDirectory, "engine"));
+        Assert.False(runtime.IsQwenInstalled);
+        Assert.False(runtime.IsQwenSetUp("0.6b"));
+        Assert.Equal(["Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice", RuntimeManager.QwenAlignerRepo], RuntimeManager.QwenModelRepos("1.7b"));
     }
 }

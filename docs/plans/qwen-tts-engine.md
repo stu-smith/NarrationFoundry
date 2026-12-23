@@ -274,7 +274,35 @@ Built as below, with these differences:
 - **Caching.** `ContentKey` includes the engine, model size and device class (cpu/cuda), since a seeded Qwen
   render is only reproducible on the same device. Moving a project to a GPU machine re-renders Qwen samples once.
 
-## Phase 4: runtime setup
+## Phase 4: runtime setup — done
+
+Built as below, with these differences:
+
+- The uv project is `engine/qwen/` (shipped as `engine/qwen/`, beside the Kokoro one, so `NARRATION_FOUNDRY_ENGINE`
+  still points at both). Extras `cpu` and `cuda` conflict (`[tool.uv] conflicts`) and pick the torch index; `cuda`
+  adds faster-qwen3-tts 0.3.2. torch is held to 2.11 in both (the newest on the cu128 index). gradio and flask (the
+  packages' demo UIs) are left out with `exclude-dependencies`. 63 packages, 2.97 GB to download for CUDA.
+- `UvLock` evaluates markers properly (parentheses, `and`/`or`, and the selected extra), which the conflicting extras
+  need: the lock has a third, no-extra fork with PyPI's torch 2.16 that must not be counted.
+- GPU detection is `nvidia-smi.exe` in System32 (no process run); it picks both the venv's extra and the worker's
+  device. The install marker records the extra, so a CPU venv is redone if a GPU appears.
+- Models: setup downloads only the `*.json`, `*.txt` and `*.safetensors` files (`snapshot_download`) and marks each
+  repo complete in its cache folder; sizes come from the Hugging Face tree API. 0.6B: 4.34 GB with the aligner;
+  1.7B: 6.36 GB. The speech tokenizer is still duplicated per size (682 MB); sharing it waits for phase 6. The
+  worker runs with `HF_HUB_OFFLINE=1`, so it never downloads anything itself.
+- **1.7B gate:** a machine-wide flag (`<Root>/qwen-1.7b.enabled`, `RuntimeManager.IsLargeQwenEnabled`), so the app and
+  the MCP server agree. Settings has "Enable the 1.7B model" (with a confirmation on machines without an NVIDIA GPU).
+  The project's Qwen model is picked in the Project tab; 1.7B is listed once enabled. Disabled → the request is
+  made at 0.6B with a warning (`SynthesisRequest.Notes`), and the content key follows the size actually used.
+- App: rendering, exporting, or choosing a Qwen voice (or model size) that isn't set up offers `SetupWindow` for just
+  that component. Auto-renders don't pop up the window; they say how to set it up.
+- MCP: `QwenNotSetUpException` names the download size and tells the agent to ask the user to set it up in the app.
+- Two traps found installing for real (into the TtsStudio runtime on the RTX 5080; 7.3 GB, ~13 min):
+  - huggingface_hub 0.36's symlink check records "supported" before testing, per repo folder, so
+    `snapshot_download`'s parallel threads symlinked without the privilege (WinError 1314). Setup runs
+    `are_symlinks_supported(<repo folder>)` first; files are then copied, as Kokoro's are.
+  - transformers 4.57 asks the Hub whether a tokenizer is Mistral's when loading by repo id, even offline. The
+    worker loads from the cached snapshot folder instead (`qwen.local_repo`).
 
 Qwen needs transformers, `qwen-tts` and (for GPU) a CUDA build of PyTorch, while Kokoro's venv is CPU-only and
 small. Keep them **separate**:

@@ -15,6 +15,7 @@ using NarrationFoundry.Core.Model;
 namespace NarrationFoundry.App.ViewModels;
 
 public sealed record VoiceOption(string Id, string Display);
+public sealed record ModelSizeOption(string Size, string Display);
 
 public sealed partial class MainViewModel : ObservableObject
 {
@@ -103,6 +104,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial bool IsEditingText { get; set; }
     [ObservableProperty] public partial bool ShowProjectTab { get; set; }
     [ObservableProperty] public partial IReadOnlyList<VoiceOption> SampleVoiceOptions { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<ModelSizeOption> QwenModelOptions { get; private set; } = [];
 
     public string Title => $"{(IsDirty ? "● " : "")}{Project.Name} — Narration Foundry";
     public string ProjectFileLabel => ProjectPath is null ? "Not saved yet" : ProjectPath;
@@ -131,6 +133,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _watcher.Watch(value);
         UpdateVoiceOptions();
+        UpdateQwenModelOptions();
         OnPropertyChanged(nameof(Title));
     }
 
@@ -202,6 +205,10 @@ public sealed partial class MainViewModel : ObservableObject
         _snapshotTimer.Start();
         if (source == Project && property == nameof(Project.Name)) OnPropertyChanged(nameof(Title));
         if (source == Project && property == nameof(Project.DefaultVoice)) UpdateVoiceOptions();
+        if (source == Project && property == nameof(Project.QwenModelSize)) UpdateQwenModelOptions();
+        if ((source == Project && property is nameof(Project.DefaultVoice) or nameof(Project.QwenModelSize))
+            || (source == SelectedSample && property == nameof(Sample.Voice)))
+            OfferQwenSetup();
         if (SelectedSample is { } s)
         {
             UpdateResultValidity(s);
@@ -693,8 +700,15 @@ public sealed partial class MainViewModel : ObservableObject
             string text = s.Text;
             try
             {
+                if (!await EnsureQwenAsync([request], ask: !quiet))
+                {
+                    Status = quiet ? "Qwen voices aren't set up yet. Press Play to set them up." : "Qwen voices aren't set up.";
+                    return null;
+                }
                 IsRendering = true;
-                if (!quiet || Engine.State != EngineState.Ready) Status = Engine.State == EngineState.Ready ? "Rendering…" : "Starting the speech engine…";
+                bool qwenLoading = request.Engine == SpeechEngines.Qwen && !Engine.IsQwenRunning(request.ModelSize!);
+                if (!quiet || Engine.State != EngineState.Ready || qwenLoading)
+                    Status = qwenLoading ? "Loading the Qwen voice model…" : Engine.State == EngineState.Ready ? "Rendering…" : "Starting the speech engine…";
                 result = await Engine.SynthesizeAsync(request);
             }
             catch (Exception e) when (e is EngineException or InvalidOperationException or IOException or System.Net.Http.HttpRequestException)
@@ -800,6 +814,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (dlg.ShowDialog(_window) != true) return;
         try
         {
+            if (!await EnsureQwenAsync([SynthesisRequest.For(Project, s, "", projectPath: ProjectPath)]))
+            {
+                Status = "Not exported: Qwen voices aren't set up.";
+                return;
+            }
             Status = $"Exporting “{s.Name}”…";
             var result = (await Exporter.ExportSampleAsync(Engine, Project, ProjectPath, s, dlg.FileName)).Result;
             Status = $"Exported {Path.GetFileName(result.Output)} ({result.Duration:0.0} s)";
@@ -824,6 +843,12 @@ public sealed partial class MainViewModel : ObservableObject
         }
         try
         {
+            if (!await EnsureQwenAsync(Project.Samples.Where(x => !string.IsNullOrWhiteSpace(x.Text))
+                                                      .Select(x => SynthesisRequest.For(Project, x, "", projectPath: ProjectPath))))
+            {
+                Status = "Not exported: some samples use Qwen voices, which aren't set up.";
+                return;
+            }
             var progress = new Progress<(int Done, int Total, Sample Sample)>(p => Status = $"Exporting {p.Done + 1} of {p.Total}: {p.Sample.Name}…");
             var results = await Exporter.ExportAllAsync(Engine, Project, ProjectPath, progress: progress);
             string folder = Exporter.ExportFolder(Project, ProjectPath);
@@ -956,6 +981,70 @@ public sealed partial class MainViewModel : ObservableObject
         await SetupWindow.RunAsync(_window, Engine, plan);
     }
 
+    /// <summary>
+    /// Makes sure the Qwen engine is set up at every model size the requests need, offering the downloads (one
+    /// size at a time) unless <paramref name="ask"/> is false. Returns whether all of them can be rendered.
+    /// </summary>
+    private async Task<bool> EnsureQwenAsync(IEnumerable<SynthesisRequest> requests, bool ask = true)
+    {
+        var sizes = requests.Where(r => r.Engine == SpeechEngines.Qwen).Select(r => r.ModelSize!).Distinct()
+                            .Where(size => !Engine.Runtime.IsQwenSetUp(size)).ToList();
+        if (sizes.Count == 0) return true;
+        if (!ask) return false;
+        foreach (var size in sizes)
+        {
+            string previous = Status;
+            Status = "Checking what Qwen voices need to download…";
+            RuntimePlan plan;
+            try
+            {
+                plan = await Task.Run(() => Engine.Runtime.PlanQwenAsync(size));
+            }
+            finally
+            {
+                Status = previous;
+            }
+            if (!await SetupWindow.RunAsync(_window, Engine, plan)) return false;
+        }
+        return true;
+    }
+
+    private bool _offeringQwenSetup;
+
+    /// <summary>When the selected sample's voice becomes a Qwen voice that isn't set up, offers the setup straight away.</summary>
+    private void OfferQwenSetup()
+    {
+        if (_offeringQwenSetup || SelectedSample is not { } s) return;
+        var request = SynthesisRequest.For(Project, s, "", projectPath: ProjectPath);
+        if (request.Engine != SpeechEngines.Qwen || Engine.Runtime.IsQwenSetUp(request.ModelSize!)) return;
+        _offeringQwenSetup = true;
+        // After the combo box has finished changing the selection, not inside its binding update.
+        _window.Dispatcher.BeginInvoke(async () =>
+        {
+            try
+            {
+                if (await EnsureQwenAsync([request])) ScheduleRender();
+            }
+            catch (Exception e) when (e is InvalidOperationException or IOException or System.Net.Http.HttpRequestException)
+            {
+                Status = "Qwen setup failed: " + e.Message;
+            }
+            finally
+            {
+                _offeringQwenSetup = false;
+            }
+        });
+    }
+
+    /// <summary>The Qwen model sizes a project can choose: 1.7B only once enabled in Settings (or if the project already uses it).</summary>
+    private void UpdateQwenModelOptions()
+    {
+        bool enabled = Engine.Runtime.IsLargeQwenEnabled;
+        QwenModelOptions = enabled || Project.QwenModelSize == "1.7b"
+            ? [new("0.6b", "0.6B"), new("1.7b", enabled ? "1.7B (needs an NVIDIA GPU)" : "1.7B (not enabled in Settings: renders with 0.6B)")]
+            : [new("0.6b", "0.6B")];
+    }
+
     /// <summary>Shows the engine log, or offers setup again if the user declined it.</summary>
     [RelayCommand]
     private async Task ShowEngineLog()
@@ -970,7 +1059,12 @@ public sealed partial class MainViewModel : ObservableObject
     private void ShowMcpSetup() => new McpWindow { Owner = _window }.ShowDialog();
 
     [RelayCommand]
-    private void ShowSettings() => new SettingsWindow(Settings, Engine.Runtime) { Owner = _window }.ShowDialog();
+    private void ShowSettings()
+    {
+        new SettingsWindow(Settings, Engine.Runtime) { Owner = _window }.ShowDialog();
+        UpdateQwenModelOptions();
+        if (SelectedSample is { } s) UpdateResultValidity(s); // enabling 1.7B changes what a 1.7B project renders with
+    }
 
     [RelayCommand]
     private void ShowGuide() => Dialog.ShowText(_window, "Speech reference", "Region properties, the phoneme set and the quick markup.", Guide.Full, 420);

@@ -14,6 +14,8 @@
   <ItemGroup>
     <None Include="..\..\engine\ttsengine\*.py" Link="engine\ttsengine\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\engine\pyproject.toml;..\..\engine\uv.lock" Link="engine\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The optional Qwen engine's uv project (installed into its own venv). -->
+    <None Include="..\..\engine\qwen\pyproject.toml;..\..\engine\qwen\uv.lock" Link="engine\qwen\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

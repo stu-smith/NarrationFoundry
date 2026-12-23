@@ -26,6 +26,12 @@ public static class SpeechEngines
         _ => engine,
     };
 
+    /// <summary>The 1.7B Qwen model may be used on this machine (see <see cref="RuntimeManager.IsLargeQwenEnabled"/>).</summary>
+    public static bool LargeQwenEnabled => LargeQwenOverride ?? new RuntimeManager().IsLargeQwenEnabled;
+
+    /// <summary>For tests: overrides <see cref="LargeQwenEnabled"/> when set.</summary>
+    internal static bool? LargeQwenOverride { get; set; }
+
     public static string NormalizeQwenModelSize(string? size)
     {
         string s = (size ?? DefaultQwenModelSize).Trim().ToLowerInvariant();

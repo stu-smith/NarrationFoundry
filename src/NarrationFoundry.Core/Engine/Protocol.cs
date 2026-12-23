@@ -55,6 +55,9 @@ public sealed class SynthesisRequest
     /// render is only reproducible on the same kind of device. Picks the worker rather than being read by it.</summary>
     public string? Device { get; set; }
 
+    /// <summary>Warnings about how the request was made, added to the result's (e.g. 1.7B not enabled, so 0.6B).</summary>
+    [JsonIgnore] public List<string> Notes { get; set; } = [];
+
     /// <param name="projectPath">The project file, which relative reference-recording paths are resolved against.</param>
     public static SynthesisRequest For(Project project, Sample sample, string output, string? baselineOutput = null,
                                        string? projectPath = null)
@@ -62,6 +65,13 @@ public sealed class SynthesisRequest
         string voice = Voices.IsKnown(sample.Voice) ? sample.Voice! : project.DefaultVoice;
         bool qwen = SpeechEngines.For(voice) == SpeechEngines.Qwen;
         var respellings = qwen ? project.RespellingMap() : null;
+        string? size = qwen ? SpeechEngines.NormalizeQwenModelSize(project.QwenModelSize) : null;
+        var notes = new List<string>();
+        if (size == "1.7b" && !SpeechEngines.LargeQwenEnabled)
+        {
+            size = "0.6b";
+            notes.Add("The project uses the Qwen 1.7B model, which is not enabled on this machine (see Settings), so this was rendered with 0.6B.");
+        }
         return new()
         {
             Text = sample.Text,
@@ -81,7 +91,8 @@ public sealed class SynthesisRequest
             Breaths = Model.BreathModes.IsOn(sample.Breaths) ? sample.Breaths : null,
             Take = qwen ? sample.Take : 0,
             Respellings = respellings is { Count: > 0 } ? respellings : null,
-            ModelSize = qwen ? SpeechEngines.NormalizeQwenModelSize(project.QwenModelSize) : null,
+            ModelSize = size,
+            Notes = notes,
             Device = qwen ? SpeechEngines.DeviceClass(SpeechEngines.QwenDevice) : null,
         };
     }

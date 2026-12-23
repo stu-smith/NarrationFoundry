@@ -47,13 +47,18 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
     /// <summary>The Qwen worker's hello, once it has started.</summary>
     public EngineInfo? QwenInfo => _qwen?.Info;
 
+    /// <summary>A Qwen worker of this size is running, so a render need not wait for the model to load.</summary>
+    public bool IsQwenRunning(string size) => _qwen is { HasExited: false } && _qwenSize == SpeechEngines.NormalizeQwenModelSize(size);
+
     /// <summary>Renders a request on the engine that speaks its voice, starting that engine if necessary.</summary>
     public async Task<SynthesisResult> SynthesizeAsync(SynthesisRequest request, CancellationToken ct = default)
     {
         var client = request.Engine == SpeechEngines.Qwen
             ? await GetQwenAsync(request.ModelSize, ct)
             : await GetAsync(ct);
-        return await client.SynthesizeAsync(request, ct);
+        var result = await client.SynthesizeAsync(request, ct);
+        result.Warnings.InsertRange(0, request.Notes);
+        return result;
     }
 
     /// <summary>
@@ -128,8 +133,7 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
             if (_qwen is { HasExited: false } && _qwenSize == size) return _qwen;
             if (_qwen is not null) await _qwen.DisposeAsync(); // exited, or the other size: one Qwen model in memory at a time
             _qwen = null;
-            if (!Runtime.IsQwenInstalled)
-                throw new InvalidOperationException("The Qwen speech engine is not installed. Pick a Kokoro voice, or set up Qwen from the app.");
+            if (!Runtime.IsQwenSetUp(size)) throw new QwenNotSetUpException(size, await DownloadSizeAsync(size, ct));
             string device = SpeechEngines.QwenDevice;
             AddLog($"Loading Qwen3-TTS {size.ToUpperInvariant()} on {device}...");
             string status = StatusText, loading = $"Loading Qwen3-TTS {size.ToUpperInvariant()}...";
@@ -156,6 +160,20 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
         finally
         {
             _qwenLock.Release();
+        }
+    }
+
+    /// <summary>What setting up the Qwen engine at this size would download, or null if that cannot be found (e.g. offline).</summary>
+    private async Task<long?> DownloadSizeAsync(string size, CancellationToken ct)
+    {
+        try
+        {
+            var plan = await Runtime.PlanQwenAsync(size, ct);
+            return plan.HasUnknownSizes ? null : plan.TotalBytes;
+        }
+        catch (Exception e) when (e is IOException or HttpRequestException or InvalidOperationException)
+        {
+            return null;
         }
     }
 
@@ -199,4 +217,14 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
     {
         public void Report(string value) => owner.AddLog(value);
     }
+}
+
+/// <summary>A Qwen voice was rendered before the Qwen engine (at that model size) was set up.</summary>
+public sealed class QwenNotSetUpException(string modelSize, long? downloadBytes) : InvalidOperationException(
+    $"The Qwen speech engine ({modelSize.ToUpperInvariant()}) is not set up yet: it needs " +
+    (downloadBytes is { } b ? $"about {b / 1e9:0.0} GB" : "several GB") +
+    " of downloads. Set it up in the Narration Foundry app by choosing a Qwen voice there, or use a Kokoro voice.")
+{
+    public string ModelSize { get; } = modelSize;
+    public long? DownloadBytes { get; } = downloadBytes;
 }

@@ -271,18 +271,19 @@ class QwenBackend:
         self.device = self.device or ("cuda" if torch.cuda.is_available() else "cpu")
         cuda = self.device.startswith("cuda")
         log(f"Loading {self.repo} on {'the GPU' if cuda else 'the CPU'}...")
+        repo = local_repo(self.repo)
         if cuda:
             from faster_qwen3_tts import FasterQwen3TTS
-            self.tts = FasterQwen3TTS.from_pretrained(self.repo, device=self.device, dtype=torch.bfloat16)
+            self.tts = FasterQwen3TTS.from_pretrained(repo, device=self.device, dtype=torch.bfloat16)
             log("Preparing CUDA graphs...")
             self.tts.warmup()
         else:
             from qwen_tts import Qwen3TTSModel
-            self.tts = Qwen3TTSModel.from_pretrained(self.repo, device_map="cpu", dtype=torch.float32,
+            self.tts = Qwen3TTSModel.from_pretrained(repo, device_map="cpu", dtype=torch.float32,
                                                      attn_implementation="sdpa")
         log(f"Loading {ALIGNER_REPO}...")
         from qwen_asr import Qwen3ForcedAligner
-        self.aligner = Qwen3ForcedAligner.from_pretrained(ALIGNER_REPO, device_map=self.device,
+        self.aligner = Qwen3ForcedAligner.from_pretrained(local_repo(ALIGNER_REPO), device_map=self.device,
                                                           dtype=torch.bfloat16 if cuda else torch.float32)
 
     def voices(self) -> list[dict]:
@@ -435,6 +436,17 @@ class QwenBackend:
             names = ", ".join(f"'{w}'" for w in dict.fromkeys(unsaid))
             warnings.append(f"{names}: pronunciations given as phonemes or stress need the Kokoro engine. "
                             "Add a say-as respelling for the qwen engine, or it says them its own way.")
+
+
+def local_repo(repo: str) -> str:
+    """The repo's folder in the Hugging Face cache, or the repo id if it is not there. Narration Foundry's setup
+    fetches the models and runs the worker offline; loading by id would still ask the Hub about the tokenizer
+    (transformers 4.57's Mistral regex check), which fails offline."""
+    from huggingface_hub import snapshot_download
+    try:
+        return snapshot_download(repo, local_files_only=True)
+    except Exception:  # not cached (e.g. a dev run with no setup): let from_pretrained fetch it
+        return repo
 
 
 def prosody_pitch(audio: np.ndarray) -> np.ndarray:
