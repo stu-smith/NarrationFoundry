@@ -126,7 +126,6 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial bool AutoRender { get; set; }
     [ObservableProperty] public partial bool SnapToWords { get; set; }
     [ObservableProperty] public partial bool IsEditingText { get; set; }
-    [ObservableProperty] public partial bool ShowProjectTab { get; set; }
     [ObservableProperty] public partial IReadOnlyList<VoiceOption> SampleVoiceOptions { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<ModelSizeOption> QwenModelOptions { get; private set; } = [];
 
