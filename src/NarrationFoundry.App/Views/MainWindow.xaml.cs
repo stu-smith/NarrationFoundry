@@ -39,6 +39,9 @@ public partial class MainWindow : Window
 
         if (_settings.Window is { } bounds) SourceInitialized += (_, _) => WindowPlacement.Set(this, bounds);
         if (_settings.PitchViewHeight is > 0 and var pitch) PitchRow.Height = new GridLength(pitch);
+        if (_settings.SamplesListHeight is > 0 and var samples) SamplesRow.Height = new GridLength(samples);
+        if (_settings.LeftPaneWidth is > 0 and var left) LeftColumn.Width = new GridLength(left);
+        if (_settings.RightPaneWidth is > 0 and var right) RightColumn.Width = new GridLength(right);
 
         BuildPhonemePalette();
         _vm.PropertyChanged += OnViewModelChanged;
@@ -50,6 +53,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             FitPitchView();
+            FitSamplesList();
             _vm.Initialize(startupPath);
             SyncEditor();
             Designer.Focus();
@@ -187,6 +191,9 @@ public partial class MainWindow : Window
         }
         _settings.Window = WindowPlacement.Get(this) ?? _settings.Window;
         _settings.PitchViewHeight = PitchRow.ActualHeight;
+        _settings.SamplesListHeight = SamplesRow.ActualHeight;
+        _settings.LeftPaneWidth = LeftColumn.ActualWidth;
+        _settings.RightPaneWidth = RightColumn.ActualWidth;
         _vm.Shutdown();
     }
 
@@ -195,6 +202,13 @@ public partial class MainWindow : Window
     {
         double room = CentreGrid.ActualHeight - CentreGrid.RowDefinitions[0].MinHeight - CentreGrid.RowDefinitions[1].ActualHeight;
         if (room > 0 && PitchRow.ActualHeight > room) PitchRow.Height = new GridLength(Math.Max(PitchRow.MinHeight, room));
+    }
+
+    /// <summary>Shrinks a restored samples list height that would squeeze the project settings below their minimum.</summary>
+    private void FitSamplesList()
+    {
+        double room = LeftGrid.ActualHeight - LeftGrid.RowDefinitions[0].MinHeight - LeftGrid.RowDefinitions[1].ActualHeight;
+        if (room > 0 && SamplesRow.ActualHeight > room) SamplesRow.Height = new GridLength(Math.Max(SamplesRow.MinHeight, room));
     }
 
     protected override async void OnClosed(EventArgs e)

@@ -15,6 +15,13 @@ public sealed class AppSettings
     /// <summary>Height of the pitch and timing view, set by the splitter above it.</summary>
     public double? PitchViewHeight { get; set; }
 
+    /// <summary>Widths of the left (project and samples) and right (properties) columns, set by their splitters.</summary>
+    public double? LeftPaneWidth { get; set; }
+    public double? RightPaneWidth { get; set; }
+
+    /// <summary>Height of the samples list below the project settings, set by the splitter above it.</summary>
+    public double? SamplesListHeight { get; set; }
+
     [JsonConverter(typeof(JsonStringEnumConverter<AppTheme>))]
     public AppTheme Theme { get; set; } = AppTheme.System;
 

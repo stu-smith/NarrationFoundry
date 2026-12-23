@@ -256,26 +256,137 @@
         <!-- ============================================================ main area -->
         <Grid Grid.Row="1" Margin="10">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="270" MinWidth="200" />
+                <ColumnDefinition x:Name="LeftColumn" Width="290" MinWidth="220" />
                 <ColumnDefinition Width="10" />
                 <ColumnDefinition Width="*" MinWidth="420" />
                 <ColumnDefinition Width="10" />
-                <ColumnDefinition Width="350" MinWidth="280" />
+                <ColumnDefinition x:Name="RightColumn" Width="350" MinWidth="280" />
             </Grid.ColumnDefinitions>
 
-            <!-- left: samples / project -->
-            <Border Style="{StaticResource Card}">
-                <DockPanel>
-                    <Border DockPanel.Dock="Top" Margin="10,10,10,4" Background="{DynamicResource BgBrush}" CornerRadius="7" Padding="3">
-                        <UniformGrid Columns="2">
-                            <RadioButton Style="{StaticResource SegmentRadio}" Content="Samples" IsChecked="{Binding ShowProjectTab, Converter={StaticResource Not}}" />
-                            <RadioButton Style="{StaticResource SegmentRadio}" Content="Project" IsChecked="{Binding ShowProjectTab}" />
-                        </UniformGrid>
-                    </Border>
+            <!-- left: project above samples -->
+            <Grid x:Name="LeftGrid">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" MinHeight="120" />
+                    <RowDefinition Height="10" />
+                    <RowDefinition x:Name="SamplesRow" Height="300" MinHeight="120" />
+                </Grid.RowDefinitions>
 
-                    <Grid>
-                    <!-- samples -->
-                    <DockPanel Visibility="{Binding ShowProjectTab, Converter={StaticResource Hidden}}">
+                <!-- project settings and lexicon -->
+                <Border Style="{StaticResource Card}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource HeaderText}" Text="PROJECT" Margin="16,12,16,6" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,0,16,12">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource LabelText}" Text="Name" />
+                                <TextBox Text="{Binding Project.Name, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Style="{StaticResource LabelText}" Text="Default voice" />
+                                <ComboBox ItemsSource="{Binding VoiceList}" SelectedValuePath="Id" ItemTemplateSelector="{StaticResource VoiceTemplates}" TextSearch.TextPath="Name"
+                                          SelectedValue="{Binding Project.DefaultVoice}" MaxDropDownHeight="420" />
+                                <c:OptionalNumber Label="Default speed" Value="{Binding Project.DefaultSpeed}" AllowUnset="False"
+                                                  Minimum="0.5" Maximum="2" Step="0.05" DefaultValue="1" Unit="×" Margin="0,8,0,0" />
+                                <TextBlock Style="{StaticResource LabelText}" Text="Qwen model" />
+                                <ComboBox ItemsSource="{Binding QwenModelOptions}" SelectedValuePath="Size" DisplayMemberPath="Display"
+                                          SelectedValue="{Binding Project.QwenModelSize}"
+                                          ToolTip="The Qwen3-TTS model that speaks this project's Qwen voices. 1.7B is enabled in Settings." />
+
+                                <TextBlock Style="{StaticResource Section}" Text="VOICES" />
+                                <TextBlock Style="{StaticResource DimText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"
+                                           Text="The project's own Qwen voices: designed from a description, or cloned from a recording. Samples use them like any voice." />
+                                <ItemsControl ItemsSource="{Binding Project.Voices}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,6">
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6,4" Margin="2,0,0,0" ToolTip="Remove the voice"
+                                                        Command="{Binding DataContext.RemoveVoiceCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11" />
+                                                </Button>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6,4" Margin="2,0,0,0" ToolTip="Play the voice's clip"
+                                                        Command="{Binding DataContext.PlayVoiceCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="11" />
+                                                </Button>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding KindLabel}" Foreground="{DynamicResource TextDimBrush}" FontSize="12"
+                                                           VerticalAlignment="Center" Margin="6,0,4,0" ToolTip="{Binding Description}" />
+                                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="Voice name" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <WrapPanel Margin="-8,0,0,0">
+                                    <Button Style="{StaticResource SubtleButton}" Command="{Binding DesignVoiceCommand}"
+                                            ToolTip="Make a voice from a description (needs the Qwen 1.7B model)">
+                                        <TextBlock Text="Design a voice…" Foreground="{DynamicResource AccentBrush}" />
+                                    </Button>
+                                    <Button Style="{StaticResource SubtleButton}" Command="{Binding CloneVoiceCommand}"
+                                            ToolTip="Clone a voice from a recording of it">
+                                        <TextBlock Text="Clone a voice…" Foreground="{DynamicResource AccentBrush}" />
+                                    </Button>
+                                </WrapPanel>
+
+                                <TextBlock Style="{StaticResource Section}" Text="EXPORT" />
+                                <TextBlock Style="{StaticResource LabelText}" Text="Folder (relative to the project file)" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="{Binding OpenExportFolderCommand}" ToolTip="Open the export folder" Margin="4,0,0,0">
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" />
+                                    </Button>
+                                    <TextBox Text="{Binding Project.ExportFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource LabelText}" Text="Format" />
+                                <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Project.ExportFormat}" />
+                                <CheckBox Content="Word timings (.words.json)" IsChecked="{Binding Project.ExportWordTimings}" Margin="0,10,0,0"
+                                          ToolTip="Write when each word (and each cue) is spoken beside every exported file, for timing and captioning video" />
+                                <TextBlock Style="{StaticResource LabelText}" Text="Subtitles" />
+                                <ComboBox ItemsSource="{Binding SubtitleOptions}" SelectedItem="{Binding Project.ExportSubtitles}"
+                                          ToolTip="Also write SRT and/or WebVTT subtitles beside every exported file" />
+
+                                <DockPanel Margin="0,14,0,6">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="{Binding AddLexiconEntryCommand}" Padding="6,2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="11" />
+                                            <TextBlock Text="Add" Margin="5,0,0,0" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Style="{StaticResource Section}" Text="LEXICON" Margin="0" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource DimText}" FontSize="12" Margin="0,0,0,8"
+                                           Text="Pronunciations used everywhere in the project: phonemes for Kokoro voices, a respelling (say as) for Qwen voices. A region's own wins." />
+                                <ItemsControl ItemsSource="{Binding Project.Lexicon}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox Text="{Binding Word, UpdateSourceTrigger=PropertyChanged}" ToolTip="Word" Margin="0,0,4,0" />
+                                                <TextBox Grid.Column="1" Text="{Binding Phonemes, UpdateSourceTrigger=PropertyChanged}" ToolTip="Phonemes (Kokoro voices)"
+                                                         FontFamily="{StaticResource PhonemeFont}" Margin="0,0,4,0" />
+                                                <TextBox Grid.Column="2" Text="{Binding SayAs, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToEmpty}}"
+                                                         ToolTip="Say as: how to spell it for Qwen voices, e.g. Chumley" />
+                                                <Button Grid.Column="3" Style="{StaticResource SubtleButton}" Padding="6,4" Margin="2,0,0,0" ToolTip="Remove"
+                                                        Command="{Binding DataContext.RemoveLexiconEntryCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Rows" />
+
+                <!-- samples -->
+                <Border Grid.Row="2" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="16,12,16,2">
+                            <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextFaintBrush}" FontSize="12" VerticalAlignment="Center"
+                                       Text="{Binding Project.Samples.Count}" />
+                            <TextBlock Style="{StaticResource HeaderText}" Text="SAMPLES" Margin="0" VerticalAlignment="Center" />
+                        </DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="8,4,8,8">
                             <Button Style="{StaticResource SubtleButton}" Command="{Binding AddSampleCommand}" ToolTip="New sample (Ctrl+M)">
                                 <StackPanel Orientation="Horizontal">
@@ -315,111 +426,10 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </DockPanel>
+                </Border>
+            </Grid>
 
-                    <!-- project settings and lexicon -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,0,16,12" Visibility="{Binding ShowProjectTab, Converter={StaticResource Visible}}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Section}" Text="PROJECT" Margin="0,6,0,6" />
-                        <TextBlock Style="{StaticResource LabelText}" Text="Name" />
-                        <TextBox Text="{Binding Project.Name, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Style="{StaticResource LabelText}" Text="Default voice" />
-                        <ComboBox ItemsSource="{Binding VoiceList}" SelectedValuePath="Id" ItemTemplateSelector="{StaticResource VoiceTemplates}" TextSearch.TextPath="Name"
-                                  SelectedValue="{Binding Project.DefaultVoice}" MaxDropDownHeight="420" />
-                        <c:OptionalNumber Label="Default speed" Value="{Binding Project.DefaultSpeed}" AllowUnset="False"
-                                          Minimum="0.5" Maximum="2" Step="0.05" DefaultValue="1" Unit="×" Margin="0,8,0,0" />
-                        <TextBlock Style="{StaticResource LabelText}" Text="Qwen model" />
-                        <ComboBox ItemsSource="{Binding QwenModelOptions}" SelectedValuePath="Size" DisplayMemberPath="Display"
-                                  SelectedValue="{Binding Project.QwenModelSize}"
-                                  ToolTip="The Qwen3-TTS model that speaks this project's Qwen voices. 1.7B is enabled in Settings." />
-
-                        <TextBlock Style="{StaticResource Section}" Text="VOICES" />
-                        <TextBlock Style="{StaticResource DimText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"
-                                   Text="The project's own Qwen voices: designed from a description, or cloned from a recording. Samples use them like any voice." />
-                        <ItemsControl ItemsSource="{Binding Project.Voices}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <DockPanel Margin="0,0,0,6">
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6,4" Margin="2,0,0,0" ToolTip="Remove the voice"
-                                                Command="{Binding DataContext.RemoveVoiceCommand, ElementName=Root}" CommandParameter="{Binding}">
-                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11" />
-                                        </Button>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6,4" Margin="2,0,0,0" ToolTip="Play the voice's clip"
-                                                Command="{Binding DataContext.PlayVoiceCommand, ElementName=Root}" CommandParameter="{Binding}">
-                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="11" />
-                                        </Button>
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding KindLabel}" Foreground="{DynamicResource TextDimBrush}" FontSize="12"
-                                                   VerticalAlignment="Center" Margin="6,0,4,0" ToolTip="{Binding Description}" />
-                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="Voice name" />
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <WrapPanel Margin="-8,0,0,0">
-                            <Button Style="{StaticResource SubtleButton}" Command="{Binding DesignVoiceCommand}"
-                                    ToolTip="Make a voice from a description (needs the Qwen 1.7B model)">
-                                <TextBlock Text="Design a voice…" Foreground="{DynamicResource AccentBrush}" />
-                            </Button>
-                            <Button Style="{StaticResource SubtleButton}" Command="{Binding CloneVoiceCommand}"
-                                    ToolTip="Clone a voice from a recording of it">
-                                <TextBlock Text="Clone a voice…" Foreground="{DynamicResource AccentBrush}" />
-                            </Button>
-                        </WrapPanel>
-
-                        <TextBlock Style="{StaticResource Section}" Text="EXPORT" />
-                        <TextBlock Style="{StaticResource LabelText}" Text="Folder (relative to the project file)" />
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="{Binding OpenExportFolderCommand}" ToolTip="Open the export folder" Margin="4,0,0,0">
-                                <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" />
-                            </Button>
-                            <TextBox Text="{Binding Project.ExportFolder, UpdateSourceTrigger=PropertyChanged}" />
-                        </DockPanel>
-                        <TextBlock Style="{StaticResource LabelText}" Text="Format" />
-                        <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Project.ExportFormat}" />
-                        <CheckBox Content="Word timings (.words.json)" IsChecked="{Binding Project.ExportWordTimings}" Margin="0,10,0,0"
-                                  ToolTip="Write when each word (and each cue) is spoken beside every exported file, for timing and captioning video" />
-                        <TextBlock Style="{StaticResource LabelText}" Text="Subtitles" />
-                        <ComboBox ItemsSource="{Binding SubtitleOptions}" SelectedItem="{Binding Project.ExportSubtitles}"
-                                  ToolTip="Also write SRT and/or WebVTT subtitles beside every exported file" />
-
-                        <DockPanel Margin="0,14,0,6">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="{Binding AddLexiconEntryCommand}" Padding="6,2">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="11" />
-                                    <TextBlock Text="Add" Margin="5,0,0,0" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                            <TextBlock Style="{StaticResource Section}" Text="LEXICON" Margin="0" VerticalAlignment="Center" />
-                        </DockPanel>
-                        <TextBlock Style="{StaticResource DimText}" FontSize="12" Margin="0,0,0,8"
-                                   Text="Pronunciations used everywhere in the project: phonemes for Kokoro voices, a respelling (say as) for Qwen voices. A region's own wins." />
-                        <ItemsControl ItemsSource="{Binding Project.Lexicon}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,0,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBox Text="{Binding Word, UpdateSourceTrigger=PropertyChanged}" ToolTip="Word" Margin="0,0,4,0" />
-                                        <TextBox Grid.Column="1" Text="{Binding Phonemes, UpdateSourceTrigger=PropertyChanged}" ToolTip="Phonemes (Kokoro voices)"
-                                                 FontFamily="{StaticResource PhonemeFont}" Margin="0,0,4,0" />
-                                        <TextBox Grid.Column="2" Text="{Binding SayAs, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToEmpty}}"
-                                                 ToolTip="Say as: how to spell it for Qwen voices, e.g. Chumley" />
-                                        <Button Grid.Column="3" Style="{StaticResource SubtleButton}" Padding="6,4" Margin="2,0,0,0" ToolTip="Remove"
-                                                Command="{Binding DataContext.RemoveLexiconEntryCommand, ElementName=Root}" CommandParameter="{Binding}">
-                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11" />
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ScrollViewer>
-                    </Grid>
-                </DockPanel>
-            </Border>
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" />
 
             <!-- centre: designer + prosody -->
             <Grid x:Name="CentreGrid" Grid.Column="2">
@@ -511,6 +521,8 @@
                     </DockPanel>
                 </Border>
             </Grid>
+
+            <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" />
 
             <!-- right: properties -->
             <Border Grid.Column="4" Style="{StaticResource Card}">
