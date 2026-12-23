@@ -38,26 +38,53 @@ public sealed class SynthesisRequest
     /// <summary>off, subtle or natural (see <see cref="Model.BreathModes"/>).</summary>
     public string? Breaths { get; set; }
 
+    /// <summary>Which take of a sampling engine's reading (see <see cref="Sample.Take"/>); 0 is the first.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Take { get; set; }
+
+    /// <summary>Say-as respellings from the lexicon ({lowercase word: text}), for engines without phoneme input.</summary>
+    public Dictionary<string, string>? Respellings { get; set; }
+
+    /// <summary>The engine that speaks <see cref="Voice"/> (from its id; not sent to the worker).</summary>
+    [JsonIgnore] public string Engine => SpeechEngines.For(Voice);
+
+    /// <summary>Qwen model size (0.6b or 1.7b), for Qwen voices only. Picks the worker rather than being read by it.</summary>
+    public string? ModelSize { get; set; }
+
+    /// <summary>The device class (cpu or cuda) a sampling engine runs on, for Qwen voices only: a seeded
+    /// render is only reproducible on the same kind of device. Picks the worker rather than being read by it.</summary>
+    public string? Device { get; set; }
+
     /// <param name="projectPath">The project file, which relative reference-recording paths are resolved against.</param>
     public static SynthesisRequest For(Project project, Sample sample, string output, string? baselineOutput = null,
-                                       string? projectPath = null) => new()
+                                       string? projectPath = null)
     {
-        Text = sample.Text,
-        Regions = sample.Regions.ToList(),
-        Voice = Voices.IsKnown(sample.Voice) ? sample.Voice! : project.DefaultVoice,
-        Speed = sample.Speed ?? project.DefaultSpeed,
-        Pitch = sample.Pitch,
-        PitchRange = sample.PitchRange,
-        Lexicon = project.LexiconMap(),
-        Output = output,
-        BaselineOutput = baselineOutput,
-        ReferenceAudio = ReferenceRecordings.Resolve(sample.ReferenceAudio, projectPath),
-        ReferenceTiming = sample.ReferenceTiming,
-        ReferencePitch = sample.ReferencePitch,
-        LineGapMs = sample.LineGapMs,
-        SentencePauseMs = sample.SentencePauseMs,
-        Breaths = Model.BreathModes.IsOn(sample.Breaths) ? sample.Breaths : null,
-    };
+        string voice = Voices.IsKnown(sample.Voice) ? sample.Voice! : project.DefaultVoice;
+        bool qwen = SpeechEngines.For(voice) == SpeechEngines.Qwen;
+        var respellings = qwen ? project.RespellingMap() : null;
+        return new()
+        {
+            Text = sample.Text,
+            Regions = sample.Regions.ToList(),
+            Voice = voice,
+            Speed = sample.Speed ?? project.DefaultSpeed,
+            Pitch = sample.Pitch,
+            PitchRange = sample.PitchRange,
+            Lexicon = project.LexiconMap(),
+            Output = output,
+            BaselineOutput = baselineOutput,
+            ReferenceAudio = ReferenceRecordings.Resolve(sample.ReferenceAudio, projectPath),
+            ReferenceTiming = sample.ReferenceTiming,
+            ReferencePitch = sample.ReferencePitch,
+            LineGapMs = sample.LineGapMs,
+            SentencePauseMs = sample.SentencePauseMs,
+            Breaths = Model.BreathModes.IsOn(sample.Breaths) ? sample.Breaths : null,
+            Take = qwen ? sample.Take : 0,
+            Respellings = respellings is { Count: > 0 } ? respellings : null,
+            ModelSize = qwen ? SpeechEngines.NormalizeQwenModelSize(project.QwenModelSize) : null,
+            Device = qwen ? SpeechEngines.DeviceClass(SpeechEngines.QwenDevice) : null,
+        };
+    }
 
     /// <summary>Identifies the audio this request produces, so unchanged samples need not be re-rendered.</summary>
     public string ContentKey()
@@ -67,7 +94,9 @@ public sealed class SynthesisRequest
             Text = Text, Regions = Regions, Voice = Voice, Speed = Speed, Pitch = Pitch,
             PitchRange = PitchRange, Lexicon = new(Lexicon.OrderBy(kv => kv.Key)),
             ReferenceAudio = ReferenceAudio, ReferenceTiming = ReferenceTiming, ReferencePitch = ReferencePitch,
-            LineGapMs = LineGapMs, SentencePauseMs = SentencePauseMs, Breaths = Breaths,
+            LineGapMs = LineGapMs, SentencePauseMs = SentencePauseMs, Breaths = Breaths, Take = Take,
+            Respellings = Respellings is null ? null : new(Respellings.OrderBy(kv => kv.Key)),
+            ModelSize = ModelSize, Device = Device,
         };
         string json = System.Text.Json.JsonSerializer.Serialize(copy, ProjectFile.JsonOptions);
         // A re-recorded reference changes the audio even though its path is the same.
@@ -108,7 +137,10 @@ public sealed class TokenTiming
     public string Text { get; set; } = "";
     public string Phonemes { get; set; } = "";
 
-    /// <summary>markup (region), lexicon, gold / silver (dictionary), derived, guessed (espeak-ng fallback), punct.</summary>
+    /// <summary>
+    /// markup (region), lexicon, gold / silver (dictionary), derived, guessed (espeak-ng fallback), punct;
+    /// aligned for engines whose timings are measured from the audio (no phonemes).
+    /// </summary>
     public string Source { get; set; } = "";
     public double? Start { get; set; }
     public double? End { get; set; }

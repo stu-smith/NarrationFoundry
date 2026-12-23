@@ -241,7 +241,28 @@ Kokoro installed. Built as below, with these differences:
 - Speakers: expose all 9, with English natives first. Voice ids are namespaced: `qwen:ryan`, `qwen:aiden`, ...
   Kokoro ids stay bare (`af_heart`) so existing projects are unchanged.
 
-## Phase 3: C# engine routing and model
+## Phase 3: C# engine routing and model — done
+
+Built as below, with these differences:
+
+- `Voices` is one catalogue of every engine's voices, with Qwen's 9 built-in speakers built in next to Kokoro's, so
+  Qwen voice ids are known (and pickable) before the Qwen worker has started. Each worker's hello replaces its
+  engine's voices (`Voices.Update`). `SpeechEngines.For(voice)` routes by prefix (`qwen:`, `qwen-design:`,
+  `qwen-clone:` → qwen; anything else → kokoro).
+- `EngineService.SynthesizeAsync(request)` routes by the request's voice; callers (app, recorder, exporter, MCP) no
+  longer hold an `EngineClient`. `PhonemizeAsync` always uses Kokoro (with the default Kokoro voice for a Qwen voice).
+  Kokoro's worker drives `State` as before; the Qwen worker starts lazily, logs to the same log and only shows in
+  `StatusText` while loading. Changing the model size restarts it (one Qwen model in memory at a time).
+- The device is chosen on the C# side (`SpeechEngines.QwenDevice`: cuda if `nvidia-smi.exe` is in System32, else cpu;
+  `NARRATION_FOUNDRY_QWEN_DEVICE` overrides) and passed as `--device`, so the content key and the worker agree.
+- Until phase 4, the Qwen Python is `<Root>/venv-qwen`, or `NARRATION_FOUNDRY_QWEN_PYTHON` (e.g. the spike venv).
+  A missing one fails the render with "The Qwen speech engine is not installed".
+- Also added the phase 2 protocol fields on the C# side: `Sample.Take`, `Region.SayAs`, `LexiconEntry.SayAs`
+  (`Project.RespellingMap()`), and request `take` / `respellings` / `modelSize` / `device`. They are set only for Qwen
+  voices and left out of the JSON otherwise, so **Kokoro content keys are unchanged**. No UI or MCP for them yet
+  (phase 5), nor for `QwenModelSize` (with the 1.7B Settings gate, phase 4).
+- Tests: `tests/NarrationFoundry.Core.Tests/EngineRoutingTests.cs`. Checked end to end against the spike venv on the
+  RTX 5080: lazy start, lexicon respelling, aligned timings and a region pause.
 
 - `Voices` becomes a catalogue fed by each engine's `hello` (keeping the current static Kokoro list as the
   offline fallback, which `Voices.IsKnown` and `SynthesisRequest.For` use before an engine has started). `VoiceInfo`

@@ -18,6 +18,9 @@ public sealed partial class Project : ObservableObject
     [ObservableProperty] public partial string DefaultVoice { get; set; } = Voices.Default;
     [ObservableProperty] public partial double DefaultSpeed { get; set; } = 1.0;
 
+    /// <summary>Which Qwen3-TTS model speaks Qwen voices: 0.6b or 1.7b (see <see cref="Engine.SpeechEngines.QwenModelSizes"/>).</summary>
+    [ObservableProperty] public partial string QwenModelSize { get; set; } = Engine.SpeechEngines.DefaultQwenModelSize;
+
     /// <summary>Folder for "export all", relative to the project file.</summary>
     [ObservableProperty] public partial string ExportFolder { get; set; } = "audio";
 
@@ -47,10 +50,23 @@ public sealed partial class Project : ObservableObject
                 map[e.Word.Trim().ToLowerInvariant()] = e.Phonemes.Trim().Trim('/');
         return map;
     }
+
+    /// <summary>Say-as respellings ({lowercase word: text}) for engines without phoneme input.</summary>
+    public Dictionary<string, string> RespellingMap()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in Lexicon)
+            if (!string.IsNullOrWhiteSpace(e.Word) && !string.IsNullOrWhiteSpace(e.SayAs))
+                map[e.Word.Trim().ToLowerInvariant()] = e.SayAs.Trim();
+        return map;
+    }
 }
 
 public sealed partial class LexiconEntry : ObservableObject
 {
     [ObservableProperty] public partial string Word { get; set; } = "";
     [ObservableProperty] public partial string Phonemes { get; set; } = "";
+
+    /// <summary>How to spell the word so an engine without phoneme input says it right, e.g. "Chumley".</summary>
+    [ObservableProperty] public partial string? SayAs { get; set; }
 }

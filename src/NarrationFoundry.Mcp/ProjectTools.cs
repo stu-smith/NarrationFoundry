@@ -31,7 +31,7 @@ public sealed class ProjectTools(EngineService engine)
 
     [McpServerTool(Name = "list_voices", ReadOnly = true, Idempotent = true)]
     [Description("Lists the available English voices.")]
-    public static string ListVoices() => Json(Voices.All.Select(v => new { v.Id, v.Name, v.Accent, v.Gender }));
+    public static string ListVoices() => Json(Voices.All.Select(v => new { v.Id, v.Name, v.Accent, v.Gender, v.Engine, v.Language, v.Kind }));
 
     // ------------------------------------------------------------------ project
 
@@ -305,8 +305,7 @@ public sealed class ProjectTools(EngineService engine)
         CancellationToken ct = default)
     {
         var lexicon = path is null ? [] : Load(path).Project.LexiconMap();
-        var client = await engine.GetAsync(ct);
-        var result = await client.PhonemizeAsync(text, voice is null ? Voices.Default : CheckVoice(voice), lexicon, ct);
+        var result = await engine.PhonemizeAsync(text, voice is null ? Voices.Default : CheckVoice(voice), lexicon, ct);
         return Json(result);
     }
 
@@ -323,8 +322,7 @@ public sealed class ProjectTools(EngineService engine)
         var s = FindSample(project, sample);
         if (string.IsNullOrWhiteSpace(s.Text)) throw new McpException("The sample has no text.");
         string outPath = output is not null ? FullPath(output) : Exporter.PlanExport(project, full, format is null ? null : Format(format))[s];
-        var client = await engine.GetAsync(ct);
-        var r = await client.SynthesizeAsync(SynthesisRequest.For(project, s, outPath, projectPath: full), ct);
+        var r = await engine.SynthesizeAsync(SynthesisRequest.For(project, s, outPath, projectPath: full), ct);
         return Json(new
         {
             output = r.Output,
@@ -416,8 +414,7 @@ public sealed class ProjectTools(EngineService engine)
     {
         var (project, full) = Load(path);
         string? subs = subtitles is null ? null : SubtitleOption(subtitles);
-        var client = await engine.GetAsync(ct);
-        var results = await Exporter.ExportAllAsync(client, project, full, format is null ? null : Format(format), subtitles: subs, ct: ct);
+        var results = await Exporter.ExportAllAsync(engine, project, full, format is null ? null : Format(format), subtitles: subs, ct: ct);
         return Json(results.Select(x => new
         {
             sample = x.Sample.Name,
@@ -466,7 +463,7 @@ public sealed class ProjectTools(EngineService engine)
         var (project, full) = Load(path);
         var s = FindSample(project, sample);
         if (string.IsNullOrWhiteSpace(s.Text)) throw new McpException("The sample has no text.");
-        return await Exporter.GetWordTimingsAsync(engine.GetAsync, project, full, s, ct);
+        return await Exporter.GetWordTimingsAsync(engine, project, full, s, ct);
     }
 
     // ------------------------------------------------------------------ helpers

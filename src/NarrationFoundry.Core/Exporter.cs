@@ -47,7 +47,7 @@ public static class Exporter
 
     /// <param name="subtitles">none, srt, vtt or both; null for the project's setting.</param>
     public static async Task<List<ExportedSample>> ExportAllAsync(
-        EngineClient engine, Project project, string? projectPath, string? format = null,
+        EngineService engine, Project project, string? projectPath, string? format = null,
         IProgress<(int Done, int Total, Sample Sample)>? progress = null, string? subtitles = null, CancellationToken ct = default)
     {
         var results = new List<ExportedSample>();
@@ -62,7 +62,7 @@ public static class Exporter
     }
 
     /// <summary>Renders one sample to a file, plus the word timings and subtitles the project asks for.</summary>
-    public static async Task<ExportedSample> ExportSampleAsync(EngineClient engine, Project project, string? projectPath, Sample sample,
+    public static async Task<ExportedSample> ExportSampleAsync(EngineService engine, Project project, string? projectPath, Sample sample,
                                                                string path, string? subtitles = null, CancellationToken ct = default)
     {
         var request = SynthesisRequest.For(project, sample, path, projectPath: projectPath);
@@ -92,14 +92,14 @@ public static class Exporter
     /// as it is now, otherwise rendered (audio and words file both written, as by an export).
     /// </summary>
     public static async Task<(WordTimingsFile Timings, string AudioPath, bool Rendered)> GetWordTimingsAsync(
-        Func<CancellationToken, Task<EngineClient>> engine, Project project, string? projectPath, Sample sample, CancellationToken ct = default)
+        EngineService engine, Project project, string? projectPath, Sample sample, CancellationToken ct = default)
     {
         string path = PlanExport(project, projectPath)[sample];
         var request = SynthesisRequest.For(project, sample, path, projectPath: projectPath);
         string key = request.ContentKey();
         if (File.Exists(path) && WordTimings.Load(WordTimings.PathFor(path)) is { } cached && cached.ContentKey == key)
             return (cached, path, false);
-        var result = await (await engine(ct)).SynthesizeAsync(request, ct);
+        var result = await engine.SynthesizeAsync(request, ct);
         var exported = WriteSidecars(project, sample, path, result, key, subtitles: "none", wordTimings: true);
         return (exported.Timings!, path, true);
     }

@@ -605,9 +605,8 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             Status = $"Looking up “{words}”…";
-            var client = await Engine.GetAsync();
             var voice = Voices.IsKnown(s.Voice) ? s.Voice! : Project.DefaultVoice;
-            var result = await client.PhonemizeAsync(words, voice, Project.LexiconMap());
+            var result = await Engine.PhonemizeAsync(words, voice, Project.LexiconMap());
             r.Pronunciation = result.Tokens.Where(t => t.Source != "punct").Select(t => t.Phonemes).Where(p => p.Length > 0) is var ps && ps.Any()
                 ? string.Join(" ", ps) : result.Phonemes;
             Status = $"Dictionary pronunciation of “{words}”: /{r.Pronunciation}/. Edit it to change how it is said.";
@@ -696,8 +695,7 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 IsRendering = true;
                 if (!quiet || Engine.State != EngineState.Ready) Status = Engine.State == EngineState.Ready ? "Rendering…" : "Starting the speech engine…";
-                var client = await Engine.GetAsync();
-                result = await client.SynthesizeAsync(request);
+                result = await Engine.SynthesizeAsync(request);
             }
             catch (Exception e) when (e is EngineException or InvalidOperationException or IOException or System.Net.Http.HttpRequestException)
             {
@@ -803,8 +801,7 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             Status = $"Exporting “{s.Name}”…";
-            var client = await Engine.GetAsync();
-            var result = (await Exporter.ExportSampleAsync(client, Project, ProjectPath, s, dlg.FileName)).Result;
+            var result = (await Exporter.ExportSampleAsync(Engine, Project, ProjectPath, s, dlg.FileName)).Result;
             Status = $"Exported {Path.GetFileName(result.Output)} ({result.Duration:0.0} s)";
         }
         catch (Exception e) when (e is EngineException or InvalidOperationException or IOException)
@@ -827,9 +824,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
         try
         {
-            var client = await Engine.GetAsync();
             var progress = new Progress<(int Done, int Total, Sample Sample)>(p => Status = $"Exporting {p.Done + 1} of {p.Total}: {p.Sample.Name}…");
-            var results = await Exporter.ExportAllAsync(client, Project, ProjectPath, progress: progress);
+            var results = await Exporter.ExportAllAsync(Engine, Project, ProjectPath, progress: progress);
             string folder = Exporter.ExportFolder(Project, ProjectPath);
             int warnings = results.Sum(r => r.Result.Warnings.Count);
             Status = $"Exported {results.Count} sample(s) to {folder}";

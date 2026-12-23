@@ -19,6 +19,12 @@ public sealed partial class Region : ObservableObject
     /// <summary>Phonemes in Kokoro's set (IPA plus A I O Q W Y for diphthongs), without slashes.</summary>
     [ObservableProperty] public partial string? Pronunciation { get; set; }
 
+    /// <summary>
+    /// A respelling said instead of the covered word(s), for engines without phoneme input (Qwen), e.g.
+    /// "Chumley" for "Cholmondeley". Applies to whole words; Kokoro uses <see cref="Pronunciation"/> instead.
+    /// </summary>
+    [ObservableProperty] public partial string? SayAs { get; set; }
+
     /// <summary>Lexical stress change: -2 removes stress, -1 lowers, +1 raises, +2 forces primary.</summary>
     [ObservableProperty] public partial double? Stress { get; set; }
 
@@ -82,7 +88,7 @@ public sealed partial class Region : ObservableObject
     /// <summary>Copies every speech property (not the id or range) from another region.</summary>
     public void CopyPropertiesFrom(Region o)
     {
-        Label = o.Label; Pronunciation = o.Pronunciation; Stress = o.Stress; Pitch = o.Pitch;
+        Label = o.Label; Pronunciation = o.Pronunciation; SayAs = o.SayAs; Stress = o.Stress; Pitch = o.Pitch;
         Rate = o.Rate; Contour = o.Contour; ContourSemitones = o.ContourSemitones;
         PitchRange = o.PitchRange; Volume = o.Volume; Energy = o.Energy;
         PauseBeforeMs = o.PauseBeforeMs; PauseAfterMs = o.PauseAfterMs; Cue = o.Cue;

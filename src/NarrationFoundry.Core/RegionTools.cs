@@ -11,7 +11,7 @@ public static class RegionTools
     public static RegionKind Kind(Region r)
     {
         var kinds = new List<RegionKind>();
-        if (!string.IsNullOrWhiteSpace(r.Pronunciation) || r.Stress is not null) kinds.Add(RegionKind.Pronunciation);
+        if (!string.IsNullOrWhiteSpace(r.Pronunciation) || !string.IsNullOrWhiteSpace(r.SayAs) || r.Stress is not null) kinds.Add(RegionKind.Pronunciation);
         if (r.Pitch is not null || r.Contour is not null || r.PitchRange is not null) kinds.Add(RegionKind.Inflection);
         if (r.Rate is not null) kinds.Add(RegionKind.Timing);
         if (r.Volume is not null || r.Energy is not null) kinds.Add(RegionKind.Loudness);
@@ -27,6 +27,7 @@ public static class RegionTools
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(r.Pronunciation)) parts.Add($"/{r.Pronunciation.Trim('/')}/");
         else if (r.Stress is double st) parts.Add($"stress {Signed(st)}");
+        if (!string.IsNullOrWhiteSpace(r.SayAs)) parts.Add($"say “{r.SayAs.Trim()}”");
         if (r.Pitch is double p) parts.Add($"pitch {Signed(p)}");
         if (r.Contour is { } c) parts.Add($"{c} {F(r.ContourSemitones ?? 4)}");
         if (r.PitchRange is double g) parts.Add($"range {F(g)}");

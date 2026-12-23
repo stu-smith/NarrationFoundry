@@ -72,6 +72,16 @@ public sealed partial class RuntimeManager
     public string VenvDir => Path.Combine(Root, "venv");
     public string Python => Path.Combine(VenvDir, "Scripts", "python.exe");
     public string ModelCacheDir => Path.Combine(Root, "hf");
+
+    /// <summary>
+    /// The Qwen engine's Python: its own venv (it needs transformers and, on NVIDIA GPUs, a CUDA PyTorch),
+    /// so Kokoro users download none of it. NARRATION_FOUNDRY_QWEN_PYTHON points elsewhere, e.g. at a dev venv.
+    /// </summary>
+    public string QwenPython =>
+        Environment.GetEnvironmentVariable("NARRATION_FOUNDRY_QWEN_PYTHON") is { Length: > 0 } python
+            ? python : Path.Combine(Root, "venv-qwen", "Scripts", "python.exe");
+
+    public bool IsQwenInstalled => File.Exists(QwenPython);
     private string PythonInstallDir => Path.Combine(Root, "python");
     private string ModelRepoDir => Path.Combine(ModelCacheDir, "hub", "models--" + ModelRepo.Replace("/", "--"));
     private string Marker => Path.Combine(VenvDir, ".narration-foundry-installed");

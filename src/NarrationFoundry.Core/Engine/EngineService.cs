@@ -1,17 +1,22 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using NarrationFoundry.Core.Model;
 
 namespace NarrationFoundry.Core.Engine;
 
 public enum EngineState { Stopped, Installing, Starting, Ready, Failed }
 
 /// <summary>
-/// Owns the engine for a process: installs the runtime if needed, starts the worker on first use
-/// and restarts it if it dies. Observable so the UI can show the state and log.
+/// Owns the engines for a process: installs the runtime if needed, starts each worker on first use
+/// and restarts it if it dies. Kokoro is the main engine, whose state the UI shows; the Qwen worker
+/// is started lazily, the first time a Qwen voice is rendered. Observable so the UI can show the state and log.
 /// </summary>
 public sealed partial class EngineService(RuntimeManager runtime) : ObservableObject, IAsyncDisposable
 {
     private readonly SemaphoreSlim _startLock = new(1, 1);
+    private readonly SemaphoreSlim _qwenLock = new(1, 1);
     private EngineClient? _client;
+    private EngineClient? _qwen;
+    private string? _qwenSize;
     private readonly List<string> _log = [];
 
     public RuntimeManager Runtime { get; } = runtime;
@@ -36,9 +41,33 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
         get { lock (_log) return _log.ToList(); }
     }
 
+    /// <summary>The Kokoro worker's hello, once it has started.</summary>
     public EngineInfo? Info => _client?.Info;
 
-    /// <summary>Returns a ready engine, installing and starting it if necessary.</summary>
+    /// <summary>The Qwen worker's hello, once it has started.</summary>
+    public EngineInfo? QwenInfo => _qwen?.Info;
+
+    /// <summary>Renders a request on the engine that speaks its voice, starting that engine if necessary.</summary>
+    public async Task<SynthesisResult> SynthesizeAsync(SynthesisRequest request, CancellationToken ct = default)
+    {
+        var client = request.Engine == SpeechEngines.Qwen
+            ? await GetQwenAsync(request.ModelSize, ct)
+            : await GetAsync(ct);
+        return await client.SynthesizeAsync(request, ct);
+    }
+
+    /// <summary>
+    /// Dictionary pronunciation of plain text, from Kokoro (the only engine with phonemes). A voice of
+    /// another engine is looked up with the default Kokoro voice.
+    /// </summary>
+    public async Task<PhonemizeResult> PhonemizeAsync(string text, string voice, IDictionary<string, string>? lexicon = null,
+                                                      CancellationToken ct = default)
+    {
+        var client = await GetAsync(ct);
+        return await client.PhonemizeAsync(text, SpeechEngines.For(voice) == SpeechEngines.Kokoro ? voice : Voices.Default, lexicon, ct);
+    }
+
+    /// <summary>Returns the ready Kokoro engine, installing and starting it if necessary.</summary>
     public async Task<EngineClient> GetAsync(CancellationToken ct = default)
     {
         if (_client is { HasExited: false }) return _client;
@@ -61,7 +90,8 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
                     await Runtime.EnsureInstalledAsync(new Progress(this), ct);
                 }
                 SetState(EngineState.Starting, "Loading the speech model...");
-                _client = await EngineClient.StartAsync(Runtime, AddLog, ct);
+                _client = await EngineClient.StartAsync(Runtime, log: AddLog, ct: ct);
+                Voices.Update(_client.Info!);
                 _client.Exited += () => SetState(EngineState.Stopped, "Engine stopped; it restarts on next use");
                 SetState(EngineState.Ready, "Engine ready");
                 return _client;
@@ -81,6 +111,51 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
         finally
         {
             _startLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Returns a ready Qwen engine running the given model size, starting it (or restarting it at another
+    /// size) if necessary. It does not install anything: the Qwen runtime is set up from the app.
+    /// </summary>
+    public async Task<EngineClient> GetQwenAsync(string? modelSize, CancellationToken ct = default)
+    {
+        string size = SpeechEngines.NormalizeQwenModelSize(modelSize);
+        if (_qwen is { HasExited: false } && _qwenSize == size) return _qwen;
+        await _qwenLock.WaitAsync(ct);
+        try
+        {
+            if (_qwen is { HasExited: false } && _qwenSize == size) return _qwen;
+            if (_qwen is not null) await _qwen.DisposeAsync(); // exited, or the other size: one Qwen model in memory at a time
+            _qwen = null;
+            if (!Runtime.IsQwenInstalled)
+                throw new InvalidOperationException("The Qwen speech engine is not installed. Pick a Kokoro voice, or set up Qwen from the app.");
+            string device = SpeechEngines.QwenDevice;
+            AddLog($"Loading Qwen3-TTS {size.ToUpperInvariant()} on {device}...");
+            string status = StatusText, loading = $"Loading Qwen3-TTS {size.ToUpperInvariant()}...";
+            StatusText = loading;
+            try
+            {
+                _qwen = await EngineClient.StartAsync(Runtime, SpeechEngines.Qwen, size, device, AddLog, ct);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                AddLog("ERROR: Qwen engine: " + e.Message);
+                throw;
+            }
+            finally
+            {
+                if (StatusText == loading) StatusText = status; // unless Kokoro's state has moved on meanwhile
+            }
+            _qwenSize = size;
+            _qwen.Exited += () => AddLog("Qwen engine stopped; it restarts on next use");
+            Voices.Update(_qwen.Info!);
+            AddLog("Qwen engine ready");
+            return _qwen;
+        }
+        finally
+        {
+            _qwenLock.Release();
         }
     }
 
@@ -115,7 +190,9 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
     public async ValueTask DisposeAsync()
     {
         if (_client is not null) await _client.DisposeAsync();
+        if (_qwen is not null) await _qwen.DisposeAsync();
         _client = null;
+        _qwen = null;
     }
 
     private sealed class Progress(EngineService owner) : IProgress<string>

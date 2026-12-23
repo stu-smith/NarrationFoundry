@@ -431,7 +431,8 @@ public sealed class RecordWindow : Window
         var request = new SynthesisRequest
         {
             Text = _voice.Text, Regions = _voice.Regions, Voice = _voice.Voice, Speed = _voice.Speed, Pitch = _voice.Pitch,
-            PitchRange = _voice.PitchRange, Lexicon = _voice.Lexicon,
+            PitchRange = _voice.PitchRange, Lexicon = _voice.Lexicon, Take = _voice.Take, Respellings = _voice.Respellings,
+            ModelSize = _voice.ModelSize, Device = _voice.Device,
             ReferenceAudio = _take, ReferenceTiming = timing, ReferencePitch = pitch,
             Output = $"{_voiceStem}-{take}-{timing * 100:0}-{pitch * 100:0}.wav",
         };
@@ -443,8 +444,7 @@ public sealed class RecordWindow : Window
                 if (!_closed) SetStatus("The voice needs the speech engine, which isn't set up. Press Play voice to set it up.", warning: true);
                 return;
             }
-            var client = await _engine.GetAsync();
-            result = await client.SynthesizeAsync(request);
+            result = await _engine.SynthesizeAsync(request);
         }
         catch (Exception e) when (IsEngineFailure(e))
         {
