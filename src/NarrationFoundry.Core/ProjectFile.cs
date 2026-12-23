@@ -65,6 +65,7 @@ public static class ProjectFile
             s.Breaths = BreathModes.IsOn(s.Breaths) ? s.Breaths!.Trim().ToLowerInvariant() : null;
             s.ReferenceTiming = double.IsFinite(s.ReferenceTiming) ? Math.Clamp(s.ReferenceTiming, 0, 1) : 1;
             s.ReferencePitch = double.IsFinite(s.ReferencePitch) ? Math.Clamp(s.ReferencePitch, 0, 1) : 1;
+            s.Take = Math.Max(s.Take, 0);
             var regionIds = new HashSet<string>();
             foreach (var r in s.Regions.ToList())
             {
@@ -74,12 +75,26 @@ public static class ProjectFile
                     regionIds.Add(r.Id);
                 }
                 r.Cue = string.IsNullOrWhiteSpace(r.Cue) ? null : r.Cue.Trim();
+                r.SayAs = string.IsNullOrWhiteSpace(r.SayAs) ? null : r.SayAs.Trim();
                 r.Start = Math.Clamp(r.Start, 0, s.Text.Length);
                 r.End = Math.Clamp(r.End, r.Start, s.Text.Length);
                 if (r.End <= r.Start) s.Regions.Remove(r);
             }
         }
         project.Lexicon ??= [];
+        project.Voices ??= [];
+        var voiceIds = new HashSet<string>();
+        foreach (var v in project.Voices)
+        {
+            if (string.IsNullOrWhiteSpace(v.Id) || !voiceIds.Add(v.Id))
+            {
+                v.Id = Ids.New();
+                voiceIds.Add(v.Id);
+            }
+            v.Kind = v.Kind == ProjectVoice.Designed ? ProjectVoice.Designed : ProjectVoice.Cloned;
+            v.DesignTake = Math.Max(v.DesignTake, 0);
+        }
+        project.QwenModelSize = Engine.SpeechEngines.NormalizeQwenModelSize(project.QwenModelSize);
         project.ExportSubtitles = project.ExportSubtitles?.Trim().ToLowerInvariant() is { } sub && Subtitles.Options.Contains(sub) ? sub : "none";
     }
 }

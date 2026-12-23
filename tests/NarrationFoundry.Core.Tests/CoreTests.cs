@@ -203,6 +203,33 @@ public class UvLockTests
     public void Markers_are_evaluated_for_windows(string marker, bool applies) =>
         Assert.Equal(applies, UvLock.MarkerApplies(marker));
 
+    [Theory]
+    [InlineData("extra == 'extra-3-pkg-cuda'", true)]
+    [InlineData("extra == 'extra-3-pkg-cpu'", false)]
+    [InlineData("extra != 'extra-3-pkg-cpu' and extra != 'extra-3-pkg-cuda'", false)]
+    [InlineData("(sys_platform != 'darwin' and extra == 'extra-3-pkg-cuda') or (extra == 'extra-3-pkg-cpu' and extra == 'extra-3-pkg-cuda')", true)]
+    [InlineData("(sys_platform == 'darwin' and extra == 'extra-3-pkg-cuda') or (extra == 'extra-3-pkg-cpu' and extra == 'extra-3-pkg-cuda')", false)]
+    [InlineData("(extra == 'extra-3-pkg-cpu' and extra == 'extra-3-pkg-cuda') or (extra != 'extra-3-pkg-cpu' and extra != 'extra-3-pkg-cuda')", false)]
+    [InlineData("python_full_version >= '3.12' and (sys_platform == 'win32')", true)]
+    public void Markers_with_parentheses_and_extras_are_evaluated(string marker, bool applies) =>
+        Assert.Equal(applies, UvLock.MarkerApplies(marker, new HashSet<string> { "extra-3-pkg-cuda" }));
+
+    [Theory]
+    [InlineData("cuda", "2.11.0+cu128")]
+    [InlineData("cpu", "2.11.0+cpu")]
+    public void Qwen_files_follow_the_pytorch_variant(string variant, string torchVersion)
+    {
+        string lockText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "engine", "qwen", "uv.lock"));
+        var files = UvLock.RequiredFiles(lockText, "ttsengine-qwen", (_, _) => false, [variant]);
+        var torch = Assert.Single(files, f => f.Name == "torch"); // not also the PyPI build of the no-extra fork
+        Assert.Equal(torchVersion, torch.Version);
+        Assert.EndsWith("win_amd64.whl", torch.Url);
+        Assert.Single(files, f => f.Name == "torchaudio");
+        Assert.Equal(variant == "cuda", files.Any(f => f.Name == "faster-qwen3-tts"));
+        Assert.Contains(files, f => f.Name == "qwen-tts");
+        Assert.DoesNotContain(files, f => f.Name is "gradio" or "flask"); // excluded in pyproject.toml
+    }
+
     [Fact]
     public void Runtime_files_come_from_the_engine_lock()
     {
@@ -344,5 +371,39 @@ public class RecordingTests
         Assert.Null(RecordingRequest.Load(path).Voice); // older callers: no voice preview
         File.Delete(path);
         File.Delete(RecordingRequest.ResultPath(path));
+    }
+}
+
+public class EngineInfoTests
+{
+    private static EngineInfo Parse(string json) =>
+        System.Text.Json.JsonSerializer.Deserialize<EngineInfo>(json, ProjectFile.JsonOptions)!;
+
+    [Fact]
+    public void Protocol_2_hello_carries_engine_capabilities_and_voice_objects()
+    {
+        var info = Parse("""
+            {"event": "ready", "protocol": 2, "engine": "qwen", "sampleRate": 24000, "formats": ["wav"],
+             "capabilities": {"phonemes": false, "regionPitch": false, "wordTimings": "aligned", "voiceClone": true},
+             "voices": [{"id": "qwen:ryan", "name": "Ryan", "language": "en-US", "gender": "male", "kind": "builtin"}]}
+            """);
+        Assert.Equal("qwen", info.Engine);
+        Assert.False(info.Capabilities.Phonemes);
+        Assert.False(info.Capabilities.RegionPitch);
+        Assert.True(info.Capabilities.Volume); // not mentioned: the default
+        Assert.Equal("aligned", info.Capabilities.WordTimings);
+        Assert.True(info.Capabilities.VoiceClone);
+        var ryan = Assert.Single(info.Voices);
+        Assert.Equal(("qwen:ryan", "Ryan", "en-US", "male"), (ryan.Id, ryan.Name, ryan.Language, ryan.Gender));
+    }
+
+    [Fact]
+    public void Protocol_1_hello_reads_as_kokoro_with_every_capability()
+    {
+        var info = Parse("""{"event": "ready", "protocol": 1, "voices": ["af_heart", "bm_george"], "sampleRate": 24000, "formats": ["wav"]}""");
+        Assert.Equal("kokoro", info.Engine);
+        Assert.True(info.Capabilities.Phonemes && info.Capabilities.ReferenceProsody);
+        Assert.Equal("exact", info.Capabilities.WordTimings);
+        Assert.Equal(["af_heart", "bm_george"], info.Voices.Select(v => v.Id));
     }
 }

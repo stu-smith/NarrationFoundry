@@ -58,6 +58,34 @@ public sealed class SettingsWindow : Window
             Margin = new Thickness(0, 8, 0, 0),
         });
 
+        // ---------------------------------------------------------------- Qwen
+        panel.Children.Add(new TextBlock { Text = "QWEN VOICES", Style = (Style)FindResource("HeaderText"), Margin = new Thickness(0, 22, 0, 8) });
+        var large = new CheckBox { Content = "Enable the 1.7B model", IsChecked = runtime.IsLargeQwenEnabled };
+        large.Click += (_, _) =>
+        {
+            bool on = large.IsChecked == true;
+            if (on && RuntimeManager.QwenVariant != "cuda" &&
+                Dialog.Show(this, "Enable the 1.7B model?",
+                    "This machine has no NVIDIA GPU, so the 1.7B model would run on the CPU: about a minute per 10 seconds of speech. " +
+                    "0.6B is recommended on this machine.", "Enable anyway", "Cancel") != 0)
+            {
+                large.IsChecked = false;
+                return;
+            }
+            runtime.IsLargeQwenEnabled = on;
+        };
+        panel.Children.Add(large);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Qwen voices use the 0.6B model unless a project chooses 1.7B, which needs this. 1.7B needs an NVIDIA GPU " +
+                   "(on the CPU it is several times slower than real time) and another 4.5 GB download. It is needed for " +
+                   "style instructions and voice design.",
+            Style = (Style)FindResource("DimText"),
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 6, 0, 0),
+        });
+
         // ---------------------------------------------------------------- folders
         panel.Children.Add(new TextBlock { Text = "FOLDERS", Style = (Style)FindResource("HeaderText"), Margin = new Thickness(0, 22, 0, 2) });
         AddFolder(panel, "Settings", AppSettings.FolderPath);

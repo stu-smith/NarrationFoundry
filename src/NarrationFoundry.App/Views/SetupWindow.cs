@@ -31,7 +31,20 @@ public sealed class SetupWindow : Window
         if (plan.IsComplete) return true;
         if (plan.Downloads.Count == 0) await engine.Runtime.InstallAsync(plan, engine.Log);
         else new SetupWindow(engine.Runtime, plan, engine.Log) { Owner = owner }.ShowDialog();
-        return engine.Runtime.IsSetUp;
+        return plan.Engine == SpeechEngines.Qwen ? engine.Runtime.IsQwenSetUp(plan.ModelSize!, plan.QwenModels) : engine.Runtime.IsSetUp;
+    }
+
+    private static string Intro(RuntimeManager runtime, RuntimePlan plan)
+    {
+        string where = $"They are kept in {runtime.Root}; nothing is installed system-wide.";
+        if (plan.Engine != SpeechEngines.Qwen)
+            return "Narration Foundry speaks with the Kokoro model, which runs locally and needs the downloads below. " + where;
+        string intro = "Qwen voices sound more natural than Kokoro's, with less control over pronunciation and prosody. " +
+                       "They use the Qwen3-TTS model, which runs locally and needs the downloads below. " + where;
+        if (RuntimeManager.QwenVariant == "cuda") return intro + "\n\nIt will run on your NVIDIA GPU.";
+        return intro + (plan.ModelSize == "1.7b"
+            ? "\n\nThe 1.7B model will run on the CPU, probably several times slower than real time. 0.6B is recommended on this machine."
+            : "\n\nThis machine has no NVIDIA GPU, so Qwen runs on the CPU: expect a few seconds of waiting per second of speech.");
     }
 
     public SetupWindow(RuntimeManager runtime, RuntimePlan plan, IProgress<string>? log)
@@ -39,7 +52,7 @@ public sealed class SetupWindow : Window
         _runtime = runtime;
         _plan = plan;
         _log = log;
-        Title = "Set up the speech engine";
+        Title = plan.Engine == SpeechEngines.Qwen ? $"Set up Qwen voices ({plan.ModelSize!.ToUpperInvariant()})" : "Set up the speech engine";
         Width = 540;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
@@ -55,8 +68,7 @@ public sealed class SetupWindow : Window
         panel.Children.Add(new TextBlock { Text = Title, Style = (Style)FindResource("TitleText"), Margin = new Thickness(0, 0, 0, 10) });
         var intro = new TextBlock
         {
-            Text = "Narration Foundry speaks with the Kokoro model, which runs locally and needs the downloads below. " +
-                   $"They are kept in {runtime.Root}; nothing is installed system-wide.",
+            Text = Intro(runtime, plan),
             TextWrapping = TextWrapping.Wrap,
             LineHeight = 19,
         };

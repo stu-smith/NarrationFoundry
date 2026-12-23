@@ -46,11 +46,14 @@ public static class ReferenceRecordings
         return path;
     }
 
-    /// <summary>Re-expresses every sample's recording path for a project saved to a new location.</summary>
+    /// <summary>Re-expresses every sample's recording path and every voice's clip path for a project saved to a new location.</summary>
     public static void Rebase(Project project, string? oldProjectPath, string newProjectPath)
     {
         foreach (var s in project.Samples)
             if (Resolve(s.ReferenceAudio, oldProjectPath) is { } full)
                 s.ReferenceAudio = Store(full, newProjectPath);
+        foreach (var v in project.Voices)
+            if (Resolve(v.Audio, oldProjectPath) is { } full)
+                v.Audio = Store(full, newProjectPath);
     }
 }

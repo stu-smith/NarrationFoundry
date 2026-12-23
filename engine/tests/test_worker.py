@@ -1,11 +1,13 @@
 """Runs the worker as a subprocess over its real stdin/stdout protocol."""
 
+import io
 import json
 import os
 import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 import soundfile as sf
 
@@ -131,3 +133,49 @@ def test_line_gap_sentence_pauses_and_breaths(worker, tmp_path):
     breathy = worker("synthesize", text=text, output=str(tmp_path / "c.wav"), breaths="natural")["result"]
     assert breathy["duration"] > base["duration"] + 0.5
     assert "error" not in worker("synthesize", text=text, output=str(tmp_path / "d.wav"), breaths="nonsense")
+
+
+def test_hello_describes_engine_capabilities_and_voices(worker):
+    r = worker("hello")["result"]
+    assert (r["protocol"], r["engine"], r["sampleRate"]) == (2, "kokoro", 24000)
+    assert r["capabilities"]["phonemes"] is True and r["capabilities"]["wordTimings"] == "exact"
+    emma = next(v for v in r["voices"] if v["id"] == "bf_emma")
+    assert emma == {"id": "bf_emma", "name": "Emma", "language": "en-GB", "gender": "female", "kind": "builtin"}
+    assert "mp3" in r["formats"]
+
+
+def test_unknown_backend_is_rejected():
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "PYTHONIOENCODING": "utf-8"}
+    proc = subprocess.run([sys.executable, "-m", "ttsengine.worker", "--backend", "nope"], cwd=ROOT, env=env,
+                          capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 2 and "invalid choice" in proc.stderr
+
+
+class _NoReferenceBackend:
+    """A backend that cannot follow a reference recording, without loading any model."""
+    name = "fake"
+    sample_rate = 24000
+    default_voice = "v"
+
+    def __init__(self):
+        self.calls = []
+
+    def capabilities(self):
+        return {"referenceProsody": False}
+
+    def synthesize_docs(self, docs, *, reference=None, prosody=True, **args):
+        from ttsengine.engine import SynthResult
+        self.calls.append((reference, args["voice"]))
+        return SynthResult(np.zeros(2400, np.float32), [], [], np.zeros(8), np.zeros(8), 0.0, 0.0)
+
+
+def test_reference_is_skipped_with_a_warning_when_the_backend_cannot_follow_it(tmp_path):
+    from ttsengine.worker import Worker
+    ref = tmp_path / "reading.wav"
+    sf.write(str(ref), np.zeros(24000, np.float32), 24000)
+    backend = _NoReferenceBackend()
+    r = Worker(io.StringIO(), backend).synthesize(
+        {"text": "Hello there.", "output": str(tmp_path / "out.wav"), "referenceAudio": str(ref)})
+    assert backend.calls == [(None, "v")]  # no reference passed; the backend's default voice
+    assert any("fake engine cannot follow" in w for w in r["warnings"])
+    assert sf.info(str(tmp_path / "out.wav")).duration == pytest.approx(0.1)

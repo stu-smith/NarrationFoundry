@@ -67,6 +67,12 @@ public sealed partial class Sample : ObservableObject
     /// <summary>The delivery preset last applied (see <see cref="DeliveryPresets"/>); the values it set are stored explicitly.</summary>
     [ObservableProperty] public partial string? Delivery { get; set; }
 
+    /// <summary>
+    /// Which take of a sampling engine's (Qwen's) reading: another number gives another reading of the
+    /// same text. Kokoro is deterministic and ignores it.
+    /// </summary>
+    [ObservableProperty] public partial int Take { get; set; }
+
     public ObservableCollection<Region> Regions { get; set; } = [];
 
     /// <summary>

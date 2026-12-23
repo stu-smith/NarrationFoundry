@@ -96,6 +96,8 @@ class Document:
     visible: str  # what misaki tokenizes once links are reduced to their labels
     spans: list[Span] = field(default_factory=list)
     pauses: list[Pause] = field(default_factory=list)
+    # (start, end, text): whole words in visible to say as text instead, for engines without phoneme input
+    respellings: list[tuple[int, int, str]] = field(default_factory=list)
 
 
 def parse_controls(spec: str) -> Controls:

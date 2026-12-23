@@ -120,3 +120,16 @@ public sealed class BreathMode : IValueConverter
     public object? ConvertBack(object? value, Type t, object? p, CultureInfo c) =>
         NarrationFoundry.Core.Model.BreathModes.IsOn(value as string) ? value : null;
 }
+
+/// <summary>
+/// Picks a combo box's templates: <see cref="Item"/> for the items in its drop-down, <see cref="Selected"/> for the
+/// closed box showing the selection.
+/// </summary>
+public sealed class ComboTemplates : System.Windows.Controls.DataTemplateSelector
+{
+    public DataTemplate? Item { get; set; }
+    public DataTemplate? Selected { get; set; }
+
+    public override DataTemplate? SelectTemplate(object? item, DependencyObject container) =>
+        (container as FrameworkElement)?.TemplatedParent is System.Windows.Controls.ComboBoxItem ? Item : Selected;
+}

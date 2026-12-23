@@ -29,9 +29,13 @@ public sealed class EngineClient : IAsyncDisposable
 
     private EngineClient(Process process) => _process = process;
 
-    public static async Task<EngineClient> StartAsync(RuntimeManager runtime, Action<string>? log = null, CancellationToken ct = default)
+    /// <param name="engine">The backend (see <see cref="SpeechEngines"/>).</param>
+    /// <param name="modelSize">Qwen's model size.</param>
+    /// <param name="device">The torch device, or null for the backend's default.</param>
+    public static async Task<EngineClient> StartAsync(RuntimeManager runtime, string engine = SpeechEngines.Kokoro, string? modelSize = null,
+                                                      string? device = null, Action<string>? log = null, CancellationToken ct = default)
     {
-        var psi = new ProcessStartInfo(runtime.Python)
+        var psi = new ProcessStartInfo(engine == SpeechEngines.Qwen ? runtime.QwenPython : runtime.Python)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -45,7 +49,24 @@ public sealed class EngineClient : IAsyncDisposable
         };
         psi.ArgumentList.Add("-m");
         psi.ArgumentList.Add("ttsengine.worker");
+        if (engine != SpeechEngines.Kokoro)
+        {
+            psi.ArgumentList.Add("--backend");
+            psi.ArgumentList.Add(engine);
+        }
+        if (modelSize is not null)
+        {
+            psi.ArgumentList.Add("--model-size");
+            psi.ArgumentList.Add(modelSize);
+        }
+        if (device is not null)
+        {
+            psi.ArgumentList.Add("--device");
+            psi.ArgumentList.Add(device);
+        }
         foreach (var (k, v) in runtime.WorkerEnvironment()) psi.Environment[k] = v;
+        // Setup has fetched Qwen's models (EngineService checks); never let the worker download gigabytes itself.
+        if (engine == SpeechEngines.Qwen) psi.Environment["HF_HUB_OFFLINE"] = "1";
 
         var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
         var client = new EngineClient(process);
@@ -71,6 +92,9 @@ public sealed class EngineClient : IAsyncDisposable
 
     public Task<SynthesisResult> SynthesizeAsync(SynthesisRequest request, CancellationToken ct = default) =>
         CallAsync<SynthesisResult>("synthesize", request, ct);
+
+    public Task<DesignResult> DesignVoiceAsync(string description, string text, string output, int take = 0, CancellationToken ct = default) =>
+        CallAsync<DesignResult>("designVoice", new { description, text, output, take }, ct);
 
     public Task<PhonemizeResult> PhonemizeAsync(string text, string voice, IDictionary<string, string>? lexicon = null, CancellationToken ct = default) =>
         CallAsync<PhonemizeResult>("phonemize", new { text, voice, lexicon = lexicon ?? new Dictionary<string, string>() }, ct);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using NarrationFoundry.Core.Engine;
 using NarrationFoundry.Core.Model;
 
 namespace NarrationFoundry.Core;
@@ -6,12 +7,12 @@ namespace NarrationFoundry.Core;
 public enum RegionKind { Pronunciation, Inflection, Timing, Loudness, Pause, Cue, Mixed, Empty }
 
 /// <summary>Human-readable descriptions of regions, shared by the designer and the MCP server.</summary>
-public static class RegionTools
+public static partial class RegionTools
 {
     public static RegionKind Kind(Region r)
     {
         var kinds = new List<RegionKind>();
-        if (!string.IsNullOrWhiteSpace(r.Pronunciation) || r.Stress is not null) kinds.Add(RegionKind.Pronunciation);
+        if (!string.IsNullOrWhiteSpace(r.Pronunciation) || !string.IsNullOrWhiteSpace(r.SayAs) || r.Stress is not null) kinds.Add(RegionKind.Pronunciation);
         if (r.Pitch is not null || r.Contour is not null || r.PitchRange is not null) kinds.Add(RegionKind.Inflection);
         if (r.Rate is not null) kinds.Add(RegionKind.Timing);
         if (r.Volume is not null || r.Energy is not null) kinds.Add(RegionKind.Loudness);
@@ -27,6 +28,7 @@ public static class RegionTools
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(r.Pronunciation)) parts.Add($"/{r.Pronunciation.Trim('/')}/");
         else if (r.Stress is double st) parts.Add($"stress {Signed(st)}");
+        if (!string.IsNullOrWhiteSpace(r.SayAs)) parts.Add($"say “{r.SayAs.Trim()}”");
         if (r.Pitch is double p) parts.Add($"pitch {Signed(p)}");
         if (r.Contour is { } c) parts.Add($"{c} {F(r.ContourSemitones ?? 4)}");
         if (r.PitchRange is double g) parts.Add($"range {F(g)}");
@@ -38,6 +40,49 @@ public static class RegionTools
         if (!string.IsNullOrWhiteSpace(r.Cue)) parts.Add($"cue #{r.Cue.Trim()}");
         return parts.Count == 0 ? "no properties" : string.Join(" · ", parts);
     }
+
+    /// <summary>
+    /// The properties set on a region that an engine ignores (by their JSON names), e.g. pitch on a Qwen voice.
+    /// They stay in the project, so switching back to an engine that has them restores them.
+    /// </summary>
+    public static IReadOnlyList<string> Ignored(Region r, EngineCapabilities caps)
+    {
+        var ignored = new List<string>();
+        if (!caps.Phonemes && !string.IsNullOrWhiteSpace(r.Pronunciation)) ignored.Add("pronunciation");
+        if (!caps.Stress && r.Stress is not null) ignored.Add("stress");
+        if (!caps.Respellings && !string.IsNullOrWhiteSpace(r.SayAs)) ignored.Add("sayAs");
+        if (!caps.RegionPitch && r.Pitch is not null) ignored.Add("pitch");
+        if (!caps.Contour && r.Contour is not null) ignored.Add("contour");
+        if (!caps.PitchRange && r.PitchRange is not null) ignored.Add("pitchRange");
+        if (!caps.RegionRate && r.Rate is not null) ignored.Add("rate");
+        if (!caps.Volume && r.Volume is not null) ignored.Add("volume");
+        if (!caps.Energy && r.Energy is not null) ignored.Add("energy");
+        if (!caps.Pauses && (r.PauseBeforeMs is not null || r.PauseAfterMs is not null)) ignored.Add("pauses");
+        return ignored;
+    }
+
+    /// <summary>The sample-wide settings an engine ignores (by their JSON names), when they differ from the defaults.</summary>
+    public static IReadOnlyList<string> Ignored(Sample s, EngineCapabilities caps)
+    {
+        var ignored = new List<string>();
+        // The engines without per-region pitch and rate (Qwen) have no sample-wide pitch, speed or range either.
+        if (!caps.RegionRate && s.Speed is not null && s.Speed != 1) ignored.Add("speed");
+        if (!caps.RegionPitch && s.Pitch != 0) ignored.Add("pitch");
+        if (!caps.PitchRange && s.PitchRange != 1) ignored.Add("pitchRange");
+        if (!caps.ReferenceProsody && s.ReferenceAudio is not null) ignored.Add("referenceAudio");
+        return ignored;
+    }
+
+    /// <summary>
+    /// Text as an engine without phonemes says it: each whole word in <paramref name="respellings"/> ({lowercase
+    /// word: text}, from the lexicon's say-as entries) replaced by its respelling. Regions' own sayAs are not applied.
+    /// </summary>
+    public static string Respell(string text, IReadOnlyDictionary<string, string> respellings) =>
+        respellings.Count == 0 ? text : WordPattern().Replace(text, m =>
+            respellings.TryGetValue(m.Value.ToLowerInvariant(), out var say) ? say : m.Value);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"[\p{L}\p{N}][\p{L}\p{N}'’-]*")]
+    private static partial System.Text.RegularExpressions.Regex WordPattern();
 
     public static string Title(Region r) => string.IsNullOrWhiteSpace(r.Label) ? Summary(r) : $"{r.Label}: {Summary(r)}";
 
