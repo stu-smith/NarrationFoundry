@@ -322,7 +322,7 @@
                             <TextBlock Style="{StaticResource Section}" Text="LEXICON" Margin="0" VerticalAlignment="Center" />
                         </DockPanel>
                         <TextBlock Style="{StaticResource DimText}" FontSize="12" Margin="0,0,0,8"
-                                   Text="Pronunciations used everywhere in the project. A region's own pronunciation wins." />
+                                   Text="Pronunciations used everywhere in the project: phonemes for Kokoro voices, a respelling (say as) for Qwen voices. A region's own wins." />
                         <ItemsControl ItemsSource="{Binding Project.Lexicon}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -330,12 +330,15 @@
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBox Text="{Binding Word, UpdateSourceTrigger=PropertyChanged}" ToolTip="Word" Margin="0,0,4,0" />
-                                        <TextBox Grid.Column="1" Text="{Binding Phonemes, UpdateSourceTrigger=PropertyChanged}" ToolTip="Phonemes"
-                                                 FontFamily="{StaticResource PhonemeFont}" />
-                                        <Button Grid.Column="2" Style="{StaticResource SubtleButton}" Padding="6,4" Margin="2,0,0,0" ToolTip="Remove"
+                                        <TextBox Grid.Column="1" Text="{Binding Phonemes, UpdateSourceTrigger=PropertyChanged}" ToolTip="Phonemes (Kokoro voices)"
+                                                 FontFamily="{StaticResource PhonemeFont}" Margin="0,0,4,0" />
+                                        <TextBox Grid.Column="2" Text="{Binding SayAs, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToEmpty}}"
+                                                 ToolTip="Say as: how to spell it for Qwen voices, e.g. Chumley" />
+                                        <Button Grid.Column="3" Style="{StaticResource SubtleButton}" Padding="6,4" Margin="2,0,0,0" ToolTip="Remove"
                                                 Command="{Binding DataContext.RemoveLexiconEntryCommand, ElementName=Root}" CommandParameter="{Binding}">
                                             <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11" />
                                         </Button>
@@ -497,6 +500,11 @@
                                 </TextBlock.Text>
                             </TextBlock>
                             <TextBlock Foreground="{DynamicResource TextFaintBrush}" FontSize="12" Text="{Binding Summary}" TextWrapping="Wrap" />
+                            <DockPanel Margin="0,8,0,0" Visibility="{Binding DataContext.IsQwenSample, ElementName=Root, Converter={StaticResource Visible}}">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Foreground="{DynamicResource TextDimBrush}" FontSize="12" Margin="0,2,8,0" VerticalAlignment="Top" />
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}" FontSize="12"
+                                           Text="Qwen voices read text, so phonemes, stress, pitch, contour, expressiveness, rate and energy are kept but not used (switch to a Kokoro voice for them). Fix a word with Say as." />
+                            </DockPanel>
 
                             <TextBlock Style="{StaticResource LabelText}" Text="Label (optional)" />
                             <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToEmpty}}" />
@@ -517,15 +525,21 @@
                             <!-- pronunciation -->
                             <TextBlock Style="{StaticResource Section}" Text="PRONUNCIATION" />
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" ToolTip="Fill in the dictionary pronunciation as a starting point"
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" ToolTip="Fill in the dictionary pronunciation as a starting point (Kokoro voices)"
                                         Command="{Binding DataContext.LookupPronunciationCommand, ElementName=Root}">
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" />
                                 </Button>
                                 <TextBox x:Name="PronunciationBox" FontFamily="{StaticResource PhonemeFont}" FontSize="15"
+                                         IsEnabled="{Binding DataContext.SampleCaps.Phonemes, ElementName=Root}"
                                          Text="{Binding Pronunciation, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToEmpty}}"
                                          ToolTip="Phonemes for the covered word(s), e.g. ˈIɑs. Leave empty to use the dictionary." />
                             </DockPanel>
-                            <WrapPanel x:Name="PhonemePalette" Margin="0,6,0,0" />
+                            <WrapPanel x:Name="PhonemePalette" Margin="0,6,0,0" IsEnabled="{Binding DataContext.SampleCaps.Phonemes, ElementName=Root}" />
+                            <DockPanel Margin="0,6,0,0">
+                                <TextBlock Text="Say as" VerticalAlignment="Center" Foreground="{DynamicResource TextDimBrush}" Width="70" />
+                                <TextBox Text="{Binding SayAs, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToEmpty}}"
+                                         ToolTip="For Qwen voices, which read text rather than phonemes: a respelling said instead of the covered word(s), e.g. Chumley for Cholmondeley" />
+                            </DockPanel>
                             <DockPanel Margin="0,6,0,0">
                                 <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" FontSize="12" Padding="8,3"
                                         Command="{Binding DataContext.AddToLexiconCommand, ElementName=Root}"
@@ -534,6 +548,7 @@
                                 </Button>
                                 <TextBlock Text="Stress" VerticalAlignment="Center" Foreground="{DynamicResource TextDimBrush}" Margin="0,0,10,0" />
                                 <ComboBox Width="150" HorizontalAlignment="Left" SelectedValuePath="Tag"
+                                          IsEnabled="{Binding DataContext.SampleCaps.Stress, ElementName=Root}"
                                           SelectedValue="{Binding Stress, Converter={StaticResource DoubleToString}}"
                                           ToolTip="Adjust lexical stress (ignored when a pronunciation is given)">
                                     <ComboBoxItem Content="Unchanged" Tag="" />
@@ -547,8 +562,8 @@
                             <!-- inflection -->
                             <TextBlock Style="{StaticResource Section}" Text="INFLECTION" />
                             <c:OptionalNumber Label="Pitch" Value="{Binding Pitch}" Minimum="-12" Maximum="12" Step="0.5" DefaultValue="2" Unit="st" ShowSign="True"
-                                              ToolTip="Shift the pitch, in semitones" />
-                            <DockPanel Margin="0,4,0,4">
+                                              ToolTip="Shift the pitch, in semitones" IsEnabled="{Binding DataContext.SampleCaps.RegionPitch, ElementName=Root}" />
+                            <DockPanel Margin="0,4,0,4" IsEnabled="{Binding DataContext.SampleCaps.Contour, ElementName=Root}">
                                 <TextBlock Text="Contour" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" Width="70" />
                                 <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding Contour, Converter={StaticResource NullToEmpty}}"
                                           ToolTip="A pitch glide across the region">
@@ -558,21 +573,25 @@
                                 </ComboBox>
                             </DockPanel>
                             <c:OptionalNumber Label="Glide size" Value="{Binding ContourSemitones}" Minimum="0" Maximum="12" Step="0.5" DefaultValue="4" Unit="st"
-                                              ToolTip="How far the contour rises or falls (default 4 semitones)" />
+                                              ToolTip="How far the contour rises or falls (default 4 semitones)" IsEnabled="{Binding DataContext.SampleCaps.Contour, ElementName=Root}" />
                             <c:OptionalNumber Label="Expressiveness" Value="{Binding PitchRange}" Minimum="0" Maximum="2" Step="0.05" DefaultValue="1.5" Unit="×"
-                                              ToolTip="Pitch range: 0 is monotone, 1 natural, 2 very animated" />
+                                              ToolTip="Pitch range: 0 is monotone, 1 natural, 2 very animated" IsEnabled="{Binding DataContext.SampleCaps.PitchRange, ElementName=Root}" />
 
                             <!-- timing -->
                             <TextBlock Style="{StaticResource Section}" Text="TIMING" />
                             <c:OptionalNumber Label="Rate" Value="{Binding Rate}" Minimum="0.3" Maximum="2.5" Step="0.05" DefaultValue="0.85" Unit="×"
-                                              ToolTip="Speaking rate: above 1 is faster" />
-                            <c:OptionalNumber Label="Pause before" Value="{Binding PauseBeforeMs}" Minimum="0" Maximum="3000" Step="50" DefaultValue="300" Unit="ms" />
-                            <c:OptionalNumber Label="Pause after" Value="{Binding PauseAfterMs}" Minimum="0" Maximum="3000" Step="50" DefaultValue="400" Unit="ms" />
+                                              ToolTip="Speaking rate: above 1 is faster" IsEnabled="{Binding DataContext.SampleCaps.RegionRate, ElementName=Root}" />
+                            <c:OptionalNumber Label="Pause before" Value="{Binding PauseBeforeMs}" Minimum="0" Maximum="3000" Step="50" DefaultValue="300" Unit="ms"
+                                              IsEnabled="{Binding DataContext.SampleCaps.Pauses, ElementName=Root}" />
+                            <c:OptionalNumber Label="Pause after" Value="{Binding PauseAfterMs}" Minimum="0" Maximum="3000" Step="50" DefaultValue="400" Unit="ms"
+                                              IsEnabled="{Binding DataContext.SampleCaps.Pauses, ElementName=Root}" />
 
                             <!-- loudness -->
                             <TextBlock Style="{StaticResource Section}" Text="LOUDNESS" />
-                            <c:OptionalNumber Label="Volume" Value="{Binding Volume}" Minimum="-20" Maximum="12" Step="0.5" DefaultValue="3" Unit="dB" ShowSign="True" />
+                            <c:OptionalNumber Label="Volume" Value="{Binding Volume}" Minimum="-20" Maximum="12" Step="0.5" DefaultValue="3" Unit="dB" ShowSign="True"
+                                              IsEnabled="{Binding DataContext.SampleCaps.Volume, ElementName=Root}" />
                             <c:OptionalNumber Label="Energy (experimental)" Value="{Binding Energy}" Minimum="-3" Maximum="3" Step="0.1" DefaultValue="1" ShowSign="True"
+                                              IsEnabled="{Binding DataContext.SampleCaps.Energy, ElementName=Root}"
                                               ToolTip="Pushes the model's internal energy curve; can change voice quality" />
 
                             <!-- cue -->
@@ -597,10 +616,27 @@
                             <TextBlock Style="{StaticResource LabelText}" Text="Voice" />
                             <ComboBox ItemsSource="{Binding DataContext.SampleVoiceOptions, ElementName=Root}" SelectedValuePath="Id" DisplayMemberPath="Display"
                                       SelectedValue="{Binding Voice, Converter={StaticResource NullToEmpty}}" MaxDropDownHeight="420" />
+                            <DockPanel Margin="0,10,0,0" Visibility="{Binding DataContext.SampleCaps.Takes, ElementName=Root, Converter={StaticResource Visible}}">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="8,3" Command="{Binding DataContext.NextTakeCommand, ElementName=Root}"
+                                        ToolTip="Another reading of the same text">
+                                    <TextBlock Text="Try another take" Foreground="{DynamicResource AccentBrush}" />
+                                </Button>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6,4" Command="{Binding DataContext.PreviousTakeCommand, ElementName=Root}"
+                                        ToolTip="Back to the previous take">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" FontSize="11" />
+                                </Button>
+                                <TextBlock Text="{Binding DataContext.TakeText, ElementName=Root}" VerticalAlignment="Center"
+                                           ToolTip="Qwen voices sample their speech: each take is a different reading, and the same take always sounds the same" />
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource DimText}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Visibility="{Binding DataContext.IsQwenSample, ElementName=Root, Converter={StaticResource Visible}}"
+                                       Text="Qwen voices don't use speed, pitch or expressiveness; pauses, line gaps and breaths work." />
                             <c:OptionalNumber Label="Speed" Value="{Binding Speed}" Minimum="0.5" Maximum="2" Step="0.05" DefaultValue="1" Unit="×" Margin="0,10,0,0"
-                                              ToolTip="Untick to use the project's default speed" />
-                            <c:OptionalNumber Label="Pitch" Value="{Binding Pitch}" AllowUnset="False" Minimum="-6" Maximum="6" Step="0.5" Unit="st" ShowSign="True" />
-                            <c:OptionalNumber Label="Expressiveness" Value="{Binding PitchRange}" AllowUnset="False" Minimum="0" Maximum="2" Step="0.05" Unit="×" />
+                                              ToolTip="Untick to use the project's default speed" IsEnabled="{Binding DataContext.SampleCaps.RegionRate, ElementName=Root}" />
+                            <c:OptionalNumber Label="Pitch" Value="{Binding Pitch}" AllowUnset="False" Minimum="-6" Maximum="6" Step="0.5" Unit="st" ShowSign="True"
+                                              IsEnabled="{Binding DataContext.SampleCaps.RegionPitch, ElementName=Root}" />
+                            <c:OptionalNumber Label="Expressiveness" Value="{Binding PitchRange}" AllowUnset="False" Minimum="0" Maximum="2" Step="0.05" Unit="×"
+                                              IsEnabled="{Binding DataContext.SampleCaps.PitchRange, ElementName=Root}" />
                             <c:OptionalNumber Label="Sentence pause" Value="{Binding SentencePauseMs}" Minimum="0" Maximum="2000" Step="50" DefaultValue="250" Unit="ms"
                                               ToolTip="Extra silence between sentences within a line" />
                             <c:OptionalNumber Label="Line gap" Value="{Binding LineGapMs}" Minimum="0" Maximum="3000" Step="50" DefaultValue="200" Unit="ms"
@@ -633,7 +669,11 @@
 
                             <!-- reference recording -->
                             <TextBlock Style="{StaticResource Section}" Text="HUMAN READING" />
-                            <StackPanel Visibility="{Binding DataContext.HasReference, ElementName=Root, Converter={StaticResource Hidden}}">
+                            <TextBlock Style="{StaticResource DimText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"
+                                       Visibility="{Binding DataContext.IsQwenSample, ElementName=Root, Converter={StaticResource Visible}}"
+                                       Text="Qwen voices can't follow a recording; it is kept for Kokoro voices." />
+                            <StackPanel Visibility="{Binding DataContext.HasReference, ElementName=Root, Converter={StaticResource Hidden}}"
+                                        IsEnabled="{Binding DataContext.SampleCaps.ReferenceProsody, ElementName=Root}">
                                 <TextBlock Style="{StaticResource DimText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"
                                            Text="Record someone reading this line, or attach a recording: the voice then follows its timing and intonation. Regions still apply on top." />
                                 <WrapPanel Margin="-8,0,0,0">
@@ -653,7 +693,8 @@
                                     </Button>
                                 </WrapPanel>
                             </StackPanel>
-                            <StackPanel Visibility="{Binding DataContext.HasReference, ElementName=Root, Converter={StaticResource Visible}}">
+                            <StackPanel Visibility="{Binding DataContext.HasReference, ElementName=Root, Converter={StaticResource Visible}}"
+                                        IsEnabled="{Binding DataContext.SampleCaps.ReferenceProsody, ElementName=Root}">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" ToolTip="Stop following the recording"
                                             Command="{Binding DataContext.RemoveReferenceCommand, ElementName=Root}">

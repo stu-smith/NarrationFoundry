@@ -19,6 +19,45 @@ public static class SpeechEngines
         voice is not null && voice.StartsWith(Qwen, StringComparison.Ordinal) && voice.AsSpan(Qwen.Length).IndexOf(':') >= 0
             ? Qwen : Kokoro;
 
+    private static readonly object Gate = new();
+
+    /// <summary>
+    /// What each engine can do, known before its worker starts (Qwen's as its worker reports it) and replaced
+    /// by the worker's own hello once it has (<see cref="UpdateCapabilities"/>).
+    /// </summary>
+    private static Dictionary<string, EngineCapabilities> _capabilities = new()
+    {
+        [Kokoro] = new EngineCapabilities(),
+        [Qwen] = new EngineCapabilities
+        {
+            Phonemes = false, Stress = false, RegionPitch = false, RegionRate = false, Contour = false, PitchRange = false,
+            Energy = false, ReferenceProsody = false, WordTimings = "aligned", F0Predicted = false, Respellings = true, Takes = true,
+        },
+    };
+
+    public static EngineCapabilities Capabilities(string engine)
+    {
+        lock (Gate) return _capabilities.TryGetValue(engine, out var caps) ? caps : new EngineCapabilities();
+    }
+
+    /// <summary>The capabilities of the engine that speaks a voice.</summary>
+    public static EngineCapabilities CapabilitiesFor(string? voice) => Capabilities(For(voice));
+
+    public static void UpdateCapabilities(EngineInfo info)
+    {
+        lock (Gate) _capabilities = new(_capabilities) { [info.Engine] = info.Capabilities };
+    }
+
+    /// <summary>One line on what the engine is for, for people and agents.</summary>
+    public static string Description(string engine) => engine switch
+    {
+        Kokoro => "Kokoro-82M: precise and fast on the CPU; every pronunciation and prosody control works.",
+        Qwen => "Qwen3-TTS: sounds more natural, with less control. Reads text, not phonemes (use sayAs respellings); " +
+                "region pitch, contour, expressiveness, rate, stress and energy, sample pitch, speed and expressiveness, " +
+                "and reference recordings are ignored. Pauses, volume and cues work. Sampled: change take for another reading.",
+        _ => engine,
+    };
+
     public static string DisplayName(string engine) => engine switch
     {
         Kokoro => "Kokoro",

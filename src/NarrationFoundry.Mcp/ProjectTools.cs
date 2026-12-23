@@ -21,7 +21,10 @@ public sealed class ProjectTools(EngineService engine)
     private const string ReferenceTimingDesc = "How closely to follow the recording's timing (the length of each sound and pause): 0 ignores it, 1 (the default) follows it fully.";
     private const string ReferencePitchDesc = "How closely to follow the recording's pitch (its melody): 0 ignores it, 1 (the default) follows it fully.";
     private const string ReferenceStrengthDesc = "Sets referenceTiming and referencePitch together (either given separately overrides it).";
-    private const string CueDesc = "Cue name (no spaces): the time the region's first word is spoken is exported as this cue in the word timings. Empty string removes it.";
+    private const string SayAsDesc = "Respelling said instead of the covered word(s) by Qwen voices, which take text rather than phonemes, e.g. Chumley for Cholmondeley. Empty string removes it.";
+    private const string TakeDesc = "Qwen voices: which reading of the text (0 is the first). Another number gives another take, e.g. when one sounds wrong. Kokoro ignores it.";
+    private const string QwenModelSizeDesc = "The Qwen3-TTS model for this project's Qwen voices: 0.6b (default) or 1.7b. 1.7b needs enabling in the app's Settings on this machine; until then it renders with 0.6b.";
+    private const string CueDesc ="Cue name (no spaces): the time the region's first word is spoken is exported as this cue in the word timings. Empty string removes it.";
 
     // ------------------------------------------------------------------ reference
 
@@ -30,8 +33,18 @@ public sealed class ProjectTools(EngineService engine)
     public static string GetGuide() => Guide.Full;
 
     [McpServerTool(Name = "list_voices", ReadOnly = true, Idempotent = true)]
-    [Description("Lists the available English voices.")]
-    public static string ListVoices() => Json(Voices.All.Select(v => new { v.Id, v.Name, v.Accent, v.Gender, v.Engine, v.Language, v.Kind }));
+    [Description("Lists the voices, and the engines that speak them with what each can do (capabilities: which region and sample properties it honours).")]
+    public static string ListVoices() => Json(new
+    {
+        engines = new[] { SpeechEngines.Kokoro, SpeechEngines.Qwen }.Select(e => new
+        {
+            id = e,
+            name = SpeechEngines.DisplayName(e),
+            description = SpeechEngines.Description(e),
+            capabilities = SpeechEngines.Capabilities(e),
+        }),
+        voices = Voices.All.Select(v => new { v.Id, v.Name, v.Accent, v.Gender, v.Engine, v.Language, v.Kind }),
+    });
 
     // ------------------------------------------------------------------ project
 
@@ -69,10 +82,12 @@ public sealed class ProjectTools(EngineService engine)
         [Description("Folder for export_all, relative to the project file.")] string? exportFolder = null,
         [Description("wav, flac, ogg or mp3.")] string? exportFormat = null,
         [Description("Write <sample>.words.json (word, line and cue timings) beside each exported audio file. On by default.")] bool? exportWordTimings = null,
-        [Description("Subtitles written beside each exported audio file: none, srt, vtt or both.")] string? exportSubtitles = null)
+        [Description("Subtitles written beside each exported audio file: none, srt, vtt or both.")] string? exportSubtitles = null,
+        [Description(QwenModelSizeDesc)] string? qwenModelSize = null)
     {
         return Edit(path, (project, full) =>
         {
+            if (qwenModelSize is not null) project.QwenModelSize = QwenModelSize(qwenModelSize);
             if (name is not null) project.Name = name;
             if (defaultVoice is not null) project.DefaultVoice = CheckVoice(defaultVoice);
             if (defaultSpeed is not null) project.DefaultSpeed = CheckRange("defaultSpeed", defaultSpeed.Value, 0.3, 3);
@@ -85,14 +100,20 @@ public sealed class ProjectTools(EngineService engine)
     }
 
     [McpServerTool(Name = "set_lexicon_entry")]
-    [Description("Adds or replaces a project-wide pronunciation: every occurrence of the word (case-insensitive) uses these phonemes unless a region overrides it.")]
-    public static string SetLexiconEntry([Description(PathDesc)] string path, string word, [Description("Phonemes, e.g. wˈɪn.")] string phonemes)
+    [Description("Adds or changes a project-wide pronunciation: every occurrence of the word (case-insensitive) uses it unless a region overrides it. Kokoro voices use the phonemes, Qwen voices the sayAs respelling; give either or both (omitted ones are left unchanged).")]
+    public static string SetLexiconEntry(
+        [Description(PathDesc)] string path,
+        string word,
+        [Description("Phonemes for Kokoro voices, e.g. wˈɪn. Empty string removes them.")] string? phonemes = null,
+        [Description("Respelling for Qwen voices, e.g. Win for Nguyen. Empty string removes it.")] string? sayAs = null)
     {
+        if (phonemes is null && sayAs is null) throw new McpException("Give phonemes, sayAs or both.");
         return Edit(path, (project, _) =>
         {
             var entry = project.Lexicon.FirstOrDefault(e => string.Equals(e.Word, word, StringComparison.OrdinalIgnoreCase));
             if (entry is null) project.Lexicon.Add(entry = new LexiconEntry { Word = word.Trim() });
-            entry.Phonemes = phonemes.Trim().Trim('/');
+            if (phonemes is not null) entry.Phonemes = phonemes.Trim().Trim('/');
+            if (sayAs is not null) entry.SayAs = sayAs.Trim() is { Length: > 0 } say ? say : null;
             return project.Lexicon;
         });
     }
@@ -117,7 +138,7 @@ public sealed class ProjectTools(EngineService engine)
     public static string GetSample([Description(PathDesc)] string path, [Description(SampleDesc)] string sample)
     {
         var (project, _) = Load(path);
-        return Json(SampleDetail(FindSample(project, sample)));
+        return Json(SampleDetail(project, FindSample(project, sample)));
     }
 
     [McpServerTool(Name = "add_sample")]
@@ -141,6 +162,7 @@ public sealed class ProjectTools(EngineService engine)
         [Description(SentencePauseDesc)] double? sentencePauseMs = null,
         [Description(LineGapDesc)] double? lineGapMs = null,
         [Description(BreathsDesc)] string? breaths = null,
+        [Description(TakeDesc)] int? take = null,
         [Description("Insert at this index (default: end).")] int? index = null)
     {
         return Edit(path, (project, full) =>
@@ -151,8 +173,9 @@ public sealed class ProjectTools(EngineService engine)
             ApplySampleSettings(s, voice, speed, pitch, pitchRange);
             ApplyPacing(s, sentencePauseMs, lineGapMs, breaths);
             ApplyReference(s, full, referenceAudio, referenceTiming ?? referenceStrength, referencePitch ?? referenceStrength);
+            ApplyTake(s, take);
             project.Samples.Insert(Math.Clamp(index ?? project.Samples.Count, 0, project.Samples.Count), s);
-            return SampleDetail(s);
+            return SampleDetail(project, s);
         });
     }
 
@@ -177,7 +200,8 @@ public sealed class ProjectTools(EngineService engine)
         [Description(DeliveryDesc)] string? delivery = null,
         [Description(SentencePauseDesc + " 0 for none.")] double? sentencePauseMs = null,
         [Description(LineGapDesc + " Negative resets it to the default.")] double? lineGapMs = null,
-        [Description(BreathsDesc)] string? breaths = null)
+        [Description(BreathsDesc)] string? breaths = null,
+        [Description(TakeDesc)] int? take = null)
     {
         return Edit(path, (project, full) =>
         {
@@ -192,7 +216,8 @@ public sealed class ProjectTools(EngineService engine)
             ApplySampleSettings(s, voice, speed, pitch, pitchRange);
             ApplyPacing(s, sentencePauseMs, lineGapMs, breaths);
             ApplyReference(s, full, referenceAudio, referenceTiming ?? referenceStrength, referencePitch ?? referenceStrength);
-            return new { sample = SampleDetail(s), removedRegions = removed };
+            ApplyTake(s, take);
+            return new { sample = SampleDetail(project, s), removedRegions = removed };
         });
     }
 
@@ -220,7 +245,8 @@ public sealed class ProjectTools(EngineService engine)
         [Description("End offset (exclusive), if not using match.")] int? end = null,
         [Description("Expand the range to whole words.")] bool snapToWords = true,
         string? label = null,
-        [Description("Phonemes for the covered word(s).")] string? pronunciation = null,
+        [Description("Phonemes for the covered word(s) (Kokoro voices).")] string? pronunciation = null,
+        [Description(SayAsDesc)] string? sayAs = null,
         [Description("-2, -1, +1 or +2.")] double? stress = null,
         [Description("Semitones.")] double? pitch = null,
         [Description("Speaking rate, >1 faster.")] double? rate = null,
@@ -240,9 +266,9 @@ public sealed class ProjectTools(EngineService engine)
             if (snapToWords) (a, b) = RegionTools.SnapToWords(s.Text, a, b);
             if (b <= a) throw new McpException("The region would be empty.");
             var r = new Region { Start = a, End = b };
-            SetRegionProperties(r, label, pronunciation, stress, pitch, rate, contour, contourSemitones, pitchRange, volume, energy, pauseBeforeMs, pauseAfterMs, cue);
+            SetRegionProperties(r, label, pronunciation, sayAs, stress, pitch, rate, contour, contourSemitones, pitchRange, volume, energy, pauseBeforeMs, pauseAfterMs, cue);
             s.Regions.Add(r);
-            return RegionDetail(s, r);
+            return RegionDetail(project, s, r);
         });
     }
 
@@ -256,6 +282,7 @@ public sealed class ProjectTools(EngineService engine)
         int? end = null,
         string? label = null,
         string? pronunciation = null,
+        [Description(SayAsDesc)] string? sayAs = null,
         double? stress = null,
         double? pitch = null,
         double? rate = null,
@@ -277,8 +304,8 @@ public sealed class ProjectTools(EngineService engine)
             if (a < 0 || b > s.Text.Length || b <= a) throw new McpException($"Invalid range [{a}, {b}) for text of length {s.Text.Length}.");
             (r.Start, r.End) = (a, b);
             foreach (var prop in clear ?? []) ClearProperty(r, prop);
-            SetRegionProperties(r, label, pronunciation, stress, pitch, rate, contour, contourSemitones, pitchRange, volume, energy, pauseBeforeMs, pauseAfterMs, cue);
-            return RegionDetail(s, r);
+            SetRegionProperties(r, label, pronunciation, sayAs, stress, pitch, rate, contour, contourSemitones, pitchRange, volume, energy, pauseBeforeMs, pauseAfterMs, cue);
+            return RegionDetail(project, s, r);
         });
     }
 
@@ -290,22 +317,36 @@ public sealed class ProjectTools(EngineService engine)
         {
             var s = FindSample(project, sample);
             s.Regions.Remove(FindRegion(s, regionId));
-            return SampleDetail(s);
+            return SampleDetail(project, s);
         });
     }
 
     // ------------------------------------------------------------------ engine
 
     [McpServerTool(Name = "phonemize", ReadOnly = true, Idempotent = true)]
-    [Description("Shows how the engine would pronounce plain text, word by word (phonemes and where they came from: gold/silver = dictionary, lexicon, guessed = not in the dictionary). Use it to find phonemes for pronunciation fixes.")]
+    [Description("Shows how the engine would pronounce plain text, word by word (phonemes and where they came from: gold/silver = dictionary, lexicon, guessed = not in the dictionary). Use it to find phonemes for pronunciation fixes. For a Qwen voice it shows the text as respelled instead (Qwen has no phonemes).")]
     public async Task<string> Phonemize(
         string text,
         [Description("Voice id (American and British voices differ).")] string? voice = null,
         [Description("Optional project whose lexicon to apply.")] string? path = null,
         CancellationToken ct = default)
     {
-        var lexicon = path is null ? [] : Load(path).Project.LexiconMap();
-        var result = await engine.PhonemizeAsync(text, voice is null ? Voices.Default : CheckVoice(voice), lexicon, ct);
+        var project = path is null ? null : Load(path).Project;
+        if (voice is not null && SpeechEngines.For(CheckVoice(voice)) == SpeechEngines.Qwen)
+        {
+            var respellings = project?.RespellingMap() ?? [];
+            return Json(new
+            {
+                engine = SpeechEngines.Qwen,
+                spoken = RegionTools.Respell(text, respellings),
+                respelled = respellings.Where(kv => System.Text.RegularExpressions.Regex.IsMatch(text, $@"(?<![\p{{L}}\p{{N}}]){System.Text.RegularExpressions.Regex.Escape(kv.Key)}(?![\p{{L}}\p{{N}}])",
+                                                                                              System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                                       .ToDictionary(),
+                note = "Qwen voices read text, not phonemes: this is the text they are given, with the lexicon's sayAs respellings. " +
+                       "Fix a word with a region's sayAs or set_lexicon_entry sayAs.",
+            });
+        }
+        var result = await engine.PhonemizeAsync(text, voice is null ? Voices.Default : voice, project?.LexiconMap() ?? [], ct);
         return Json(result);
     }
 
@@ -400,7 +441,7 @@ public sealed class ProjectTools(EngineService engine)
         {
             var target = FindSample(p, s.Id);
             ApplyReference(target, f, wav, result.ReferenceTiming ?? referenceTiming, result.ReferencePitch ?? referencePitch);
-            return new { outcome = "saved", recording = wav, seconds = result.Seconds, sample = SampleDetail(target) };
+            return new { outcome = "saved", recording = wav, seconds = result.Seconds, sample = SampleDetail(p, target) };
         });
     }
 
@@ -520,6 +561,16 @@ public sealed class ProjectTools(EngineService engine)
         catch (QwenNotSetUpException e) { throw new McpException(e.Message + " Ask the user to do that; don't retry until they have."); }
     }
 
+    private static void ApplyTake(Sample s, int? take)
+    {
+        if (take is not null) s.Take = (int)CheckRange("take", take.Value, 0, 1_000_000);
+    }
+
+    private static string QwenModelSize(string size) =>
+        SpeechEngines.QwenModelSizes.Contains(size.Trim().ToLowerInvariant())
+            ? size.Trim().ToLowerInvariant()
+            : throw new McpException($"qwenModelSize must be {string.Join(" or ", SpeechEngines.QwenModelSizes)}.");
+
     private static string CheckVoice(string voice) =>
         Voices.IsKnown(voice) ? voice : throw new McpException($"Unknown voice '{voice}'. Use list_voices.");
 
@@ -622,12 +673,13 @@ public sealed class ProjectTools(EngineService engine)
         return (start.Value, end.Value);
     }
 
-    private static void SetRegionProperties(Region r, string? label, string? pronunciation, double? stress, double? pitch,
+    private static void SetRegionProperties(Region r, string? label, string? pronunciation, string? sayAs, double? stress, double? pitch,
         double? rate, string? contour, double? contourSemitones, double? pitchRange, double? volume, double? energy,
         double? pauseBeforeMs, double? pauseAfterMs, string? cue)
     {
         if (label is not null) r.Label = label.Length == 0 ? null : label;
         if (pronunciation is not null) r.Pronunciation = pronunciation.Trim().Trim('/') is { Length: > 0 } ps ? ps : null;
+        if (sayAs is not null) r.SayAs = sayAs.Trim() is { Length: > 0 } say ? say : null;
         if (stress is not null) r.Stress = CheckRange("stress", stress.Value, -2, 2);
         if (pitch is not null) r.Pitch = CheckRange("pitch", pitch.Value, -24, 24);
         if (rate is not null) r.Rate = CheckRange("rate", rate.Value, 0.1, 5);
@@ -661,6 +713,7 @@ public sealed class ProjectTools(EngineService engine)
         {
             case "label": r.Label = null; break;
             case "pronunciation": r.Pronunciation = null; break;
+            case "sayas": r.SayAs = null; break;
             case "stress": r.Stress = null; break;
             case "pitch": r.Pitch = null; break;
             case "rate": r.Rate = null; break;
@@ -686,20 +739,32 @@ public sealed class ProjectTools(EngineService engine)
         p.ExportFormat,
         p.ExportWordTimings,
         p.ExportSubtitles,
+        p.QwenModelSize,
+        qwen17BEnabled = SpeechEngines.LargeQwenEnabled,
         lexicon = p.Lexicon,
         samples = p.Samples.Select(s => new { s.Id, s.Name, s.Text, s.Voice, regions = s.Regions.Count }),
     };
 
-    private static object SampleDetail(Sample s) => new
+    /// <summary>The engine that speaks a sample, and what it can do.</summary>
+    private static (string Engine, EngineCapabilities Caps) EngineOf(Project p, Sample s)
+    {
+        string engine = SpeechEngines.For(Voices.IsKnown(s.Voice) ? s.Voice : p.DefaultVoice);
+        return (engine, SpeechEngines.Capabilities(engine));
+    }
+
+    private static object SampleDetail(Project p, Sample s) => new
     {
         s.Id,
         s.Name,
         s.FileName,
         s.Text,
         s.Voice,
+        engine = EngineOf(p, s).Engine,
+        take = EngineOf(p, s).Caps.Takes ? s.Take : (int?)null,
         s.Speed,
         s.Pitch,
         s.PitchRange,
+        ignored = RegionTools.Ignored(s, EngineOf(p, s).Caps) is { Count: > 0 } ignored ? ignored : null,
         s.Notes,
         s.ReferenceAudio,
         referenceTiming = s.ReferenceAudio is null ? (double?)null : s.ReferenceTiming,
@@ -708,10 +773,10 @@ public sealed class ProjectTools(EngineService engine)
         s.SentencePauseMs,
         s.LineGapMs,
         s.Breaths,
-        regions = s.Regions.OrderBy(r => r.Start).Select(r => RegionDetail(s, r)),
+        regions = s.Regions.OrderBy(r => r.Start).Select(r => RegionDetail(p, s, r)),
     };
 
-    private static object RegionDetail(Sample s, Region r) => new
+    private static object RegionDetail(Project p, Sample s, Region r) => new
     {
         r.Id,
         r.Start,
@@ -720,6 +785,7 @@ public sealed class ProjectTools(EngineService engine)
         summary = RegionTools.Summary(r),
         r.Label,
         r.Pronunciation,
+        r.SayAs,
         r.Stress,
         r.Pitch,
         r.Rate,
@@ -731,5 +797,6 @@ public sealed class ProjectTools(EngineService engine)
         r.PauseBeforeMs,
         r.PauseAfterMs,
         r.Cue,
+        ignored = RegionTools.Ignored(r, EngineOf(p, s).Caps) is { Count: > 0 } ignored ? ignored : null,
     };
 }

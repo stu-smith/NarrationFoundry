@@ -190,4 +190,49 @@ public class EngineRoutingTests
         Assert.False(runtime.IsQwenSetUp("0.6b"));
         Assert.Equal(["Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice", RuntimeManager.QwenAlignerRepo], RuntimeManager.QwenModelRepos("1.7b"));
     }
+
+    [Fact]
+    public void Qwen_ignores_kokoros_controls_but_keeps_them()
+    {
+        var qwen = SpeechEngines.Capabilities("qwen");
+        var r = new Region { Pronunciation = "ʧˈʌmli", Stress = 1, Pitch = 2, Contour = "rise", PitchRange = 1.5, Rate = 0.8,
+                             Volume = 3, Energy = 1, PauseAfterMs = 300, SayAs = "Chumley", Cue = "x" };
+        Assert.Equal(["pronunciation", "stress", "pitch", "contour", "pitchRange", "rate", "energy"], RegionTools.Ignored(r, qwen));
+        Assert.Equal(["sayAs"], RegionTools.Ignored(r, SpeechEngines.Capabilities("kokoro")));
+
+        var s = new Sample { Speed = 1.2, Pitch = 1, PitchRange = 1, ReferenceAudio = "a.wav" };
+        Assert.Equal(["speed", "pitch", "referenceAudio"], RegionTools.Ignored(s, qwen));
+        Assert.Empty(RegionTools.Ignored(s, SpeechEngines.Capabilities("kokoro")));
+    }
+
+    [Fact]
+    public void Capabilities_follow_the_voice_and_the_workers_hello()
+    {
+        Assert.True(SpeechEngines.CapabilitiesFor("af_heart").Phonemes);
+        Assert.False(SpeechEngines.CapabilitiesFor("qwen:ryan").Phonemes);
+        Assert.True(SpeechEngines.CapabilitiesFor("qwen:ryan").Takes);
+
+        var before = SpeechEngines.Capabilities("qwen");
+        try
+        {
+            SpeechEngines.UpdateCapabilities(new EngineInfo { Engine = "qwen", Capabilities = new EngineCapabilities { VoiceDesign = true } });
+            Assert.True(SpeechEngines.Capabilities("qwen").VoiceDesign);
+        }
+        finally
+        {
+            SpeechEngines.UpdateCapabilities(new EngineInfo { Engine = "qwen", Capabilities = before });
+        }
+    }
+
+    [Fact]
+    public void Respelling_replaces_whole_words_only()
+    {
+        var map = new Dictionary<string, string> { ["cholmondeley"] = "Chumley", ["leominster"] = "Lemster" };
+        Assert.Equal("Mr Chumley of Lemster, not Cholmondeleys.", RegionTools.Respell("Mr Cholmondeley of Leominster, not Cholmondeleys.", map));
+        Assert.Equal("unchanged", RegionTools.Respell("unchanged", new Dictionary<string, string>()));
+    }
+
+    [Fact]
+    public void The_guide_explains_the_engines() =>
+        Assert.Contains("sayAs", Guide.Full + Guide.Engines);
 }

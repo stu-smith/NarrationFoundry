@@ -113,6 +113,43 @@ public sealed partial class MainViewModel : ObservableObject
     public bool ShowRegionPanel => SelectedRegion is not null;
     public bool ShowSelectionPanel => SelectedRegion is null && HasSelection;
     public bool ShowSamplePanel => SelectedRegion is null && SelectedSample is not null;
+
+    /// <summary>What the selected sample's engine can do; controls for what it can't are disabled (their values are kept).</summary>
+    public EngineCapabilities SampleCaps => SpeechEngines.CapabilitiesFor(SampleVoice);
+
+    public bool IsQwenSample => SpeechEngines.For(SampleVoice) == SpeechEngines.Qwen;
+
+    /// <summary>The voice the selected sample is spoken with (its own, or the project default).</summary>
+    private string SampleVoice => Voices.IsKnown(SelectedSample?.Voice) ? SelectedSample!.Voice! : Project.DefaultVoice;
+
+    public string TakeText => $"Take {(SelectedSample?.Take ?? 0) + 1}";
+
+    private void NotifyEngine()
+    {
+        OnPropertyChanged(nameof(SampleCaps));
+        OnPropertyChanged(nameof(IsQwenSample));
+        OnPropertyChanged(nameof(TakeText));
+        PreviousTakeCommand.NotifyCanExecuteChanged();
+        NextTakeCommand.NotifyCanExecuteChanged();
+        LookupPronunciationCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanChangeTake() => SelectedSample is not null && SampleCaps.Takes;
+
+    /// <summary>Another reading of the same text (Qwen samples its speech; each take number is a different seed).</summary>
+    [RelayCommand(CanExecute = nameof(CanChangeTake))]
+    private void NextTake()
+    {
+        if (SelectedSample is { } s) s.Take++;
+    }
+
+    private bool CanGoBackATake() => CanChangeTake() && SelectedSample!.Take > 0;
+
+    [RelayCommand(CanExecute = nameof(CanGoBackATake))]
+    private void PreviousTake()
+    {
+        if (SelectedSample is { Take: > 0 } s) s.Take--;
+    }
     public bool EngineBusy => Engine.State is EngineState.Installing or EngineState.Starting;
 
     /// <summary>Full path of the selected sample's reference recording, if it has one.</summary>
@@ -156,6 +193,7 @@ public sealed partial class MainViewModel : ObservableObject
         ScheduleRender();
         NotifyPanels();
         NotifyReference();
+        NotifyEngine();
         RenderCommandsChanged();
     }
 
@@ -206,6 +244,9 @@ public sealed partial class MainViewModel : ObservableObject
         if (source == Project && property == nameof(Project.Name)) OnPropertyChanged(nameof(Title));
         if (source == Project && property == nameof(Project.DefaultVoice)) UpdateVoiceOptions();
         if (source == Project && property == nameof(Project.QwenModelSize)) UpdateQwenModelOptions();
+        if ((source == Project && property == nameof(Project.DefaultVoice))
+            || (source == SelectedSample && property is nameof(Sample.Voice) or nameof(Sample.Take)))
+            NotifyEngine();
         if ((source == Project && property is nameof(Project.DefaultVoice) or nameof(Project.QwenModelSize))
             || (source == SelectedSample && property == nameof(Sample.Voice)))
             OfferQwenSetup();
@@ -603,7 +644,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Fills the region's pronunciation with the dictionary's phonemes as a starting point.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanLookupPronunciation))]
     private async Task LookupPronunciation()
     {
         if (SelectedSample is not { } s || SelectedRegion is not { } r) return;
@@ -624,15 +665,23 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    private bool CanLookupPronunciation() => SampleCaps.Phonemes;
+
+    /// <summary>Copies the region's pronunciation and say-as respelling (whichever are set) into the project lexicon.</summary>
     [RelayCommand]
     private void AddToLexicon()
     {
-        if (SelectedSample is not { } s || SelectedRegion is not { Pronunciation: { Length: > 0 } ps } r) return;
+        if (SelectedSample is not { } s || SelectedRegion is not { } r) return;
+        string? ps = string.IsNullOrWhiteSpace(r.Pronunciation) ? null : r.Pronunciation.Trim();
+        string? say = string.IsNullOrWhiteSpace(r.SayAs) ? null : r.SayAs.Trim();
+        if (ps is null && say is null) return;
         string word = s.TextOf(r).Trim();
         var entry = Project.Lexicon.FirstOrDefault(e => string.Equals(e.Word, word, StringComparison.OrdinalIgnoreCase));
         if (entry is null) Project.Lexicon.Add(entry = new LexiconEntry { Word = word });
-        entry.Phonemes = ps;
-        Status = $"“{word}” = /{ps}/ added to the project lexicon; it now applies to every sample.";
+        if (ps is not null) entry.Phonemes = ps;
+        if (say is not null) entry.SayAs = say;
+        string what = ps is not null && say is not null ? $"/{ps}/, said as “{say}”" : ps is not null ? $"/{ps}/" : $"said as “{say}”";
+        Status = $"“{word}” = {what} added to the project lexicon; it now applies to every sample.";
     }
 
     [RelayCommand]

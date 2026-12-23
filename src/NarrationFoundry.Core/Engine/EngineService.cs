@@ -97,6 +97,7 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
                 SetState(EngineState.Starting, "Loading the speech model...");
                 _client = await EngineClient.StartAsync(Runtime, log: AddLog, ct: ct);
                 Voices.Update(_client.Info!);
+                SpeechEngines.UpdateCapabilities(_client.Info!);
                 _client.Exited += () => SetState(EngineState.Stopped, "Engine stopped; it restarts on next use");
                 SetState(EngineState.Ready, "Engine ready");
                 return _client;
@@ -154,6 +155,7 @@ public sealed partial class EngineService(RuntimeManager runtime) : ObservableOb
             _qwenSize = size;
             _qwen.Exited += () => AddLog("Qwen engine stopped; it restarts on next use");
             Voices.Update(_qwen.Info!);
+            SpeechEngines.UpdateCapabilities(_qwen.Info!);
             AddLog("Qwen engine ready");
             return _qwen;
         }

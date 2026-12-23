@@ -21,6 +21,8 @@ builder.Services
         o.ServerInstructions = """
             Edits Narration Foundry project files (.ttsproj): text-to-speech samples whose text carries
             regions with pronunciation and prosody properties, rendered on CPU with Kokoro-82M.
+            Qwen voices (qwen:...) sound more natural but ignore phoneme-level and prosody controls
+            (pronunciation, stress, pitch, rate...): fix their words with sayAs, and see get_guide.
             Call get_guide once for the property reference and phoneme key. Paths may be relative
             to the working directory. Samples are referenced by id or by name. Rendering starts the
             speech engine; the very first use installs a portable Python runtime and model, which

@@ -19,6 +19,8 @@ public static class Guide
         Region properties (all optional; regions may overlap and prosody effects add up):
           pronunciation     phonemes for the covered word(s); applies to whole words
           stress            -2 remove, -1 lower, +1 raise, +2 force primary (ignored if pronunciation set)
+          sayAs             a respelling said instead of the covered word(s), for Qwen voices (which take
+                            text, not phonemes), e.g. "Chumley" for Cholmondeley; Kokoro uses pronunciation
           pitch             semitones, e.g. +2.5 for emphasis, -2 for a lower aside        (-12..12)
           contour           "rise" or "fall": a pitch glide across the region (questions: rise)
           contourSemitones  size of the glide, default 4                                    (0..12)
@@ -33,13 +35,37 @@ public static class Guide
         Sample-wide settings: voice, speed, pitch (semitones), pitchRange, sentencePauseMs (extra
         silence between sentences in a line), lineGapMs (silence between lines, default 200),
         breaths (off, subtle, natural: quiet in-breaths before sentences and lines; a pause is
-        lengthened where a breath needs more room) and delivery (a preset, below).
+        lengthened where a breath needs more room), delivery (a preset, below) and take (Qwen
+        voices only: another number gives another reading of the same text).
         Lines are synthesised separately with a short gap; regions are clipped at line breaks.
         Human reading: a sample may have a referenceAudio recording of someone reading its text
         (single-line samples only). The speech then follows the recording's timing (sound lengths
         and pauses) by referenceTiming and its melody by referencePitch (each 0 ignores it, 1
         follows it fully; referenceStrength sets both), and regions apply on top.
         record_reading opens a recorder on the user's screen so they can record that reading.
+        """;
+
+    public const string Engines = """
+        Engines: a voice belongs to one engine (list_voices). Kokoro voices (ids like af_heart) are
+        precise: everything above works. Qwen voices (ids like qwen:ryan) sound more natural and
+        less controlled; they need a one-off setup in the Narration Foundry app (several GB, best
+        on an NVIDIA GPU), and the project's qwenModelSize (0.6b, or 1.7b once enabled on the
+        machine) picks the model. What each engine honours (the rest is kept but ignored, and
+        render_sample warns about it; get_sample lists it per region as "ignored"):
+                                         Kokoro   Qwen
+          pronunciation, stress            yes     no (use sayAs, or a lexicon entry's sayAs)
+          sayAs                            no      yes
+          pitch, contour, pitchRange       yes     no
+          rate                             yes     no
+          energy                           yes     no
+          pauses, volume, cue              yes     yes
+          sample speed, pitch, pitchRange  yes     no
+          referenceAudio                   yes     no
+          word timings                     exact   measured from the audio (forced aligner)
+          take                             no      yes (each take is a different reading)
+        Qwen samples its speech, so a take can occasionally stall or garble; takes that look broken
+        are retried automatically, and render_sample warns if every retry looked flawed. Change the
+        sample's take for another reading.
         """;
 
     public static string Timings => """
@@ -56,9 +82,11 @@ public static class Guide
     public static string Full => $"""
         Narration Foundry projects (.ttsproj) hold text-to-speech samples. Each sample is plain text plus
         regions: character ranges [start, end) with pronunciation and prosody properties. Audio is
-        rendered on CPU with the Kokoro-82M model.
+        rendered locally, by Kokoro-82M or (for Qwen voices) Qwen3-TTS.
 
         {Properties}
+
+        {Engines}
 
         Delivery presets (update_sample delivery=...): each writes explicit values into the sample,
         which stay editable afterwards; emphasis regions get the preset's emphasis pitch.
@@ -74,7 +102,8 @@ public static class Guide
         Workflow: add or edit samples, render_sample to check the result (its token list shows the
         phonemes used for each word; source "guessed" marks words not in the dictionary, which are
         the usual mispronunciations), fix with a pronunciation region or a project lexicon entry,
-        then export_all. For a video, put cues on the words pictures should change on and read
+        then export_all. With a Qwen voice there are no phonemes to check: read the warnings and the
+        word timings instead, and fix mispronunciations with sayAs. For a video, put cues on the words pictures should change on and read
         the cue times from get_word_timings or find_word_times.
         """;
 }

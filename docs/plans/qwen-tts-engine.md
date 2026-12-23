@@ -325,7 +325,25 @@ small. Keep them **separate**:
 - MCP: the first Qwen render without the component fails with an error naming the download size and telling the
   agent to ask the user to install it from the app (don't silently download GBs from an agent call).
 
-## Phase 5: capability gating in the UI and MCP
+## Phase 5: capability gating in the UI and MCP — done
+
+Built as below, plus the controls phases 3–4 left for here (say-as, take, model size). Differences:
+
+- Capabilities are known in C# before a worker starts (`SpeechEngines.Capabilities`, Qwen's as its worker reports
+  them) and replaced by each hello. `RegionTools.Ignored(region | sample, caps)` lists what an engine ignores.
+- Region editor: on a Qwen voice, Kokoro-only controls are disabled and a note at the top says they are kept and
+  why, instead of a tooltip on each (WPF hides tooltips on disabled controls). A "Say as" field sits under the
+  phonemes; "Add to lexicon" copies phonemes and/or say-as. The lexicon has a Say as column.
+- Sample panel (Qwen): "Take N" with back and "Try another take"; speed, pitch and expressiveness disabled with a
+  note; the human-reading section disabled with a note (the recording is kept).
+- The pronunciation lookup is disabled for Qwen. The pronunciation panel does not show respelled text; MCP
+  `phonemize` does (for a Qwen voice it returns the text as respelled by the lexicon, and which words were).
+- MCP: `list_voices` returns `{engines: [{id, name, description, capabilities}], voices}`; `get_sample` gives the
+  sample's `engine`, `take` and an `ignored` list per region and for the sample; `sayAs` on `add_region`,
+  `update_region` (and `clear`) and `set_lexicon_entry` (phonemes now optional); `take` on `add_sample` and
+  `update_sample`; `qwenModelSize` on `update_project_settings`. `get_guide` has an engine table.
+- Checked by driving the built MCP server over stdio against a Qwen project (render included). The app UI was
+  built but not clicked through.
 
 - Region editor: properties the sample's engine can't honour are shown disabled with a tooltip ("Needs the Kokoro
   engine"). Regions are **kept** in the project, so switching back to Kokoro restores them.
