@@ -17,7 +17,7 @@ builder.Services.AddSingleton(new EngineService(new RuntimeManager()));
 builder.Services
     .AddMcpServer(o =>
     {
-        o.ServerInfo = new Implementation { Name = "narration-foundry", Title = "Narration Foundry", Version = "0.1.0" };
+        o.ServerInfo = new Implementation { Name = "narration-foundry", Title = "Narration Foundry", Version = typeof(Program).Assembly.GetName().Version!.ToString(3) };
         o.ServerInstructions = """
             Edits Narration Foundry project files (.ttsproj): text-to-speech samples whose text carries
             regions with pronunciation and prosody properties, rendered on CPU with Kokoro-82M.

@@ -154,7 +154,7 @@ public class EngineRoutingTests
             var off = SynthesisRequest.For(p, s, "a.wav");
             Assert.Equal("0.6b", off.ModelSize);
             Assert.Contains("not enabled", Assert.Single(off.Notes));
-            9
+
             SpeechEngines.LargeQwenOverride = true;
             var on = SynthesisRequest.For(p, s, "a.wav");
             Assert.Equal("1.7b", on.ModelSize);

@@ -1,0 +1,10 @@
+# Copied into the payload as .itch.toml, where the itch.io app reads it to work out
+# what to run. Ignored by anyone who just unzips the download by hand.
+# https://itch.io/docs/itch/integrating/manifest.html
+
+# "play" is the special one: it becomes the app's main Launch button.
+# NarrationFoundry.Mcp.exe is deliberately not an action: it speaks MCP over stdio and is
+# started by a coding agent, not by a person.
+[[actions]]
+name = "play"
+path = "NarrationFoundry.exe"
