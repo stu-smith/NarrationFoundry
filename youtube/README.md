@@ -19,7 +19,7 @@ curve is measured from the demo's audio.
 | 3 | 0:32 | `03-regions` | The designer, drawn: a selection becomes a region, then pitch, rate, pause and rise regions appear as they're named, overlapping (`demo-regions`); then "Statement, or question?": the same words with and without a rise region, played with their pitch traced |
 | 4 | 0:52 | `04-names` | "Lunch with Cholmondeley in Leominster." read wrong (`demo-names-before`); its phonemes, the guesses underlined in red; pronunciation regions and the phoneme palette; read right (`demo-names-after`) |
 | 5 | 1:14 | `05-reading` | The recorder; "Follows your timing / melody" |
-| 6 | 1:24 | `06-qwen`, `06-design` | Kokoro and Qwen3-TTS; Qwen's Ryan (`demo-qwen`) with karaoke words; a voice designed from a description (`demo-designed`, the project's "Storyteller" voice) |
+| 6 | 1:24 | `06-qwen`, `06-design` | Kokoro and Qwen3-TTS; Qwen's Aiden (`demo-qwen`) with karaoke words; a voice designed from a description (`demo-designed`, the project's "Storyteller" voice) |
 | 7 | 1:48 | `07-video` | This line's own words on a timeline from `07-video.words.json`, its cues dropping markers and cutting shots, `07-video.srt`, and the cuts moving when the script changes |
 | 8 | 2:04 | `08-mcp` | Claude Code ↔ Narration Foundry over MCP; the app's MCP dialog; no API key needed |
 | 9 | 2:18 | `09-meta` | "Every word of narration in this video was spoken by Narration Foundry", the project's samples scrolling; credits for the other Foundry apps |
@@ -34,7 +34,7 @@ curve is measured from the demo's audio.
 | `audio/` | Narration Foundry | Every sample (`export_all`), with `.words.json` timings (which `build_video.py` and the captions read) and `.srt` subtitles; for the demos also `.tokens.json` (phonemes) and `.pitch.json` (measured pitch). |
 | `music.mfproj`, `music/` | Music Foundry | The score (corporate, D major), fitted to `timeline.json` and silent where a demo plays, with its beat map. |
 | `sound-effects.sfxproj`, `sfx/` | SoundFX Foundry | Transitions and interface sounds (whooshes, ticks, clicks, swish-pops, a thump, a chime, the MCP link). |
-| `images/art/` | ComfyUI (Qwen Image 2.1) | Background art, one per scene (`workflows/generate_images.py`). |
+| `images/art/` | ComfyUI (Qwen Image 2.1), and externally | Background art, one per scene (`workflows/generate_images.py`). `hook`, `mcp`, `names`, `regions` and `video` were made externally; they are listed in the script's `EXTERNAL` and never regenerated. |
 | `images/art-standin/` | `make_assets.py` | Abstract backgrounds, used for any scene without generated art. |
 | `images/icons/`, `images/shots/`, `images/waves/` | `make_assets.py` | The icon (drawn from `AppIcon.svg`), the repository's screenshots and crops of them, the demos' waveforms. |
 | `build_video.py` | Python | Writes `narration-foundry-promo.promoproj` and `timeline.json` from the narration's timings and the demos' data. |

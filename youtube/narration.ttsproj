@@ -109,14 +109,20 @@
           "cue": "this"
         },
         {
-          "id": "17e912cf",
+          "id": "f94404cd",
           "start": 8,
-          "end": 25,
+          "end": 17,
           "cue": "name",
           "label": "emphasis",
           "pitch": 2.5,
           "rate": 0.85,
           "volume": 1.5
+        },
+        {
+          "id": "30948433",
+          "start": 18,
+          "end": 25,
+          "stress": -1
         }
       ],
       "fileName": "02-title"
@@ -477,6 +483,20 @@
           "start": 47,
           "end": 57,
           "cue": "spoken"
+        },
+        {
+          "id": "f064d752",
+          "start": 61,
+          "end": 70,
+          "label": "emphasis",
+          "pitch": 1,
+          "volume": 1.5
+        },
+        {
+          "id": "a6880679",
+          "start": 71,
+          "end": 78,
+          "stress": -1
         }
       ],
       "fileName": "09-meta"
@@ -493,14 +513,20 @@
       "breaths": "subtle",
       "regions": [
         {
-          "id": "df826a25",
+          "id": "137dd07d",
           "start": 0,
-          "end": 17,
+          "end": 9,
           "cue": "name",
           "label": "emphasis",
           "pitch": 2.5,
           "rate": 0.85,
           "volume": 1.5
+        },
+        {
+          "id": "c0ef26f2",
+          "start": 10,
+          "end": 17,
+          "stress": -1
         },
         {
           "id": "87c1aa68",
@@ -524,7 +550,7 @@
       "voice": "af_heart",
       "speed": 1,
       "pitch": 0,
-      "pitchRange": 1,
+      "pitchRange": 0.6,
       "lineGapMs": 100,
       "breaths": "off",
       "regions": [
@@ -533,9 +559,15 @@
           "start": 0,
           "end": 1,
           "label": "emphasis",
-          "pitch": 4,
-          "rate": 0.8,
-          "volume": 2.5
+          "pitch": 8,
+          "rate": 0.6,
+          "volume": 5
+        },
+        {
+          "id": "6e9dfaac",
+          "start": 2,
+          "end": 7,
+          "stress": -1
         }
       ],
       "fileName": "demo-stress-1"
@@ -547,7 +579,7 @@
       "voice": "af_heart",
       "speed": 1,
       "pitch": 0,
-      "pitchRange": 1,
+      "pitchRange": 0.6,
       "lineGapMs": 100,
       "breaths": "off",
       "regions": [
@@ -556,9 +588,15 @@
           "start": 13,
           "end": 16,
           "label": "emphasis",
-          "pitch": 4,
-          "rate": 0.8,
-          "volume": 2.5
+          "pitch": 8,
+          "rate": 0.6,
+          "volume": 5
+        },
+        {
+          "id": "5f75e031",
+          "start": 2,
+          "end": 7,
+          "stress": -1
         }
       ],
       "fileName": "demo-stress-2"
@@ -570,7 +608,7 @@
       "voice": "af_heart",
       "speed": 1,
       "pitch": 0,
-      "pitchRange": 1,
+      "pitchRange": 0.6,
       "lineGapMs": 100,
       "breaths": "off",
       "regions": [
@@ -579,9 +617,15 @@
           "start": 17,
           "end": 22,
           "label": "emphasis",
-          "pitch": 4,
-          "rate": 0.8,
-          "volume": 2.5
+          "pitch": 6,
+          "rate": 0.6,
+          "volume": 5
+        },
+        {
+          "id": "f902eb85",
+          "start": 2,
+          "end": 7,
+          "stress": -1
         }
       ],
       "fileName": "demo-stress-3"
@@ -593,7 +637,7 @@
       "voice": "af_heart",
       "speed": 1,
       "pitch": 0,
-      "pitchRange": 1,
+      "pitchRange": 0.6,
       "lineGapMs": 100,
       "breaths": "off",
       "regions": [
@@ -602,9 +646,15 @@
           "start": 27,
           "end": 32,
           "label": "emphasis",
-          "pitch": 4,
-          "rate": 0.8,
-          "volume": 2.5
+          "pitch": 5,
+          "rate": 0.6,
+          "volume": 5
+        },
+        {
+          "id": "3ca5d50b",
+          "start": 2,
+          "end": 7,
+          "stress": -1
         }
       ],
       "fileName": "demo-stress-4"
@@ -730,7 +780,7 @@
       "id": "65a27b57",
       "name": "demo-qwen",
       "text": "Honestly? I didn't expect it to sound this natural.",
-      "voice": "qwen:ryan",
+      "voice": "qwen:aiden",
       "speed": 1,
       "pitch": 0,
       "pitchRange": 1,

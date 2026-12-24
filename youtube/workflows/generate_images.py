@@ -2,8 +2,8 @@
 
 Usage: python generate_images.py [scene ...]   (all scenes if none given)
 Set COMFYUI_URL to point at the server (default http://127.0.0.1:8188).
-Images are written to ../images/art/<scene>.jpg; existing images are skipped (delete one to redo it). Until a
-scene has one, build_video.py uses make_assets.py's stand-in from ../images/art-standin.
+Images are written to ../images/art/<scene>.jpg; existing images are skipped (delete one to redo it), and so
+are the EXTERNAL scenes, whose art was made elsewhere. Until a scene has one, build_video.py uses make_assets.py's stand-in from ../images/art-standin.
 """
 import io
 import json
@@ -49,6 +49,9 @@ SCENES = {
 # Scenes whose first seed put a person in the picture
 SEEDS = {"names": 5302}
 
+# Scenes whose art was made outside this script: never generated, even when named or deleted
+EXTERNAL = {"hook", "mcp", "names", "regions", "video"}
+
 
 def graph(prompt, seed, prefix, width=1920, height=1088):
     """Qwen Image 2.1 text-to-image in ComfyUI API format (no prompt enhancer)."""
@@ -86,6 +89,9 @@ def main(only):
     pending = {}
     for index, (scene, subject) in enumerate(SCENES.items()):
         if only and scene not in only:
+            continue
+        if scene in EXTERNAL:
+            print(f"{scene}: external art, skipped")
             continue
         if (out / f"{scene}.jpg").exists():
             print(f"{scene}: exists, skipped")

@@ -23,7 +23,9 @@ STORYTELLER = "Storyteller"  # the designed voice (render_narration.py designs i
 
 EMPHASIS = {"label": "emphasis", "pitch": 2.5, "rate": 0.85, "volume": 1.5}
 LIGHT = {"label": "emphasis", "pitch": 1, "volume": 1.5}
-STRONG = {"label": "emphasis", "pitch": 4, "rate": 0.8, "volume": 2.5}
+# The name is said "NARRATION Foundry", not the default "Narration FOUNDRY": "Foundry" is de-stressed
+UNSTRESSED = {"stress": -1}
+STRONG = {"label": "emphasis", "pitch": 8, "rate": 0.6, "volume": 5}
 
 # word -> phonemes, for the narrator
 LEXICON = {"Qwen": "kwˈɛn"}
@@ -36,7 +38,7 @@ SCRIPT = {
     "01-direct": ("Most text-to-speech just reads your script. This one lets you direct it.",
                   [("Most", {"cue": "most"}), ("This one", {"cue": "this"}), ("direct", {"cue": "direct", **LIGHT})]),
     "02-title": ("This is Narration Foundry.",
-                 [("This", {"cue": "this"}), ("Narration Foundry", {"cue": "name", **EMPHASIS})]),
+                 [("This", {"cue": "this"}), ("Narration", {"cue": "name", **EMPHASIS}), ("Foundry", UNSTRESSED)]),
     "02-what": ("Text-to-speech with control over every word, running on your own PC.",
                 [("Text", {"cue": "what"}), ("running", {"cue": "pc"})]),
     "03-regions": ("Select any words, and make them a region. Raise the pitch, slow them down, add a pause, "
@@ -65,18 +67,21 @@ SCRIPT = {
                [("MCP", {"cue": "mcp"}), ("Claude Code", {"cue": "claude"}), ("check", {"cue": "check"}),
                 ("and time", {"cue": "time"}), ("using", {"cue": "sub"})]),
     "09-meta": ("In fact, every word of narration in this video was spoken by Narration Foundry.",
-                [("In fact", {"cue": "fact"}), ("every word", {"cue": "every"}), ("was spoken", {"cue": "spoken"})]),
+                [("In fact", {"cue": "fact"}), ("every word", {"cue": "every"}), ("was spoken", {"cue": "spoken"}),
+                 ("Narration", LIGHT), ("Foundry", UNSTRESSED)]),
     "10-outro": ("Narration Foundry. Say it how you mean it. Get it today.",
-                 [("Narration Foundry", {"cue": "name", **EMPHASIS}), ("Say", {"cue": "say"}), ("Get", {"cue": "get"})]),
+                 [("Narration", {"cue": "name", **EMPHASIS}), ("Foundry", UNSTRESSED), ("Say", {"cue": "say"}), ("Get", {"cue": "get"})]),
 }
 
 # The demos: name -> (text, regions, sample settings). The emphasis demos are one sentence with its stress moved.
 EMPHASIS_LINE = "I never said she stole the money."
-EMPHASIS_WORDS = ["I", "she", "stole", "money"]
+# stressed word -> its emphasis pitch (semitones); words that are already high in the sentence need less
+EMPHASIS_WORDS = {"I": 8, "she": 8, "stole": 6, "money": 5}
 NAMES_LINE = "Lunch with Cholmondeley in Leominster."
 NAMES = {"Cholmondeley": "ʧˈʌmli", "Leominster": "lˈɛmstə"}   # British: Chumley, Lemster
 DEMOS = {
-    **{f"demo-stress-{i}": (EMPHASIS_LINE, [(w, STRONG)], {}) for i, w in enumerate(EMPHASIS_WORDS, 1)},
+    **{f"demo-stress-{i}": (EMPHASIS_LINE, [(w, {**STRONG, "pitch": p}), ("never", UNSTRESSED)], {"pitchRange": 0.6})
+       for i, (w, p) in enumerate(EMPHASIS_WORDS.items(), 1)},
     # Drawn (not played) in the regions section, one region appearing per thing the narration names
     "demo-regions": ("Honestly, do you think this could really work?",
                      [("Honestly,", {"label": "pause", "pauseAfterMs": 400}),
@@ -88,7 +93,7 @@ DEMOS = {
                       [("tomorrow", {"label": "rise", "contour": "rise", "contourSemitones": 10})], {}),
     "demo-names-before": (NAMES_LINE, [], {"voice": "bf_emma"}),
     "demo-names-after": (NAMES_LINE, [(w, {"pronunciation": p}) for w, p in NAMES.items()], {"voice": "bf_emma"}),
-    "demo-qwen": ("Honestly? I didn't expect it to sound this natural.", [], {"voice": "qwen:ryan"}),
+    "demo-qwen": ("Honestly? I didn't expect it to sound this natural.", [], {"voice": "qwen:aiden"}),
     "demo-designed": ("Once upon a time, in a village by the sea, there lived an old lighthouse keeper.", [],
                       {"voice": STORYTELLER}),
 }
@@ -132,7 +137,7 @@ def main():
                 continue
             voice = storyteller
         samples.append({"id": ident(name), "name": name, "text": text, "voice": voice, "speed": 1, "pitch": 0,
-                        "pitchRange": 1, "lineGapMs": 100, "breaths": "off",
+                        "pitchRange": settings.get("pitchRange", 1), "lineGapMs": 100, "breaths": "off",
                         "regions": [region(name, text, phrase, props) for phrase, props in marks],
                         "fileName": name})
     project = {"format": "narration-foundry-project", "version": 1, "name": "Narration Foundry promo",

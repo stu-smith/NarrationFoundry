@@ -3,9 +3,9 @@
   "name": "Narration Foundry promo - music",
   "tracks": [
     {
-      "id": "6ef2a5b1",
+      "id": "ec90514a",
       "name": "score",
-      "duration": 154.28,
+      "duration": 152.84,
       "style": "corporate",
       "key": "D major",
       "tempo": 100,
@@ -470,8 +470,8 @@
         {
           "id": "region-1",
           "name": "hook",
-          "start": 11.825,
-          "end": 17.51,
+          "start": 12.325,
+          "end": 18.01,
           "intensity": 0.25,
           "ramp": false,
           "melody": "none",
@@ -480,8 +480,8 @@
         {
           "id": "region-2",
           "name": "build into the title",
-          "start": 17.51,
-          "end": 22.01,
+          "start": 18.01,
+          "end": 22.51,
           "intensity": 0.75,
           "ramp": true,
           "melody": "none",
@@ -490,18 +490,18 @@
         {
           "id": "region-3",
           "name": "title",
-          "start": 22.01,
-          "end": 32.035,
+          "start": 22.51,
+          "end": 32.41,
           "intensity": 0.9,
           "ramp": false,
           "progression": "prog-2",
-          "length": 10.024999999999995
+          "length": 9.899999999999995
         },
         {
           "id": "region-4",
           "name": "regions",
-          "start": 32.035,
-          "end": 46.62,
+          "start": 32.41,
+          "end": 46.995,
           "intensity": 0.35,
           "ramp": false,
           "melody": "none",
@@ -510,8 +510,8 @@
         {
           "id": "region-5",
           "name": "names",
-          "start": 56.07,
-          "end": 70.23,
+          "start": 56.445,
+          "end": 70.605,
           "intensity": 0.3,
           "ramp": false,
           "melody": "none",
@@ -520,8 +520,8 @@
         {
           "id": "region-6",
           "name": "names",
-          "start": 73.205,
-          "end": 74.055,
+          "start": 73.58,
+          "end": 74.43,
           "intensity": 0.3,
           "ramp": false,
           "melody": "none",
@@ -530,8 +530,8 @@
         {
           "id": "region-7",
           "name": "reading",
-          "start": 74.055,
-          "end": 83.635,
+          "start": 74.43,
+          "end": 84.01,
           "intensity": 0.35,
           "ramp": false,
           "melody": "none",
@@ -540,8 +540,8 @@
         {
           "id": "region-8",
           "name": "qwen",
-          "start": 83.635,
-          "end": 92.04,
+          "start": 84.01,
+          "end": 92.415,
           "intensity": 0.3,
           "ramp": false,
           "melody": "none",
@@ -550,8 +550,8 @@
         {
           "id": "region-9",
           "name": "qwen",
-          "start": 98.23,
-          "end": 102.43,
+          "start": 96.845,
+          "end": 101.045,
           "intensity": 0.3,
           "ramp": false,
           "melody": "none",
@@ -560,8 +560,8 @@
         {
           "id": "region-10",
           "name": "video",
-          "start": 108.25,
-          "end": 123.79,
+          "start": 106.865,
+          "end": 122.405,
           "intensity": 0.45,
           "ramp": false,
           "melody": "none",
@@ -570,39 +570,39 @@
         {
           "id": "region-11",
           "name": "mcp",
-          "start": 123.79,
-          "end": 137.57,
+          "start": 122.405,
+          "end": 136.185,
           "intensity": 0.5,
           "ramp": false,
           "melody": "none",
-          "length": 13.779999999999987
+          "length": 13.780000000000001
         },
         {
           "id": "region-12",
           "name": "build to the end card",
-          "start": 137.57,
-          "end": 144.645,
+          "start": 136.185,
+          "end": 143.26,
           "intensity": 0.8,
           "ramp": true,
           "progression": "prog-2",
           "melody": "none",
-          "length": 7.075000000000017
+          "length": 7.074999999999989
         },
         {
           "id": "region-13",
           "name": "end card",
-          "start": 144.645,
-          "end": 154.28,
+          "start": 143.26,
+          "end": 152.84,
           "intensity": 0.95,
           "ramp": false,
           "progression": "prog-2",
-          "length": 9.634999999999991
+          "length": 9.580000000000013
         },
         {
           "id": "region-14",
           "name": "demo 1",
           "start": 0,
-          "end": 11.825,
+          "end": 12.325,
           "intensity": 0.05,
           "ramp": false,
           "muteParts": [
@@ -613,13 +613,13 @@
             "pad-1",
             "melody-1"
           ],
-          "length": 11.825
+          "length": 12.325
         },
         {
           "id": "region-15",
           "name": "demo 2",
-          "start": 46.62,
-          "end": 56.07,
+          "start": 46.995,
+          "end": 56.445,
           "intensity": 0.05,
           "ramp": false,
           "muteParts": [
@@ -635,8 +635,8 @@
         {
           "id": "region-16",
           "name": "demo 3",
-          "start": 70.23,
-          "end": 73.205,
+          "start": 70.605,
+          "end": 73.58,
           "intensity": 0.05,
           "ramp": false,
           "muteParts": [
@@ -652,8 +652,8 @@
         {
           "id": "region-17",
           "name": "demo 4",
-          "start": 92.04,
-          "end": 98.23,
+          "start": 92.415,
+          "end": 96.845,
           "intensity": 0.05,
           "ramp": false,
           "muteParts": [
@@ -664,13 +664,13 @@
             "pad-1",
             "melody-1"
           ],
-          "length": 6.189999999999998
+          "length": 4.429999999999993
         },
         {
           "id": "region-18",
           "name": "demo 5",
-          "start": 102.43,
-          "end": 108.25,
+          "start": 101.045,
+          "end": 106.865,
           "intensity": 0.05,
           "ramp": false,
           "muteParts": [
@@ -688,7 +688,7 @@
         {
           "id": "marker-1",
           "name": "title hit",
-          "time": 22.01,
+          "time": 22.51,
           "accent": true,
           "hit": "cymbal",
           "riseBeats": 8
@@ -696,7 +696,7 @@
         {
           "id": "marker-2",
           "name": "end card hit",
-          "time": 144.645,
+          "time": 143.26,
           "accent": true,
           "hit": "cymbal",
           "riseBeats": 4

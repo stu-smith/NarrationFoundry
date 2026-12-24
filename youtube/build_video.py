@@ -1029,10 +1029,10 @@ def qwen(t):
             anim(at, cards_end, entrance=pop(0.45), exit=leave(), keyframes=frames),
             glow=glow(colour, 24, 0.35 if i else 0.15))
         sfx("swish-pop", at, 0.3, file=f"swish-pop-0{i + 1}")
-    # Ryan, Qwen's built-in voice
-    centred_chip("ryan", "Qwen \u00B7 Ryan", 330, play1 - 0.1, voice2 - 0.15, size=30, dot=TEAL, entrance=pop(0.35))
-    karaoke("ryan words", layer1, 500, play1 - 0.05, voice2 - 0.15, size=64)
-    wave_strip("ryan", "demo-qwen", 360, 640, 1200, 150, play1, voice2 - 0.15, sweep=l1)
+    # Aiden, Qwen's built-in voice
+    centred_chip("aiden", "Qwen \u00B7 Aiden", 330, play1 - 0.1, voice2 - 0.15, size=30, dot=TEAL, entrance=pop(0.35))
+    karaoke("aiden words", layer1, 500, play1 - 0.05, voice2 - 0.15, size=64)
+    wave_strip("aiden", "demo-qwen", 360, 640, 1200, 150, play1, voice2 - 0.15, sweep=l1)
 
     # A voice designed from a description
     heading("design head", "Describe a voice.", LEFT, 210, 84, voice2, end, width=1660)
@@ -1196,7 +1196,7 @@ def meta(t):
     centred("meta every", "Every word of narration in this video", 370, 88, c["every"] - 0.05, end)
     centred("meta made", "was spoken by Narration Foundry.", 490, 88, c["spoken"] - 0.05, end, fill=BRAND)
     # The project's samples, scrolling past
-    voices = {"am_michael": "Michael", "af_heart": "Heart", "bf_emma": "Emma", "qwen:ryan": "Ryan"}
+    voices = {"am_michael": "Michael", "af_heart": "Heart", "bf_emma": "Emma", "qwen:aiden": "Aiden"}
     for v in PROJECT.get("voices", []):
         voices[f"qwen-design:{v['id']}"] = v["name"]
     labels = [f"{s['name']} \u00B7 {voices.get(s.get('voice') or PROJECT['defaultVoice'], '?')}"
