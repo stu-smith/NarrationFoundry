@@ -1,0 +1,6 @@
+# Rendered video, and audio that the projects regenerate (see README.md)
+output/
+audio/
+sfx/
+music/
+workflows/__pycache__/

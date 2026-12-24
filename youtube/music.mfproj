@@ -1,0 +1,708 @@
+{
+  "formatVersion": 1,
+  "name": "Narration Foundry promo - music",
+  "tracks": [
+    {
+      "id": "6ef2a5b1",
+      "name": "score",
+      "duration": 154.28,
+      "style": "corporate",
+      "key": "D major",
+      "tempo": 100,
+      "tempoFlex": 0.12,
+      "beatsPerBar": 4,
+      "chordColor": "triad",
+      "intensity": 0.4,
+      "swing": 0,
+      "ending": "button",
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "reverb": 0.35,
+      "progression": "prog-1",
+      "melody": "melody-1",
+      "progressions": [
+        {
+          "id": "prog-1",
+          "name": "Score",
+          "chords": [
+            {
+              "symbol": "I",
+              "beats": 4
+            },
+            {
+              "symbol": "vi",
+              "beats": 4
+            },
+            {
+              "symbol": "IV",
+              "beats": 4
+            },
+            {
+              "symbol": "V",
+              "beats": 4
+            }
+          ],
+          "lengthBeats": 16
+        },
+        {
+          "id": "prog-2",
+          "name": "Lift",
+          "chords": [
+            {
+              "symbol": "IV",
+              "beats": 4
+            },
+            {
+              "symbol": "I",
+              "beats": 4
+            },
+            {
+              "symbol": "V",
+              "beats": 4
+            },
+            {
+              "symbol": "vi",
+              "beats": 4
+            }
+          ],
+          "lengthBeats": 16
+        }
+      ],
+      "melodies": [
+        {
+          "id": "melody-1",
+          "name": "Main melody",
+          "lengthBeats": 32,
+          "notes": [
+            {
+              "beat": 0,
+              "length": 2,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.84
+            },
+            {
+              "beat": 2,
+              "length": 0.5,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.87
+            },
+            {
+              "beat": 2.5,
+              "length": 0.5,
+              "degree": 2,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.69
+            },
+            {
+              "beat": 3,
+              "length": 1.5,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.82
+            },
+            {
+              "beat": 4.5,
+              "length": 0.5,
+              "degree": 2,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.7
+            },
+            {
+              "beat": 5,
+              "length": 0.5,
+              "degree": 2,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.65
+            },
+            {
+              "beat": 5.5,
+              "length": 0.5,
+              "degree": 3,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.74
+            },
+            {
+              "beat": 6,
+              "length": 1,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.8
+            },
+            {
+              "beat": 7,
+              "length": 1,
+              "degree": 6,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.67
+            },
+            {
+              "beat": 8,
+              "length": 2,
+              "degree": 6,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.92
+            },
+            {
+              "beat": 10,
+              "length": 0.5,
+              "degree": 6,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.88
+            },
+            {
+              "beat": 10.5,
+              "length": 0.5,
+              "degree": 7,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.7
+            },
+            {
+              "beat": 11,
+              "length": 1.5,
+              "degree": 6,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.86
+            },
+            {
+              "beat": 12.5,
+              "length": 0.5,
+              "degree": 7,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.72
+            },
+            {
+              "beat": 13,
+              "length": 0.5,
+              "degree": 7,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.71
+            },
+            {
+              "beat": 13.5,
+              "length": 0.5,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.65
+            },
+            {
+              "beat": 14,
+              "length": 1,
+              "degree": 5,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.83
+            },
+            {
+              "beat": 15,
+              "length": 1,
+              "degree": 5,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.72
+            },
+            {
+              "beat": 16,
+              "length": 0.5,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.85
+            },
+            {
+              "beat": 16.5,
+              "length": 0.5,
+              "degree": 2,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.7
+            },
+            {
+              "beat": 17,
+              "length": 2,
+              "degree": 5,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.8
+            },
+            {
+              "beat": 19,
+              "length": 1.5,
+              "degree": 5,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.82
+            },
+            {
+              "beat": 20.5,
+              "length": 0.5,
+              "degree": 6,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.75
+            },
+            {
+              "beat": 21,
+              "length": 0.5,
+              "degree": 7,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.69
+            },
+            {
+              "beat": 21.5,
+              "length": 0.5,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.65
+            },
+            {
+              "beat": 22,
+              "length": 1,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.82
+            },
+            {
+              "beat": 23,
+              "length": 1,
+              "degree": 7,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.69
+            },
+            {
+              "beat": 24,
+              "length": 2,
+              "degree": 6,
+              "octave": -1,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.93
+            },
+            {
+              "beat": 26,
+              "length": 0.5,
+              "degree": 2,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.85
+            },
+            {
+              "beat": 26.5,
+              "length": 1,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.71
+            },
+            {
+              "beat": 27.5,
+              "length": 0.5,
+              "degree": 2,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.67
+            },
+            {
+              "beat": 28.5,
+              "length": 0.5,
+              "degree": 3,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.75
+            },
+            {
+              "beat": 29,
+              "length": 0.5,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.66
+            },
+            {
+              "beat": 29.5,
+              "length": 0.5,
+              "degree": 2,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.69
+            },
+            {
+              "beat": 30,
+              "length": 2,
+              "degree": 1,
+              "octave": 0,
+              "accidental": 0,
+              "bend": 0,
+              "velocity": 0.86
+            }
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "id": "chords-1",
+          "name": "Piano",
+          "role": "chords",
+          "instrument": "piano",
+          "pattern": "auto",
+          "volume": -4,
+          "pan": -0.15,
+          "octave": 0,
+          "minIntensity": 0,
+          "muted": false
+        },
+        {
+          "id": "arpeggio-1",
+          "name": "Marimba",
+          "role": "arpeggio",
+          "instrument": "marimba",
+          "pattern": "auto",
+          "volume": -8,
+          "pan": 0.3,
+          "octave": 0,
+          "minIntensity": 0.2,
+          "muted": false
+        },
+        {
+          "id": "drums-1",
+          "name": "Drums",
+          "role": "drums",
+          "instrument": "acoustic-kit",
+          "pattern": "auto",
+          "volume": -2,
+          "pan": 0,
+          "octave": 0,
+          "minIntensity": 0.35,
+          "muted": false
+        },
+        {
+          "id": "bass-1",
+          "name": "Bass",
+          "role": "bass",
+          "instrument": "finger-bass",
+          "pattern": "auto",
+          "volume": -2,
+          "pan": 0,
+          "octave": 0,
+          "minIntensity": 0.15,
+          "muted": false
+        },
+        {
+          "id": "pad-1",
+          "name": "Strings",
+          "role": "pad",
+          "instrument": "strings",
+          "pattern": "auto",
+          "volume": -12,
+          "pan": 0.2,
+          "octave": 0,
+          "minIntensity": 0.5,
+          "muted": false
+        },
+        {
+          "id": "melody-1",
+          "name": "Bells",
+          "role": "melody",
+          "instrument": "bell",
+          "pattern": "auto",
+          "volume": -8,
+          "pan": 0.1,
+          "octave": 0,
+          "minIntensity": 0.55,
+          "muted": false
+        }
+      ],
+      "regions": [
+        {
+          "id": "region-1",
+          "name": "hook",
+          "start": 11.825,
+          "end": 17.51,
+          "intensity": 0.25,
+          "ramp": false,
+          "melody": "none",
+          "length": 5.685000000000002
+        },
+        {
+          "id": "region-2",
+          "name": "build into the title",
+          "start": 17.51,
+          "end": 22.01,
+          "intensity": 0.75,
+          "ramp": true,
+          "melody": "none",
+          "length": 4.5
+        },
+        {
+          "id": "region-3",
+          "name": "title",
+          "start": 22.01,
+          "end": 32.035,
+          "intensity": 0.9,
+          "ramp": false,
+          "progression": "prog-2",
+          "length": 10.024999999999995
+        },
+        {
+          "id": "region-4",
+          "name": "regions",
+          "start": 32.035,
+          "end": 46.62,
+          "intensity": 0.35,
+          "ramp": false,
+          "melody": "none",
+          "length": 14.585
+        },
+        {
+          "id": "region-5",
+          "name": "names",
+          "start": 56.07,
+          "end": 70.23,
+          "intensity": 0.3,
+          "ramp": false,
+          "melody": "none",
+          "length": 14.160000000000004
+        },
+        {
+          "id": "region-6",
+          "name": "names",
+          "start": 73.205,
+          "end": 74.055,
+          "intensity": 0.3,
+          "ramp": false,
+          "melody": "none",
+          "length": 0.8500000000000085
+        },
+        {
+          "id": "region-7",
+          "name": "reading",
+          "start": 74.055,
+          "end": 83.635,
+          "intensity": 0.35,
+          "ramp": false,
+          "melody": "none",
+          "length": 9.579999999999998
+        },
+        {
+          "id": "region-8",
+          "name": "qwen",
+          "start": 83.635,
+          "end": 92.04,
+          "intensity": 0.3,
+          "ramp": false,
+          "melody": "none",
+          "length": 8.405000000000001
+        },
+        {
+          "id": "region-9",
+          "name": "qwen",
+          "start": 98.23,
+          "end": 102.43,
+          "intensity": 0.3,
+          "ramp": false,
+          "melody": "none",
+          "length": 4.200000000000003
+        },
+        {
+          "id": "region-10",
+          "name": "video",
+          "start": 108.25,
+          "end": 123.79,
+          "intensity": 0.45,
+          "ramp": false,
+          "melody": "none",
+          "length": 15.540000000000006
+        },
+        {
+          "id": "region-11",
+          "name": "mcp",
+          "start": 123.79,
+          "end": 137.57,
+          "intensity": 0.5,
+          "ramp": false,
+          "melody": "none",
+          "length": 13.779999999999987
+        },
+        {
+          "id": "region-12",
+          "name": "build to the end card",
+          "start": 137.57,
+          "end": 144.645,
+          "intensity": 0.8,
+          "ramp": true,
+          "progression": "prog-2",
+          "melody": "none",
+          "length": 7.075000000000017
+        },
+        {
+          "id": "region-13",
+          "name": "end card",
+          "start": 144.645,
+          "end": 154.28,
+          "intensity": 0.95,
+          "ramp": false,
+          "progression": "prog-2",
+          "length": 9.634999999999991
+        },
+        {
+          "id": "region-14",
+          "name": "demo 1",
+          "start": 0,
+          "end": 11.825,
+          "intensity": 0.05,
+          "ramp": false,
+          "muteParts": [
+            "chords-1",
+            "arpeggio-1",
+            "drums-1",
+            "bass-1",
+            "pad-1",
+            "melody-1"
+          ],
+          "length": 11.825
+        },
+        {
+          "id": "region-15",
+          "name": "demo 2",
+          "start": 46.62,
+          "end": 56.07,
+          "intensity": 0.05,
+          "ramp": false,
+          "muteParts": [
+            "chords-1",
+            "arpeggio-1",
+            "drums-1",
+            "bass-1",
+            "pad-1",
+            "melody-1"
+          ],
+          "length": 9.450000000000003
+        },
+        {
+          "id": "region-16",
+          "name": "demo 3",
+          "start": 70.23,
+          "end": 73.205,
+          "intensity": 0.05,
+          "ramp": false,
+          "muteParts": [
+            "chords-1",
+            "arpeggio-1",
+            "drums-1",
+            "bass-1",
+            "pad-1",
+            "melody-1"
+          ],
+          "length": 2.9749999999999943
+        },
+        {
+          "id": "region-17",
+          "name": "demo 4",
+          "start": 92.04,
+          "end": 98.23,
+          "intensity": 0.05,
+          "ramp": false,
+          "muteParts": [
+            "chords-1",
+            "arpeggio-1",
+            "drums-1",
+            "bass-1",
+            "pad-1",
+            "melody-1"
+          ],
+          "length": 6.189999999999998
+        },
+        {
+          "id": "region-18",
+          "name": "demo 5",
+          "start": 102.43,
+          "end": 108.25,
+          "intensity": 0.05,
+          "ramp": false,
+          "muteParts": [
+            "chords-1",
+            "arpeggio-1",
+            "drums-1",
+            "bass-1",
+            "pad-1",
+            "melody-1"
+          ],
+          "length": 5.819999999999993
+        }
+      ],
+      "markers": [
+        {
+          "id": "marker-1",
+          "name": "title hit",
+          "time": 22.01,
+          "accent": true,
+          "hit": "cymbal",
+          "riseBeats": 8
+        },
+        {
+          "id": "marker-2",
+          "name": "end card hit",
+          "time": 144.645,
+          "accent": true,
+          "hit": "cymbal",
+          "riseBeats": 4
+        }
+      ]
+    }
+  ],
+  "sounds": []
+}

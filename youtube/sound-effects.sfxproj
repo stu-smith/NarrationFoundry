@@ -1,0 +1,1922 @@
+{
+  "version": 1,
+  "name": "Narration Foundry promo - sound effects",
+  "defaultSampleRate": 44100,
+  "exportBitDepth": 16,
+  "effects": [
+    {
+      "id": "8135d729",
+      "name": "whoosh-in",
+      "duration": 1,
+      "sampleRate": 44100,
+      "syncPoint": 0.8,
+      "outputNode": "518f839d",
+      "nodes": [
+        {
+          "id": "5b1de864",
+          "type": "Noise",
+          "x": 60,
+          "y": 40,
+          "values": {
+            "Colour": 1
+          },
+          "props": {}
+        },
+        {
+          "id": "31b5446e",
+          "type": "Curve",
+          "x": 60,
+          "y": 280,
+          "values": {
+            "Min": 200,
+            "Max": 2200
+          },
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "shape": -0.3
+                },
+                {
+                  "x": 0.8,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 0.6
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "48aea762",
+          "type": "Filter",
+          "x": 320,
+          "y": 40,
+          "values": {
+            "Mode": 2,
+            "Resonance": 0.45
+          },
+          "props": {}
+        },
+        {
+          "id": "a78a226f",
+          "type": "Chorus",
+          "x": 580,
+          "y": 40,
+          "values": {
+            "Mode": 1,
+            "Rate": 1.2,
+            "Depth": 0.6,
+            "Feedback": 0.4
+          },
+          "props": {}
+        },
+        {
+          "id": "90177d77",
+          "type": "Curve",
+          "x": 60,
+          "y": 520,
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "shape": -0.6
+                },
+                {
+                  "x": 0.8,
+                  "y": 1
+                },
+                {
+                  "x": 0.9,
+                  "y": 0
+                },
+                {
+                  "x": 1,
+                  "y": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "16eed46f",
+          "type": "Gain",
+          "x": 840,
+          "y": 40,
+          "props": {}
+        },
+        {
+          "id": "70c2a30a",
+          "type": "Tone",
+          "x": 1100,
+          "y": 40,
+          "values": {
+            "Cutoff": 3500
+          },
+          "props": {}
+        },
+        {
+          "id": "d8194b05",
+          "type": "Normalize",
+          "x": 1360,
+          "y": 40,
+          "values": {
+            "Target": -3
+          },
+          "props": {}
+        },
+        {
+          "id": "518f839d",
+          "type": "Output",
+          "x": 1620,
+          "y": 40,
+          "values": {
+            "Fade In": 0.01,
+            "Fade Out": 0.05
+          },
+          "props": {}
+        }
+      ],
+      "connections": [
+        {
+          "from": "5b1de864",
+          "to": "48aea762",
+          "port": "Input"
+        },
+        {
+          "from": "31b5446e",
+          "to": "48aea762",
+          "port": "Cutoff"
+        },
+        {
+          "from": "48aea762",
+          "to": "a78a226f",
+          "port": "Input"
+        },
+        {
+          "from": "a78a226f",
+          "to": "16eed46f",
+          "port": "Input"
+        },
+        {
+          "from": "90177d77",
+          "to": "16eed46f",
+          "port": "Gain"
+        },
+        {
+          "from": "16eed46f",
+          "to": "70c2a30a",
+          "port": "Input"
+        },
+        {
+          "from": "70c2a30a",
+          "to": "d8194b05",
+          "port": "Input"
+        },
+        {
+          "from": "d8194b05",
+          "to": "518f839d",
+          "port": "Input"
+        }
+      ],
+      "variation": {
+        "count": 6,
+        "durationPercent": 5,
+        "jitters": [
+          {
+            "name": "Brightness",
+            "amount": 12,
+            "unit": "percent",
+            "targets": [
+              {
+                "node": "31b5446e",
+                "port": "Max"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "7658c427",
+      "name": "whoosh-out",
+      "duration": 1,
+      "sampleRate": 44100,
+      "syncPoint": 0.03,
+      "outputNode": "c466b0e8",
+      "nodes": [
+        {
+          "id": "96c22c57",
+          "type": "Noise",
+          "x": 60,
+          "y": 40,
+          "values": {
+            "Colour": 1
+          },
+          "props": {}
+        },
+        {
+          "id": "d966b2b1",
+          "type": "Curve",
+          "x": 60,
+          "y": 280,
+          "values": {
+            "Min": 200,
+            "Max": 2200
+          },
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0.6
+                },
+                {
+                  "x": 0.03,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 0,
+                  "shape": 0.3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "eb5e71e2",
+          "type": "Filter",
+          "x": 320,
+          "y": 40,
+          "values": {
+            "Mode": 2,
+            "Resonance": 0.45
+          },
+          "props": {}
+        },
+        {
+          "id": "166739d3",
+          "type": "Chorus",
+          "x": 580,
+          "y": 40,
+          "values": {
+            "Mode": 1,
+            "Rate": 1.2,
+            "Depth": 0.6,
+            "Feedback": 0.4
+          },
+          "props": {}
+        },
+        {
+          "id": "f6c71b51",
+          "type": "Curve",
+          "x": 60,
+          "y": 520,
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 0.03,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 0,
+                  "shape": 0.5
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "db3bde82",
+          "type": "Gain",
+          "x": 840,
+          "y": 40,
+          "props": {}
+        },
+        {
+          "id": "08644d71",
+          "type": "Tone",
+          "x": 1100,
+          "y": 40,
+          "values": {
+            "Cutoff": 3500
+          },
+          "props": {}
+        },
+        {
+          "id": "6626687c",
+          "type": "Normalize",
+          "x": 1360,
+          "y": 40,
+          "values": {
+            "Target": -3
+          },
+          "props": {}
+        },
+        {
+          "id": "c466b0e8",
+          "type": "Output",
+          "x": 1620,
+          "y": 40,
+          "values": {
+            "Fade In": 0.01,
+            "Fade Out": 0.05
+          },
+          "props": {}
+        }
+      ],
+      "connections": [
+        {
+          "from": "96c22c57",
+          "to": "eb5e71e2",
+          "port": "Input"
+        },
+        {
+          "from": "d966b2b1",
+          "to": "eb5e71e2",
+          "port": "Cutoff"
+        },
+        {
+          "from": "eb5e71e2",
+          "to": "166739d3",
+          "port": "Input"
+        },
+        {
+          "from": "166739d3",
+          "to": "db3bde82",
+          "port": "Input"
+        },
+        {
+          "from": "f6c71b51",
+          "to": "db3bde82",
+          "port": "Gain"
+        },
+        {
+          "from": "db3bde82",
+          "to": "08644d71",
+          "port": "Input"
+        },
+        {
+          "from": "08644d71",
+          "to": "6626687c",
+          "port": "Input"
+        },
+        {
+          "from": "6626687c",
+          "to": "c466b0e8",
+          "port": "Input"
+        }
+      ],
+      "variation": {
+        "count": 6,
+        "durationPercent": 5,
+        "jitters": [
+          {
+            "name": "Brightness",
+            "amount": 12,
+            "unit": "percent",
+            "targets": [
+              {
+                "node": "d966b2b1",
+                "port": "Max"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "92b44057",
+      "name": "swish-pop",
+      "duration": 0.45,
+      "sampleRate": 44100,
+      "syncPoint": 0.18,
+      "outputNode": "0774740d",
+      "nodes": [
+        {
+          "id": "8f33841a",
+          "type": "Noise",
+          "x": 60,
+          "y": 40,
+          "props": {}
+        },
+        {
+          "id": "3c7b0410",
+          "type": "Curve",
+          "x": 60,
+          "y": 280,
+          "values": {
+            "Min": 1500,
+            "Max": 6000
+          },
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "shape": -0.3
+                },
+                {
+                  "x": 0.40000004,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "6ebfef55",
+          "type": "Filter",
+          "x": 320,
+          "y": 40,
+          "values": {
+            "Mode": 2,
+            "Resonance": 0.4
+          },
+          "props": {}
+        },
+        {
+          "id": "0764d9a2",
+          "type": "Curve",
+          "x": 60,
+          "y": 520,
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "shape": -0.5
+                },
+                {
+                  "x": 0.40000004,
+                  "y": 1
+                },
+                {
+                  "x": 0.44000003,
+                  "y": 0
+                },
+                {
+                  "x": 1,
+                  "y": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "2d0ed39c",
+          "type": "Gain",
+          "x": 580,
+          "y": 40,
+          "props": {}
+        },
+        {
+          "id": "88e621d1",
+          "type": "Ramp",
+          "x": 60,
+          "y": 760,
+          "values": {
+            "From": 350,
+            "To": 1100,
+            "Delay": 0.18,
+            "Length": 0.06,
+            "Exponential": 1
+          },
+          "props": {}
+        },
+        {
+          "id": "ab21df8f",
+          "type": "Sine",
+          "x": 320,
+          "y": 760,
+          "props": {}
+        },
+        {
+          "id": "0603be4d",
+          "type": "Curve",
+          "x": 60,
+          "y": 1000,
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 0.40000004,
+                  "y": 0
+                },
+                {
+                  "x": 0.41000003,
+                  "y": 1
+                },
+                {
+                  "x": 0.85,
+                  "y": 0,
+                  "shape": 0.6
+                },
+                {
+                  "x": 1,
+                  "y": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "d5e4d329",
+          "type": "Gain",
+          "x": 580,
+          "y": 760,
+          "props": {}
+        },
+        {
+          "id": "c4781dcb",
+          "type": "Mixer",
+          "x": 840,
+          "y": 40,
+          "values": {
+            "Level 1": 0.5
+          },
+          "props": {
+            "channels": 2
+          }
+        },
+        {
+          "id": "cc6fe1b8",
+          "type": "Normalize",
+          "x": 1100,
+          "y": 40,
+          "values": {
+            "Target": -2
+          },
+          "props": {}
+        },
+        {
+          "id": "0774740d",
+          "type": "Output",
+          "x": 1360,
+          "y": 40,
+          "values": {
+            "Fade Out": 0.03
+          },
+          "props": {}
+        }
+      ],
+      "connections": [
+        {
+          "from": "8f33841a",
+          "to": "6ebfef55",
+          "port": "Input"
+        },
+        {
+          "from": "3c7b0410",
+          "to": "6ebfef55",
+          "port": "Cutoff"
+        },
+        {
+          "from": "6ebfef55",
+          "to": "2d0ed39c",
+          "port": "Input"
+        },
+        {
+          "from": "0764d9a2",
+          "to": "2d0ed39c",
+          "port": "Gain"
+        },
+        {
+          "from": "88e621d1",
+          "to": "ab21df8f",
+          "port": "Frequency"
+        },
+        {
+          "from": "ab21df8f",
+          "to": "d5e4d329",
+          "port": "Input"
+        },
+        {
+          "from": "0603be4d",
+          "to": "d5e4d329",
+          "port": "Gain"
+        },
+        {
+          "from": "2d0ed39c",
+          "to": "c4781dcb",
+          "port": "In 1"
+        },
+        {
+          "from": "d5e4d329",
+          "to": "c4781dcb",
+          "port": "In 2"
+        },
+        {
+          "from": "c4781dcb",
+          "to": "cc6fe1b8",
+          "port": "Input"
+        },
+        {
+          "from": "cc6fe1b8",
+          "to": "0774740d",
+          "port": "Input"
+        }
+      ],
+      "variation": {
+        "count": 4
+      }
+    },
+    {
+      "id": "03f40a96",
+      "name": "tick",
+      "duration": 0.05,
+      "sampleRate": 44100,
+      "syncPoint": 0.001,
+      "outputNode": "cd16bfc0",
+      "nodes": [
+        {
+          "id": "0265c49f",
+          "type": "Sine",
+          "x": 60,
+          "y": 40,
+          "values": {
+            "Frequency": 2200
+          },
+          "props": {}
+        },
+        {
+          "id": "8d0984ec",
+          "type": "Curve",
+          "x": 60,
+          "y": 280,
+          "values": {
+            "Length": 0.03
+          },
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 0.05,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 0,
+                  "shape": 0.7
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "afaf2036",
+          "type": "Gain",
+          "x": 320,
+          "y": 40,
+          "props": {}
+        },
+        {
+          "id": "31d98027",
+          "type": "Noise",
+          "x": 60,
+          "y": 520,
+          "values": {
+            "Seed": 111
+          },
+          "props": {}
+        },
+        {
+          "id": "1e88933b",
+          "type": "Curve",
+          "x": 60,
+          "y": 760,
+          "values": {
+            "Length": 0.003
+          },
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 0,
+                  "shape": 0.5
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "38f1c468",
+          "type": "Gain",
+          "x": 320,
+          "y": 520,
+          "props": {}
+        },
+        {
+          "id": "912ab386",
+          "type": "Filter",
+          "x": 580,
+          "y": 520,
+          "values": {
+            "Cutoff": 5000
+          },
+          "props": {}
+        },
+        {
+          "id": "c66df9af",
+          "type": "Mixer",
+          "x": 840,
+          "y": 40,
+          "values": {
+            "Level 2": 0.4
+          },
+          "props": {
+            "channels": 2
+          }
+        },
+        {
+          "id": "267e78b8",
+          "type": "Tone",
+          "x": 1100,
+          "y": 40,
+          "values": {
+            "Cutoff": 6000
+          },
+          "props": {}
+        },
+        {
+          "id": "9b501732",
+          "type": "Normalize",
+          "x": 1360,
+          "y": 40,
+          "values": {
+            "Target": -6
+          },
+          "props": {}
+        },
+        {
+          "id": "cd16bfc0",
+          "type": "Output",
+          "x": 1620,
+          "y": 40,
+          "values": {
+            "Fade In": 0,
+            "Fade Out": 0.005
+          },
+          "props": {}
+        }
+      ],
+      "connections": [
+        {
+          "from": "0265c49f",
+          "to": "afaf2036",
+          "port": "Input"
+        },
+        {
+          "from": "8d0984ec",
+          "to": "afaf2036",
+          "port": "Gain"
+        },
+        {
+          "from": "31d98027",
+          "to": "38f1c468",
+          "port": "Input"
+        },
+        {
+          "from": "1e88933b",
+          "to": "38f1c468",
+          "port": "Gain"
+        },
+        {
+          "from": "38f1c468",
+          "to": "912ab386",
+          "port": "Input"
+        },
+        {
+          "from": "afaf2036",
+          "to": "c66df9af",
+          "port": "In 1"
+        },
+        {
+          "from": "912ab386",
+          "to": "c66df9af",
+          "port": "In 2"
+        },
+        {
+          "from": "c66df9af",
+          "to": "267e78b8",
+          "port": "Input"
+        },
+        {
+          "from": "267e78b8",
+          "to": "9b501732",
+          "port": "Input"
+        },
+        {
+          "from": "9b501732",
+          "to": "cd16bfc0",
+          "port": "Input"
+        }
+      ],
+      "variation": {
+        "count": 8,
+        "jitters": [
+          {
+            "name": "Pitch",
+            "amount": 6,
+            "unit": "percent",
+            "targets": [
+              {
+                "node": "0265c49f",
+                "port": "Frequency"
+              }
+            ]
+          },
+          {
+            "name": "Level",
+            "amount": 1.5,
+            "unit": "dB",
+            "targets": [
+              {
+                "node": "cd16bfc0",
+                "port": "Level"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "aca746cf",
+      "name": "click",
+      "duration": 0.09,
+      "sampleRate": 44100,
+      "outputNode": "e19f9ef7",
+      "nodes": [
+        {
+          "id": "0c03109c",
+          "type": "Triangle",
+          "x": 60,
+          "y": 40,
+          "values": {
+            "Frequency": 1200
+          },
+          "props": {}
+        },
+        {
+          "id": "77c6ca7c",
+          "type": "Curve",
+          "x": 60,
+          "y": 240,
+          "values": {
+            "Length": 0.08
+          },
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 0.02,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 0,
+                  "shape": 0.5
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "b4708b3f",
+          "type": "Gain",
+          "x": 340,
+          "y": 40,
+          "values": {
+            "Trim": -3
+          },
+          "props": {}
+        },
+        {
+          "id": "a579c137",
+          "type": "Noise",
+          "x": 60,
+          "y": 480,
+          "values": {
+            "Seed": 3
+          },
+          "props": {}
+        },
+        {
+          "id": "bc95d943",
+          "type": "Curve",
+          "x": 60,
+          "y": 680,
+          "values": {
+            "Length": 0.006
+          },
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 0,
+                  "shape": 0.5
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "4d255ffd",
+          "type": "Gain",
+          "x": 340,
+          "y": 480,
+          "props": {}
+        },
+        {
+          "id": "1efda2e7",
+          "type": "Filter",
+          "x": 600,
+          "y": 480,
+          "values": {
+            "Mode": 1,
+            "Cutoff": 3000
+          },
+          "props": {}
+        },
+        {
+          "id": "433ef499",
+          "type": "Mixer",
+          "x": 860,
+          "y": 40,
+          "values": {
+            "Level 2": 0.6
+          },
+          "props": {
+            "channels": 2
+          }
+        },
+        {
+          "id": "881f8478",
+          "type": "Limiter",
+          "x": 1120,
+          "y": 40,
+          "values": {
+            "Ceiling": -6,
+            "Lookahead": 0.001,
+            "Release": 0.02
+          },
+          "props": {}
+        },
+        {
+          "id": "ad8a3e21",
+          "type": "Normalize",
+          "x": 1380,
+          "y": 40,
+          "values": {
+            "Target": -1.5
+          },
+          "props": {}
+        },
+        {
+          "id": "e19f9ef7",
+          "type": "Output",
+          "x": 1640,
+          "y": 40,
+          "values": {
+            "Fade In": 0
+          },
+          "props": {}
+        }
+      ],
+      "connections": [
+        {
+          "from": "0c03109c",
+          "to": "b4708b3f",
+          "port": "Input"
+        },
+        {
+          "from": "77c6ca7c",
+          "to": "b4708b3f",
+          "port": "Gain"
+        },
+        {
+          "from": "a579c137",
+          "to": "4d255ffd",
+          "port": "Input"
+        },
+        {
+          "from": "bc95d943",
+          "to": "4d255ffd",
+          "port": "Gain"
+        },
+        {
+          "from": "4d255ffd",
+          "to": "1efda2e7",
+          "port": "Input"
+        },
+        {
+          "from": "b4708b3f",
+          "to": "433ef499",
+          "port": "In 1"
+        },
+        {
+          "from": "1efda2e7",
+          "to": "433ef499",
+          "port": "In 2"
+        },
+        {
+          "from": "433ef499",
+          "to": "881f8478",
+          "port": "Input"
+        },
+        {
+          "from": "881f8478",
+          "to": "ad8a3e21",
+          "port": "Input"
+        },
+        {
+          "from": "ad8a3e21",
+          "to": "e19f9ef7",
+          "port": "Input"
+        }
+      ],
+      "variation": {
+        "count": 4
+      }
+    },
+    {
+      "id": "7f0a98c0",
+      "name": "thump",
+      "duration": 1.2,
+      "sampleRate": 44100,
+      "outputNode": "0021e295",
+      "nodes": [
+        {
+          "id": "67b97df5",
+          "type": "Noise",
+          "x": 60,
+          "y": 40,
+          "values": {
+            "Colour": 1,
+            "Seed": 13
+          },
+          "props": {}
+        },
+        {
+          "id": "869255d8",
+          "type": "Curve",
+          "x": 60,
+          "y": 240,
+          "values": {
+            "Length": 0.04
+          },
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 0.1,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 0,
+                  "shape": -0.5
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "01bcbb8a",
+          "type": "Gain",
+          "x": 340,
+          "y": 40,
+          "props": {}
+        },
+        {
+          "id": "2387898d",
+          "type": "Tone",
+          "x": 600,
+          "y": 40,
+          "values": {
+            "Cutoff": 600
+          },
+          "props": {}
+        },
+        {
+          "id": "a0b0e890",
+          "type": "Resonator",
+          "x": 600,
+          "y": 300,
+          "values": {
+            "Frequency": 110,
+            "Partials": 2,
+            "Spread": 2,
+            "Q": 10,
+            "Decay": 0.5
+          },
+          "props": {}
+        },
+        {
+          "id": "e119ec0a",
+          "type": "Ramp",
+          "x": 60,
+          "y": 560,
+          "values": {
+            "From": 130,
+            "To": 48,
+            "Length": 0.06,
+            "Exponential": 1
+          },
+          "props": {}
+        },
+        {
+          "id": "947ef399",
+          "type": "Sine",
+          "x": 340,
+          "y": 560,
+          "props": {}
+        },
+        {
+          "id": "eff327f2",
+          "type": "Curve",
+          "x": 60,
+          "y": 780,
+          "values": {
+            "Length": 0.3
+          },
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 0.015,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 0,
+                  "shape": 0.55
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "771a6a38",
+          "type": "Gain",
+          "x": 600,
+          "y": 560,
+          "props": {}
+        },
+        {
+          "id": "c9a0766e",
+          "type": "Distortion",
+          "x": 860,
+          "y": 560,
+          "values": {
+            "Drive": 8,
+            "Mix": 0.8,
+            "Output": 0.8
+          },
+          "props": {}
+        },
+        {
+          "id": "8462567f",
+          "type": "Mixer",
+          "x": 1120,
+          "y": 40,
+          "values": {
+            "Level 1": 1.8,
+            "Level 2": 1.4
+          },
+          "props": {
+            "channels": 3
+          }
+        },
+        {
+          "id": "a8e22030",
+          "type": "Tone",
+          "x": 1380,
+          "y": 40,
+          "values": {
+            "Cutoff": 1200
+          },
+          "props": {}
+        },
+        {
+          "id": "851eea61",
+          "type": "Repeat",
+          "x": 1640,
+          "y": 40,
+          "values": {
+            "Interval": 0.42,
+            "Count": 2,
+            "Decay": 0.12,
+            "Jitter": 0.15,
+            "Seed": 3
+          },
+          "props": {}
+        },
+        {
+          "id": "d7139029",
+          "type": "Reverb",
+          "x": 1900,
+          "y": 40,
+          "values": {
+            "Size": 0.5,
+            "Damping": 0.85,
+            "Mix": 0.1
+          },
+          "props": {}
+        },
+        {
+          "id": "d0f5393d",
+          "type": "Limiter",
+          "x": 2160,
+          "y": 40,
+          "values": {
+            "Ceiling": -6,
+            "Release": 0.08
+          },
+          "props": {}
+        },
+        {
+          "id": "41326ef3",
+          "type": "Tone",
+          "x": 2420,
+          "y": 40,
+          "values": {
+            "Mode": 2,
+            "Cutoff": 10
+          },
+          "props": {}
+        },
+        {
+          "id": "ac54e0e2",
+          "type": "Normalize",
+          "x": 2680,
+          "y": 40,
+          "props": {}
+        },
+        {
+          "id": "0021e295",
+          "type": "Output",
+          "x": 2940,
+          "y": 40,
+          "values": {
+            "Fade Out": 0.1
+          },
+          "props": {}
+        }
+      ],
+      "connections": [
+        {
+          "from": "67b97df5",
+          "to": "01bcbb8a",
+          "port": "Input"
+        },
+        {
+          "from": "869255d8",
+          "to": "01bcbb8a",
+          "port": "Gain"
+        },
+        {
+          "from": "01bcbb8a",
+          "to": "2387898d",
+          "port": "Input"
+        },
+        {
+          "from": "01bcbb8a",
+          "to": "a0b0e890",
+          "port": "Input"
+        },
+        {
+          "from": "e119ec0a",
+          "to": "947ef399",
+          "port": "Frequency"
+        },
+        {
+          "from": "947ef399",
+          "to": "771a6a38",
+          "port": "Input"
+        },
+        {
+          "from": "eff327f2",
+          "to": "771a6a38",
+          "port": "Gain"
+        },
+        {
+          "from": "771a6a38",
+          "to": "c9a0766e",
+          "port": "Input"
+        },
+        {
+          "from": "2387898d",
+          "to": "8462567f",
+          "port": "In 1"
+        },
+        {
+          "from": "a0b0e890",
+          "to": "8462567f",
+          "port": "In 2"
+        },
+        {
+          "from": "c9a0766e",
+          "to": "8462567f",
+          "port": "In 3"
+        },
+        {
+          "from": "8462567f",
+          "to": "a8e22030",
+          "port": "Input"
+        },
+        {
+          "from": "a8e22030",
+          "to": "851eea61",
+          "port": "Input"
+        },
+        {
+          "from": "851eea61",
+          "to": "d7139029",
+          "port": "Input"
+        },
+        {
+          "from": "d7139029",
+          "to": "d0f5393d",
+          "port": "Input"
+        },
+        {
+          "from": "d0f5393d",
+          "to": "41326ef3",
+          "port": "Input"
+        },
+        {
+          "from": "41326ef3",
+          "to": "ac54e0e2",
+          "port": "Input"
+        },
+        {
+          "from": "ac54e0e2",
+          "to": "0021e295",
+          "port": "Input"
+        }
+      ]
+    },
+    {
+      "id": "7d431498",
+      "name": "link",
+      "duration": 0.5,
+      "sampleRate": 44100,
+      "syncPoint": 0.3,
+      "outputNode": "out",
+      "nodes": [
+        {
+          "id": "air",
+          "type": "Noise",
+          "x": 60,
+          "y": 60,
+          "props": {}
+        },
+        {
+          "id": "sweep",
+          "type": "Curve",
+          "x": 60,
+          "y": 207,
+          "values": {
+            "Min": 700,
+            "Max": 6500
+          },
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "shape": -0.4
+                },
+                {
+                  "x": 0.6,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "bp",
+          "type": "Filter",
+          "x": 330,
+          "y": 60,
+          "values": {
+            "Mode": 2,
+            "Resonance": 0.35
+          },
+          "props": {}
+        },
+        {
+          "id": "swell",
+          "type": "Curve",
+          "x": 330,
+          "y": 257,
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "shape": -0.6
+                },
+                {
+                  "x": 0.58,
+                  "y": 1
+                },
+                {
+                  "x": 0.6,
+                  "y": 0.15
+                },
+                {
+                  "x": 0.72,
+                  "y": 0,
+                  "shape": 0.5
+                },
+                {
+                  "x": 1,
+                  "y": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "whoosh",
+          "type": "Gain",
+          "x": 600,
+          "y": 60,
+          "props": {}
+        },
+        {
+          "id": "tick",
+          "type": "Noise",
+          "x": 60,
+          "y": 474,
+          "values": {
+            "Seed": 3
+          },
+          "props": {}
+        },
+        {
+          "id": "tickenv",
+          "type": "Curve",
+          "x": 60,
+          "y": 621,
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 0.599,
+                  "y": 0
+                },
+                {
+                  "x": 0.601,
+                  "y": 1
+                },
+                {
+                  "x": 0.625,
+                  "y": 0,
+                  "shape": 0.5
+                },
+                {
+                  "x": 1,
+                  "y": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "tickgain",
+          "type": "Gain",
+          "x": 330,
+          "y": 524,
+          "props": {}
+        },
+        {
+          "id": "hp",
+          "type": "Filter",
+          "x": 600,
+          "y": 207,
+          "values": {
+            "Mode": 1,
+            "Cutoff": 2500
+          },
+          "props": {}
+        },
+        {
+          "id": "tone",
+          "type": "Triangle",
+          "x": 330,
+          "y": 671,
+          "values": {
+            "Frequency": 2200
+          },
+          "props": {}
+        },
+        {
+          "id": "toneenv",
+          "type": "Curve",
+          "x": 330,
+          "y": 868,
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 0.599,
+                  "y": 0
+                },
+                {
+                  "x": 0.602,
+                  "y": 1
+                },
+                {
+                  "x": 0.655,
+                  "y": 0,
+                  "shape": 0.7
+                },
+                {
+                  "x": 1,
+                  "y": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "tonegain",
+          "type": "Gain",
+          "x": 600,
+          "y": 404,
+          "props": {}
+        },
+        {
+          "id": "mix",
+          "type": "Mixer",
+          "x": 870,
+          "y": 60,
+          "values": {
+            "Level 1": 0.45,
+            "Level 3": 0.5
+          },
+          "props": {
+            "channels": 3
+          }
+        },
+        {
+          "id": "lim",
+          "type": "Limiter",
+          "x": 1140,
+          "y": 60,
+          "values": {
+            "Ceiling": -6,
+            "Lookahead": 0.001,
+            "Release": 0.02
+          },
+          "props": {}
+        },
+        {
+          "id": "norm",
+          "type": "Normalize",
+          "x": 1410,
+          "y": 60,
+          "values": {
+            "Target": -2
+          },
+          "props": {}
+        },
+        {
+          "id": "out",
+          "type": "Output",
+          "x": 1680,
+          "y": 60,
+          "values": {
+            "Fade Out": 0.03
+          },
+          "props": {}
+        }
+      ],
+      "connections": [
+        {
+          "from": "air",
+          "to": "bp",
+          "port": "Input"
+        },
+        {
+          "from": "sweep",
+          "to": "bp",
+          "port": "Cutoff"
+        },
+        {
+          "from": "bp",
+          "to": "whoosh",
+          "port": "Input"
+        },
+        {
+          "from": "swell",
+          "to": "whoosh",
+          "port": "Gain"
+        },
+        {
+          "from": "tick",
+          "to": "tickgain",
+          "port": "Input"
+        },
+        {
+          "from": "tickenv",
+          "to": "tickgain",
+          "port": "Gain"
+        },
+        {
+          "from": "tickgain",
+          "to": "hp",
+          "port": "Input"
+        },
+        {
+          "from": "tone",
+          "to": "tonegain",
+          "port": "Input"
+        },
+        {
+          "from": "toneenv",
+          "to": "tonegain",
+          "port": "Gain"
+        },
+        {
+          "from": "whoosh",
+          "to": "mix",
+          "port": "In 1"
+        },
+        {
+          "from": "hp",
+          "to": "mix",
+          "port": "In 2"
+        },
+        {
+          "from": "tonegain",
+          "to": "mix",
+          "port": "In 3"
+        },
+        {
+          "from": "mix",
+          "to": "lim",
+          "port": "Input"
+        },
+        {
+          "from": "lim",
+          "to": "norm",
+          "port": "Input"
+        },
+        {
+          "from": "norm",
+          "to": "out",
+          "port": "Input"
+        }
+      ]
+    },
+    {
+      "id": "e610eaf5",
+      "name": "chime",
+      "duration": 1.2,
+      "sampleRate": 44100,
+      "syncPoint": 0.018,
+      "outputNode": "out",
+      "nodes": [
+        {
+          "id": "fund",
+          "type": "Sine",
+          "x": 60,
+          "y": 60,
+          "values": {
+            "Frequency": 880,
+            "Level": 0.8
+          },
+          "props": {}
+        },
+        {
+          "id": "oct",
+          "type": "Sine",
+          "x": 60,
+          "y": 257,
+          "values": {
+            "Frequency": 1760,
+            "Level": 0.12
+          },
+          "props": {}
+        },
+        {
+          "id": "glass",
+          "type": "Sine",
+          "x": 60,
+          "y": 454,
+          "values": {
+            "Frequency": 2429,
+            "Level": 0.05
+          },
+          "props": {}
+        },
+        {
+          "id": "mix",
+          "type": "Mixer",
+          "x": 330,
+          "y": 60,
+          "props": {
+            "channels": 3
+          }
+        },
+        {
+          "id": "env",
+          "type": "Curve",
+          "x": 330,
+          "y": 307,
+          "props": {
+            "curve": {
+              "interpolation": "Linear",
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "shape": 0.4
+                },
+                {
+                  "x": 0.015,
+                  "y": 1,
+                  "shape": 0.75
+                },
+                {
+                  "x": 0.8,
+                  "y": 0
+                },
+                {
+                  "x": 1,
+                  "y": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "amp",
+          "type": "Gain",
+          "x": 600,
+          "y": 60,
+          "props": {}
+        },
+        {
+          "id": "verb",
+          "type": "Reverb",
+          "x": 870,
+          "y": 60,
+          "values": {
+            "Size": 0.5,
+            "Damping": 0.6,
+            "Mix": 0.25
+          },
+          "props": {}
+        },
+        {
+          "id": "norm",
+          "type": "Normalize",
+          "x": 1140,
+          "y": 60,
+          "values": {
+            "Target": -6
+          },
+          "props": {}
+        },
+        {
+          "id": "out",
+          "type": "Output",
+          "x": 1410,
+          "y": 60,
+          "values": {
+            "Fade Out": 0.1
+          },
+          "props": {}
+        }
+      ],
+      "connections": [
+        {
+          "from": "fund",
+          "to": "mix",
+          "port": "In 1"
+        },
+        {
+          "from": "oct",
+          "to": "mix",
+          "port": "In 2"
+        },
+        {
+          "from": "glass",
+          "to": "mix",
+          "port": "In 3"
+        },
+        {
+          "from": "mix",
+          "to": "amp",
+          "port": "Input"
+        },
+        {
+          "from": "env",
+          "to": "amp",
+          "port": "Gain"
+        },
+        {
+          "from": "amp",
+          "to": "verb",
+          "port": "Input"
+        },
+        {
+          "from": "verb",
+          "to": "norm",
+          "port": "Input"
+        },
+        {
+          "from": "norm",
+          "to": "out",
+          "port": "Input"
+        }
+      ]
+    }
+  ]
+}
