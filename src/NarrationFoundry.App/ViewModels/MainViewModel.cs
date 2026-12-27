@@ -1362,7 +1362,8 @@ public sealed partial class MainViewModel : ObservableObject
         new McpServerEntry("narration-foundry", Path.Combine(AppContext.BaseDirectory, "NarrationFoundry.Mcp.exe"), [], FormerName: "tts-studio"),
         "An AI agent can write narration with Narration Foundry: create and edit projects, look up pronunciations, and " +
         "render audio.",
-        "Use narration-foundry to make a project with a short welcome message, and render it to welcome.wav."));
+        "Use narration-foundry to make a project with a short welcome message, and render it to welcome.wav.",
+        LoadsSavedChanges: true));
 
     [RelayCommand]
     private void ShowSettings()

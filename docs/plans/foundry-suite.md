@@ -176,8 +176,8 @@ menu bar, and the speech reference is under Help. The README's pictures need tak
 Replace `McpWindow` and `AgentIntegration`. The command to start is `NarrationFoundry.Mcp.exe`, without `--mcp`:
 the shared window takes a program and arguments, not a switch it assumes. The server itself does not change.
 
-Left for the next version of the library: the window says that an agent does not change what is open in the app. Here
-it can, as a project that an agent saves is loaded again, so the app needs to be able to give its own words for that.
+The window says that a project an agent saves is loaded again here if it is the one that is open (version 0.3.0 of the
+library, which also fixes the lines in menus and the scroll bars).
 
 ## Done when
 
