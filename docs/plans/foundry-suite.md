@@ -1,6 +1,6 @@
 # Bringing Narration Foundry into the suite
 
-Plan, December 2026. Phases 1 and 2 are done; phase 3 has not been started.
+Plan, December 2026. All three phases are done.
 
 ## The suite standard
 
@@ -171,10 +171,13 @@ menu bar, and the speech reference is under Help. The README's pictures need tak
 4. Move the Qwen section and the runtime folder link to the shared settings window.
 5. `Views/Dialog.cs` is the best of the four apps' message boxes and is what the shared one is made from. Move over to it, then delete this.
 
-## Phase 3: Connect an AI agent window
+## Phase 3: Connect an AI agent window (done)
 
 Replace `McpWindow` and `AgentIntegration`. The command to start is `NarrationFoundry.Mcp.exe`, without `--mcp`:
 the shared window takes a program and arguments, not a switch it assumes. The server itself does not change.
+
+Left for the next version of the library: the window says that an agent does not change what is open in the app. Here
+it can, as a project that an agent saves is loaded again, so the app needs to be able to give its own words for that.
 
 ## Done when
 

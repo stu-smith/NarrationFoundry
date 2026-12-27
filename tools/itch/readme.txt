@@ -41,8 +41,8 @@ The 0.6B model works on the CPU, slowly (a few seconds per second of speech).
 The 1.7B model, needed for designed voices, is enabled in Settings and really
 wants an NVIDIA GPU. Only clone voices you have permission to use.
 
-Connecting a coding agent (MCP)
--------------------------------
+Connecting an AI agent (MCP)
+----------------------------
 
 NarrationFoundry.Mcp.exe, next to NarrationFoundry.exe, is an MCP server that
 lets a coding agent such as Claude Code create and edit projects and render

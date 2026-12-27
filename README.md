@@ -104,13 +104,13 @@ dotnet publish src/NarrationFoundry.App -c Release -r win-x64 --self-contained -
 
 `publish/` then contains `NarrationFoundry.exe`, `NarrationFoundry.Mcp.exe` and the `engine/` folder.
 
-## Connecting a coding agent (MCP)
+## Connecting an AI agent (MCP)
 
 `NarrationFoundry.Mcp.exe` sits next to `NarrationFoundry.exe` and speaks MCP over stdio. **Connect an AI agent**,
 on the toolbar and in the Tools menu, shows the exact command for your install, and can add or remove the server for
 Claude Code and Claude Desktop in one click.
 
-<img src="screenshots/mcp-dark.png" alt="The Connect a coding agent dialog" width="400">
+<img src="screenshots/mcp-dark.png" alt="The Connect an AI agent window" width="400">
 
 To set it up by hand in Claude Code:
 
