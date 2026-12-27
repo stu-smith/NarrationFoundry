@@ -14,7 +14,6 @@ using NarrationFoundry.Core;
 using NarrationFoundry.Core.Engine;
 using NarrationFoundry.Core.Model;
 using WhiteLightRising.Foundry;
-using SettingsWindow = NarrationFoundry.App.Views.SettingsWindow;
 
 namespace NarrationFoundry.App.ViewModels;
 
@@ -52,6 +51,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly DispatcherTimer _renderTimer = new() { Interval = TimeSpan.FromMilliseconds(650) };
     private readonly DispatcherTimer _reloadTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly Dictionary<string, RenderEntry> _renders = [];
+    private readonly Dictionary<(string Key, bool Baseline), Task<SynthesisResult>> _running = [];
     private readonly string _renderDir = Path.Combine(Path.GetTempPath(), "NarrationFoundry", "render");
     private FileSystemWatcher? _fileWatcher;
     private string _savedSnapshot = "";
@@ -131,8 +131,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial IReadOnlyList<VoiceOption> SampleVoiceOptions { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<ModelSizeOption> QwenModelOptions { get; private set; } = [];
 
-    public string Title => $"{(IsDirty ? "● " : "")}{Project.Name} — Narration Foundry";
-    public string ProjectFileLabel => ProjectPath is null ? "Not saved yet" : ProjectPath;
+    /// <summary>The project's name, and its file's if that is different.</summary>
+    public string Title => $"{(IsDirty ? "● " : "")}{Project.Name}{FileLabel} — Narration Foundry";
+    private string FileLabel => ProjectPath is null || Path.GetFileNameWithoutExtension(ProjectPath) == Project.Name ? "" : $" ({Path.GetFileName(ProjectPath)})";
     public bool HasSelection => SelectionEnd > SelectionStart && SelectedSample is not null;
     public string SelectionText => HasSelection ? Quote(SelectedSample!.Text[Math.Min(SelectionStart, SelectedSample.Text.Length)..Math.Min(SelectionEnd, SelectedSample.Text.Length)]) : "";
     public bool ShowRegionPanel => SelectedRegion is not null;
@@ -208,7 +209,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnProjectPathChanged(string? value)
     {
-        OnPropertyChanged(nameof(ProjectFileLabel));
+        OnPropertyChanged(nameof(Title));
         NotifyReference();
         WatchFile(value);
     }
@@ -260,6 +261,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowSelectionPanel));
         OnPropertyChanged(nameof(ShowSamplePanel));
         AddRegionCommand.NotifyCanExecuteChanged();
+        ApplyPresetCommand.NotifyCanExecuteChanged();
     }
 
     private void UpdateVoiceOptions()
@@ -311,6 +313,7 @@ public sealed partial class MainViewModel : ObservableObject
         AttachReferenceCommand.NotifyCanExecuteChanged();
         RecordReferenceCommand.NotifyCanExecuteChanged();
         PlayReferenceCommand.NotifyCanExecuteChanged();
+        RemoveReferenceCommand.NotifyCanExecuteChanged();
     }
 
     private void FlushSnapshot()
@@ -386,8 +389,7 @@ public sealed partial class MainViewModel : ObservableObject
         switch (choice.Action)
         {
             case LaunchAction.ExampleProject:
-                SetProject(DemoProject.Create(), null);
-                Status = "Welcome! This example project shows what regions can do; press F5 to hear a sample.";
+                SetExampleProject();
                 return true;
             case LaunchAction.OpenProject:
                 return PickProject() is { } picked && TryLoad(picked);
@@ -440,7 +442,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception e) when (e is IOException or JsonException or InvalidDataException or UnauthorizedAccessException)
         {
-            Dialog.ShowError(_window, "Could not open the project", $"{path}\n\n{e.Message}");
+            MessageDialog.ShowError(_window, "Could not open the project", $"{path}\n\n{e.Message}");
             return false;
         }
     }
@@ -450,11 +452,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (_snapshotTimer.IsEnabled) FlushSnapshot();
         if (!IsDirty) return true;
-        int r = Dialog.Show(_window, "Save changes?", $"Do you want to save the changes to {Project.Name}?", "Save", "Don't save", "Cancel");
-        return r switch
+        return MessageDialog.AskToSave(_window, Project.Name) switch
         {
-            0 => Save(),
-            1 => true,
+            SaveAnswer.Save => Save(),
+            SaveAnswer.DontSave => true,
             _ => false,
         };
     }
@@ -463,6 +464,18 @@ public sealed partial class MainViewModel : ObservableObject
     private void New()
     {
         if (ConfirmDiscard()) SetBlankProject();
+    }
+
+    [RelayCommand]
+    private void OpenExample()
+    {
+        if (ConfirmDiscard()) SetExampleProject();
+    }
+
+    private void SetExampleProject()
+    {
+        SetProject(DemoProject.Create(), null);
+        Status = "Welcome! This example project shows what regions can do; press F5 to hear a sample.";
     }
 
     private void SetBlankProject()
@@ -533,7 +546,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Dialog.ShowError(_window, "Could not save the project", e.Message);
+            MessageDialog.ShowError(_window, "Could not save the project", e.Message);
             return false;
         }
     }
@@ -581,7 +594,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         _diskText = text;
         if (_snapshotTimer.IsEnabled) FlushSnapshot();
-        if (IsDirty && Dialog.Show(_window, "Project changed on disk",
+        if (IsDirty && MessageDialog.Show(_window, "Project changed on disk",
                 "Another program (perhaps a coding agent) changed this project file. Reload it and lose your unsaved changes?",
                 "Reload", "Keep mine") != 0)
             return;
@@ -607,8 +620,19 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ImportMarkup()
     {
-        string? markup = Dialog.Prompt(_window, "New sample from markup",
-            "Type or paste annotated text; it becomes a sample with regions you can refine.\n\n" + Markup.Reference.Trim(),
+        string? markup = MessageDialog.Prompt(_window, "New sample from markup",
+            """
+            Type or paste annotated text; it becomes a sample with regions you can refine.
+
+            *word* — emphasis
+            [word](/IPA/) — pronunciation
+            [word](+1) or [word](-1) — more or less stress
+            {pause 400} or {pause 1.2s} — silence
+            {some words | p=+3 r=0.8} — pitch, rate and other properties
+            {#reveal} — a cue point on the next word
+
+            Help > Speech reference has the full list.
+            """,
             "I didn't say *she* stole the money. Generate an [IOSS](/ˈIɑs/) return?", multiline: true);
         if (markup is null) return;
         try
@@ -622,11 +646,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (MarkupException e)
         {
-            Dialog.ShowError(_window, "Markup error", e.Message);
+            MessageDialog.ShowError(_window, "Markup error", e.Message);
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasSample))]
     private void DuplicateSample()
     {
         if (SelectedSample is not { } src) return;
@@ -639,7 +663,7 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedSample = copy;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasSample))]
     private void DeleteSample()
     {
         if (SelectedSample is not { } s) return;
@@ -649,7 +673,7 @@ public sealed partial class MainViewModel : ObservableObject
         Status = $"Deleted “{s.Name}” (Ctrl+Z to undo)";
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasSample))]
     private void MoveSample(string direction)
     {
         if (SelectedSample is not { } s) return;
@@ -675,7 +699,9 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Applies a preset to the selected region, or creates a region from the selection.</summary>
-    [RelayCommand]
+    private bool CanApplyPreset() => HasRegion() || HasSelection;
+
+    [RelayCommand(CanExecute = nameof(CanApplyPreset))]
     private async Task ApplyPreset(string preset)
     {
         if (SelectedRegion is { } r)
@@ -837,12 +863,12 @@ public sealed partial class MainViewModel : ObservableObject
                 bool qwenLoading = request.Engine == SpeechEngines.Qwen && !Engine.IsQwenRunning(request.ModelSize!);
                 if (!quiet || Engine.State != EngineState.Ready || qwenLoading)
                     Status = qwenLoading ? "Loading the Qwen voice model…" : Engine.State == EngineState.Ready ? "Rendering…" : "Starting the speech engine…";
-                result = await Engine.SynthesizeAsync(request);
+                result = await SynthesizeOnceAsync(key, request, baseline);
             }
             catch (Exception e) when (e is EngineException or InvalidOperationException or IOException or System.Net.Http.HttpRequestException)
             {
                 Status = "Render failed: " + e.Message;
-                if (!quiet) Dialog.ShowError(_window, "Render failed", e.Message);
+                if (!quiet) MessageDialog.ShowError(_window, "Render failed", e.Message);
                 return null;
             }
             finally
@@ -866,11 +892,35 @@ public sealed partial class MainViewModel : ObservableObject
         return result;
     }
 
+    /// <summary>
+    /// Joins a render of the same thing that is still running. Pressing Play during a live render would otherwise
+    /// make the engine write the file a second time, which fails once it is playing.
+    /// </summary>
+    private async Task<SynthesisResult> SynthesizeOnceAsync(string key, SynthesisRequest request, bool baseline)
+    {
+        if (_running.TryGetValue((key, true), out var running) || (!baseline && _running.TryGetValue((key, false), out running)))
+            return await running;
+        var task = Engine.SynthesizeAsync(request);
+        _running[(key, baseline)] = task;
+        try
+        {
+            return await task;
+        }
+        finally
+        {
+            _running.Remove((key, baseline));
+        }
+    }
+
     private void RenderCommandsChanged()
     {
         PlayCommand.NotifyCanExecuteChanged();
         PlayBaselineCommand.NotifyCanExecuteChanged();
         ExportSampleCommand.NotifyCanExecuteChanged();
+        DuplicateSampleCommand.NotifyCanExecuteChanged();
+        DeleteSampleCommand.NotifyCanExecuteChanged();
+        MoveSampleCommand.NotifyCanExecuteChanged();
+        ToggleEditTextCommand.NotifyCanExecuteChanged();
     }
 
     private bool HasSample() => SelectedSample is not null;
@@ -953,7 +1003,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception e) when (e is EngineException or InvalidOperationException or IOException)
         {
-            Dialog.ShowError(_window, "Export failed", e.Message);
+            MessageDialog.ShowError(_window, "Export failed", e.Message);
             Status = "Export failed";
         }
     }
@@ -964,7 +1014,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (Project.Samples.Count == 0) return;
         if (ProjectPath is null && !Path.IsPathRooted(Project.ExportFolder))
         {
-            if (Dialog.Show(_window, "Save the project first",
+            if (MessageDialog.Show(_window, "Save the project first",
                     $"Exports go to the “{Project.ExportFolder}” folder next to the project file, so the project needs saving first.",
                     "Save", "Cancel") != 0 || !Save())
                 return;
@@ -982,7 +1032,7 @@ public sealed partial class MainViewModel : ObservableObject
             string folder = Exporter.ExportFolder(Project, ProjectPath);
             int warnings = results.Sum(r => r.Result.Warnings.Count);
             Status = $"Exported {results.Count} sample(s) to {folder}";
-            if (Dialog.Show(_window, "Export complete",
+            if (MessageDialog.Show(_window, "Export complete",
                     $"Exported {results.Count} sample(s) as {Project.ExportFormat.ToUpperInvariant()} to\n{folder}" +
                     (warnings > 0 ? $"\n\n{warnings} pronunciation warning(s); check words underlined in red." : ""),
                     "Open folder", "Close") == 0)
@@ -990,7 +1040,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception e) when (e is EngineException or InvalidOperationException or IOException or ArgumentException)
         {
-            Dialog.ShowError(_window, "Export failed", e.Message);
+            MessageDialog.ShowError(_window, "Export failed", e.Message);
             Status = "Export failed";
         }
     }
@@ -1028,7 +1078,7 @@ public sealed partial class MainViewModel : ObservableObject
                                        or System.Runtime.InteropServices.COMException)
         {
             Status = "Could not use the recording";
-            Dialog.ShowError(_window, "Could not use the recording", e.Message);
+            MessageDialog.ShowError(_window, "Could not use the recording", e.Message);
         }
     }
 
@@ -1036,7 +1086,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private bool EnsureSavedForVoices() =>
         ProjectPath is not null ||
-        (Dialog.Show(_window, "Save the project first",
+        (MessageDialog.Show(_window, "Save the project first",
              $"Voice clips are kept in a “{ProjectVoice.Folder}” folder next to the project file, so the project needs saving first.",
              "Save", "Cancel") == 0 && Save());
 
@@ -1046,7 +1096,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (!Engine.Runtime.IsLargeQwenEnabled)
         {
-            Dialog.Show(_window, "Voice design needs the 1.7B model",
+            MessageDialog.Show(_window, "Voice design needs the 1.7B model",
                 "Designing a voice uses Qwen's 1.7B voice design model. Enable the 1.7B model in Settings (it needs an NVIDIA GPU to be quick), then try again.", "OK");
             return;
         }
@@ -1136,7 +1186,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (voice is null) return;
         var users = Project.Samples.Where(x => x.Voice == voice.VoiceId).ToList();
-        if (users.Count > 0 && Dialog.Show(_window, $"Remove “{voice.Name}”?",
+        if (users.Count > 0 && MessageDialog.Show(_window, $"Remove “{voice.Name}”?",
                 $"{users.Count} sample(s) use this voice; they will go back to the project default voice.", "Remove", "Cancel") != 0)
             return;
         foreach (var x in users) x.Voice = null;
@@ -1155,7 +1205,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
         if (ProjectPath is null &&
-            (Dialog.Show(_window, "Save the project first",
+            (MessageDialog.Show(_window, "Save the project first",
                  $"Recordings are kept in a “{ReferenceRecordings.RecordingsFolder}” folder next to the project file, so the project needs saving first.",
                  "Save", "Cancel") != 0 || !Save()))
             return;
@@ -1170,7 +1220,7 @@ public sealed partial class MainViewModel : ObservableObject
                  (s.Text.Contains('\n') ? ". Note: a recording is only followed on single-line text." : ".");
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasReference))]
     private void RemoveReference()
     {
         if (SelectedSample is { } s) s.ReferenceAudio = null;
@@ -1186,7 +1236,7 @@ public sealed partial class MainViewModel : ObservableObject
         else Player.Play(p);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasSample))]
     private void ToggleEditText() => IsEditingText = !IsEditingText && SelectedSample is not null;
 
     // ------------------------------------------------------------------ engine and help
@@ -1305,18 +1355,33 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ShowMcpSetup() => new McpWindow { Owner = _window }.ShowDialog();
+    private void ShowMcpSetup() => ConnectAgent(_window);
+
+    private static void ConnectAgent(Window owner) => new McpWindow { Owner = owner }.ShowDialog();
 
     [RelayCommand]
     private void ShowSettings()
     {
-        new SettingsWindow(Settings, Engine.Runtime) { Owner = _window }.ShowDialog();
+        List<SettingsFolder> folders = [new("Settings", AppSettings.FolderPath)];
+        if (!SamePath(Engine.Runtime.Root, AppSettings.FolderPath)) folders.Add(new("Speech runtime and voice models", Engine.Runtime.Root));
+        SettingsWindow.Show(_window, new SettingsOptions(
+            ThemeChanged: theme =>
+            {
+                Settings.Theme = theme;
+                Settings.Save();
+            },
+            ConnectAgent: ConnectAgent,
+            Sections: [new SettingsSection("Qwen voices", owner => QwenSettings.Create(owner, Engine.Runtime))],
+            Folders: folders));
         UpdateQwenModelOptions();
         if (SelectedSample is { } s) UpdateResultValidity(s); // enabling 1.7B changes what a 1.7B project renders with
     }
 
+    private static bool SamePath(string a, string b) =>
+        string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+
     [RelayCommand]
-    private void ShowGuide() => Dialog.ShowText(_window, "Speech reference", "Region properties, the phoneme set and the quick markup.", Guide.Full, 420);
+    private void ShowGuide() => MessageDialog.ShowText(_window, "Speech reference", "Region properties, the phoneme set and the quick markup.", Guide.Full, height: 480, width: 800);
 
     private void CleanRenderCache()
     {

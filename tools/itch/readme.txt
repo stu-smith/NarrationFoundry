@@ -46,11 +46,11 @@ Connecting a coding agent (MCP)
 
 NarrationFoundry.Mcp.exe, next to NarrationFoundry.exe, is an MCP server that
 lets a coding agent such as Claude Code create and edit projects and render
-audio. The MCP button in the app shows the exact command for this folder and
+audio. Tools > Connect an AI agent shows the exact command for this folder and
 can add it to Claude Code or Claude Desktop in one click.
 
-If you move this folder, use the MCP button again so the agent points at the
-new location.
+If you move this folder, use Connect an AI agent again so the agent points at
+the new location.
 
 Where things go
 ---------------

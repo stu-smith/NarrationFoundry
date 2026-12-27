@@ -53,9 +53,9 @@ up pronunciations and render audio.
   `{#reveal}` in markup) and its time is exported too, so a video's cuts can follow the script
   instead of hand-copied timings. Cues show as small flags in the designer.
 - **Markup import**: type annotated text such as `I didn't say *she* stole it.` and get a sample
-  with regions (see the reference under the book icon).
-- **Settings** (gear icon or Ctrl+,): light, dark or system theme, and links to the settings
-  and speech runtime folders.
+  with regions (see Help > Speech reference).
+- **Settings** (gear icon or Ctrl+,): light, dark or system theme, the larger Qwen model, and
+  links to the settings and speech runtime folders. Help > Keyboard shortcuts lists the keys.
 
 <img src="screenshots/voice-recording-dark.png" alt="The voice recorder, showing the text to read, the microphone level and a finished take" width="500">
 
@@ -106,8 +106,8 @@ dotnet publish src/NarrationFoundry.App -c Release -r win-x64 --self-contained -
 
 ## Connecting a coding agent (MCP)
 
-`NarrationFoundry.Mcp.exe` sits next to `NarrationFoundry.exe` and speaks MCP over stdio. The **MCP** button
-in the app shows the exact command for your install, and can add or remove the server for
+`NarrationFoundry.Mcp.exe` sits next to `NarrationFoundry.exe` and speaks MCP over stdio. **Connect an AI agent**,
+on the toolbar and in the Tools menu, shows the exact command for your install, and can add or remove the server for
 Claude Code and Claude Desktop in one click.
 
 <img src="screenshots/mcp-dark.png" alt="The Connect a coding agent dialog" width="400">

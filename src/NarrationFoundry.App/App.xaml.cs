@@ -126,7 +126,7 @@ public partial class App : Application
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        Dialog.ShowError(MainWindow, "Something went wrong", e.Exception.Message);
+        MessageDialog.ShowError(MainWindow, "Something went wrong", e.Exception.Message);
         e.Handled = true;
     }
 }

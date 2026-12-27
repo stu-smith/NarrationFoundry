@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using NarrationFoundry.App.Services;
 using NarrationFoundry.App.ViewModels;
@@ -54,11 +55,6 @@ public partial class MainWindow : Window
         AllowDrop = true;
         Drop += OnDrop;
 
-        Loaded += (_, _) =>
-        {
-            FitPitchView();
-            FitSamplesList();
-        };
     }
 
     /// <summary>
@@ -201,25 +197,110 @@ public partial class MainWindow : Window
             return;
         }
         _settings.Window = WindowPlacement.Get(this) ?? _settings.Window;
-        _settings.PitchViewHeight = PitchRow.ActualHeight;
-        _settings.SamplesListHeight = SamplesRow.ActualHeight;
-        _settings.LeftPaneWidth = LeftColumn.ActualWidth;
-        _settings.RightPaneWidth = RightColumn.ActualWidth;
+        // The sizes chosen, which a small window may be keeping from showing: see FitPanels.
+        _settings.PitchViewHeight = PitchRow.Height.Value;
+        _settings.SamplesListHeight = SamplesRow.Height.Value;
+        _settings.LeftPaneWidth = LeftColumn.Width.Value;
+        _settings.RightPaneWidth = RightColumn.Width.Value;
         _vm.Shutdown();
     }
 
-    /// <summary>Shrinks a restored pitch view height that would squeeze the designer below its minimum (e.g. on a smaller screen).</summary>
-    private void FitPitchView()
+    // ------------------------------------------------------------------ panel sizes
+
+    private void OnWorkspaceSizeChanged(object sender, SizeChangedEventArgs e) => FitPanels();
+
+    /// <summary>
+    /// The side panels, pitch view and samples list have fixed sizes, so in a small window they would push
+    /// something off the edge. This caps them to leave the rest its minimum. The sizes the user chose stay in
+    /// Width and Height, and come back when there is room.
+    /// </summary>
+    private void FitPanels()
     {
-        double room = CentreGrid.ActualHeight - CentreGrid.RowDefinitions[0].MinHeight - CentreGrid.RowDefinitions[1].ActualHeight;
-        if (room > 0 && PitchRow.ActualHeight > room) PitchRow.Height = new GridLength(Math.Max(PitchRow.MinHeight, room));
+        double width = Workspace.ActualWidth - Workspace.Padding.Left - Workspace.Padding.Right;
+        double height = Workspace.ActualHeight - Workspace.Padding.Top - Workspace.Padding.Bottom;
+        const double splitter = 10;
+
+        double excess = Wanted(LeftColumn) + Wanted(RightColumn) + CentreColumn.MinWidth + 2 * splitter - width;
+        foreach (var column in new[] { RightColumn, LeftColumn })
+        {
+            double cut = Math.Clamp(excess, 0, Wanted(column) - column.MinWidth);
+            column.MaxWidth = cut > 0 ? Wanted(column) - cut : double.PositiveInfinity;
+            excess -= cut;
+        }
+        Cap(PitchRow, height - splitter - CentreGrid.RowDefinitions[0].MinHeight);
+        Cap(SamplesRow, height - splitter - LeftGrid.RowDefinitions[0].MinHeight);
+
+        static double Wanted(ColumnDefinition column) => Math.Max(column.Width.Value, column.MinWidth);
+        static void Cap(RowDefinition row, double room) =>
+            row.MaxHeight = row.Height.Value > room ? Math.Max(row.MinHeight, room) : double.PositiveInfinity;
     }
 
-    /// <summary>Shrinks a restored samples list height that would squeeze the project settings below their minimum.</summary>
-    private void FitSamplesList()
+    /// <summary>Once a splitter is dragged, the sizes on screen are the ones the user is choosing.</summary>
+    private void OnPanelDragStarted(object sender, DragStartedEventArgs e)
     {
-        double room = LeftGrid.ActualHeight - LeftGrid.RowDefinitions[0].MinHeight - LeftGrid.RowDefinitions[1].ActualHeight;
-        if (room > 0 && SamplesRow.ActualHeight > room) SamplesRow.Height = new GridLength(Math.Max(SamplesRow.MinHeight, room));
+        if (e.OriginalSource is not GridSplitter) return;
+        foreach (var column in new[] { LeftColumn, RightColumn })
+        {
+            if (double.IsPositiveInfinity(column.MaxWidth)) continue;
+            column.Width = new GridLength(column.ActualWidth);
+            column.MaxWidth = double.PositiveInfinity;
+        }
+        foreach (var row in new[] { PitchRow, SamplesRow })
+        {
+            if (double.IsPositiveInfinity(row.MaxHeight)) continue;
+            row.Height = new GridLength(row.ActualHeight);
+            row.MaxHeight = double.PositiveInfinity;
+        }
+    }
+
+    private void OnResetPanels(object sender, RoutedEventArgs e)
+    {
+        LeftColumn.Width = new GridLength(290);
+        RightColumn.Width = new GridLength(350);
+        PitchRow.Height = new GridLength(230);
+        SamplesRow.Height = new GridLength(300);
+        FitPanels();
+    }
+
+    // ------------------------------------------------------------------ menus and keys
+
+    private void OnFileMenuOpened(object sender, RoutedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource, sender)) return; // The recent list's own opening bubbles up to here.
+        RecentMenu.Items.Clear();
+        foreach (string path in _settings.RecentFiles)
+        {
+            var item = new MenuItem { Header = path.Replace("_", "__") };
+            item.Click += (_, _) => _vm.OpenPath(path);
+            RecentMenu.Items.Add(item);
+        }
+        RecentMenu.IsEnabled = RecentMenu.Items.Count > 0;
+    }
+
+    private void OnExit(object sender, RoutedEventArgs e) => Close();
+
+    private void OnExportMenu(object sender, RoutedEventArgs e)
+    {
+        var button = (Button)sender;
+        button.ContextMenu!.PlacementTarget = button;
+        button.ContextMenu.Placement = PlacementMode.Bottom;
+        button.ContextMenu.IsOpen = true;
+    }
+
+    private void OnHowItWorks(object sender, RoutedEventArgs e) => Help.ShowHowItWorks(this);
+
+    private void OnShortcuts(object sender, RoutedEventArgs e) => Help.ShowShortcuts(this);
+
+    private void OnAbout(object sender, RoutedEventArgs e) => Help.ShowAbout(this);
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        // Space plays, except where it types, ticks or picks something.
+        if (e.Key != Key.Space || Keyboard.Modifiers != ModifierKeys.None) return;
+        if (Keyboard.FocusedElement is TextBoxBase or ToggleButton or ComboBox or ComboBoxItem or MenuItem) return;
+        e.Handled = true;
+        if (!e.IsRepeat && _vm.PlayCommand.CanExecute(null)) _vm.PlayCommand.Execute(null);
     }
 
     protected override async void OnClosed(EventArgs e)

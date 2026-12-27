@@ -1,6 +1,6 @@
 # Bringing Narration Foundry into the suite
 
-Plan, December 2026. Phase 1 is done; phases 2 and 3 have not been started.
+Plan, December 2026. Phases 1 and 2 are done; phase 3 has not been started.
 
 ## The suite standard
 
@@ -142,7 +142,20 @@ the window, so the right one is cut off, as it was before.
 6. Add `RecentFiles` to `AppSettings`, filled from `LastProject` the first time, and added to on open and save.
 7. If startup fails before the window opens, show it and `Shutdown(1)`; `OnUnhandled` marks everything handled.
 
-## Phase 2: menus, toolbar, settings
+## Phase 2: menus, toolbar, settings (done)
+
+As planned below, and also:
+
+- The panels now fit a small window: they shrink to leave the text room, and go back to the chosen sizes when the
+  window grows. View has "Reset panel sizes". The least window height is 640.
+- Ctrl+D duplicates the sample. Space is left to a check box, list or menu that has the focus.
+- Pressing Play during a live render of the same text shares that render. It used to render twice, and could fail
+  because the file was already playing.
+- It needs version 0.2.0 of the library, which adds a several-line `MessageDialog.Prompt`, a size for `ShowText`,
+  and menu separators and spacing that follow the theme.
+
+For the release notes: **Ctrl+E now exports the sample; emphasis has moved to Ctrl+B.** Space plays. There is a
+menu bar, and the speech reference is under Help. The README's pictures need taking again, after phase 3.
 
 1. Add the menu bar, bound to the commands that exist. The app's own menus are:
    - **Sample:** New, Import markup…, Duplicate, Delete, Move up, Move down, Edit text, Attach, Record and Remove a reference reading

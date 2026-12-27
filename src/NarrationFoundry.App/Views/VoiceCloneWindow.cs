@@ -130,7 +130,7 @@ public sealed class VoiceCloneWindow : Window
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException
                                        or System.Runtime.InteropServices.COMException)
         {
-            Dialog.ShowError(this, "Could not use the recording", e.Message);
+            MessageDialog.ShowError(this, "Could not use the recording", e.Message);
         }
     }
 
