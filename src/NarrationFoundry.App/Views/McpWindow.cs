@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using NarrationFoundry.App.Services;
+using WindowFrame = WhiteLightRising.Foundry.WindowFrame;
 
 namespace NarrationFoundry.App.Views;
 
@@ -28,11 +29,10 @@ public sealed class McpWindow : Window
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        FontFamily = (FontFamily)FindResource("UiFont");
-        FontSize = 13;
+        FontSize = 12;
         SetResourceReference(BackgroundProperty, "PanelBrush");
         SetResourceReference(ForegroundProperty, "TextBrush");
-        TitleBar.Apply(this);
+        WindowFrame.Apply(this);
 
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 8) };
         panel.Children.Add(new TextBlock { Text = "Connect a coding agent", Style = (Style)FindResource("TitleText") });
@@ -133,7 +133,7 @@ public sealed class McpWindow : Window
             McpRegistrationState.Registered => ("Connected", "SuccessBrush", "Remove", false),
             McpRegistrationState.Elsewhere => ($"Set up for another copy of the app: {registration.Command ?? "unknown"}", "WarningBrush", "Update", true),
             McpRegistrationState.Unreadable => ($"Its settings file could not be read, so it is left alone: {configPath}", "DangerBrush", null, false),
-            _ => ("Not connected", "TextFaintBrush", "Add", true),
+            _ => ("Not connected", "FaintTextBrush", "Add", true),
         };
         if (unavailable is not null && registration.State == McpRegistrationState.NotRegistered)
             status = unavailable;
@@ -190,7 +190,7 @@ public sealed class McpWindow : Window
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(1),
         };
-        card.SetResourceReference(Border.BackgroundProperty, "Panel2Brush");
+        card.SetResourceReference(Border.BackgroundProperty, "PanelAltBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         return card;
     }

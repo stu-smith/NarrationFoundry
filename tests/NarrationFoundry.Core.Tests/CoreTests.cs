@@ -374,6 +374,41 @@ public class RecordingTests
     }
 }
 
+public class RecentProjectsTests
+{
+    [Fact]
+    public void The_newest_project_comes_first_and_only_once()
+    {
+        List<string> recent = [];
+        RecentProjects.Add(recent, @"C:\a.ttsproj");
+        RecentProjects.Add(recent, @"C:\b.ttsproj");
+        RecentProjects.Add(recent, @"C:\x\..\A.ttsproj");
+        Assert.Equal([@"C:\A.ttsproj", @"C:\b.ttsproj"], recent);
+    }
+
+    [Fact]
+    public void Only_ten_are_kept()
+    {
+        List<string> recent = [];
+        for (int i = 0; i < 12; i++) RecentProjects.Add(recent, $@"C:\{i}.ttsproj");
+        Assert.Equal(Enumerable.Range(2, 10).Reverse().Select(i => $@"C:\{i}.ttsproj"), recent);
+    }
+
+    [Fact]
+    public void The_last_project_of_older_settings_starts_the_list()
+    {
+        Assert.Equal([@"C:\old.ttsproj"], RecentProjects.Restore([], @"C:\old.ttsproj"));
+        Assert.Equal([@"C:\old.ttsproj"], RecentProjects.Restore(null, @"C:\old.ttsproj"));
+        Assert.Empty(RecentProjects.Restore([], null));
+    }
+
+    [Fact]
+    public void A_saved_list_keeps_its_order_without_blanks()
+    {
+        Assert.Equal([@"C:\a.ttsproj", @"C:\b.ttsproj"], RecentProjects.Restore([@"C:\a.ttsproj", null, " ", @"C:\b.ttsproj"], @"C:\old.ttsproj"));
+    }
+}
+
 public class EngineInfoTests
 {
     private static EngineInfo Parse(string json) =>

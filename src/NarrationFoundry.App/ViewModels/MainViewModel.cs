@@ -13,6 +13,8 @@ using NarrationFoundry.App.Views;
 using NarrationFoundry.Core;
 using NarrationFoundry.Core.Engine;
 using NarrationFoundry.Core.Model;
+using WhiteLightRising.Foundry;
+using SettingsWindow = NarrationFoundry.App.Views.SettingsWindow;
 
 namespace NarrationFoundry.App.ViewModels;
 
@@ -366,12 +368,38 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ------------------------------------------------------------------ project files
 
-    public void Initialize(string? path)
+    /// <summary>Opens the project at <paramref name="path"/>; without one, or if it will not load, asks how to start.</summary>
+    public void Start(string? path)
     {
-        if (path is not null && File.Exists(path) && TryLoad(path)) return;
-        if (Settings.LastProject is { } last && File.Exists(last) && TryLoad(last)) return;
-        SetProject(DemoProject.Create(), null);
-        Status = "Welcome! This example project shows what regions can do; press F5 to hear a sample.";
+        if (path is not null && TryLoad(path)) return;
+        LaunchDialog.Run(_window, FoundryApp.Narration, () => new LaunchOptions(
+            Blank: "One empty sample, ready for your script.",
+            Example: "Short samples that show what regions can do.",
+            Extension: ProjectFile.Extension,
+            Agent: "Let Claude Code or Claude Desktop direct the voice.",
+            Recent: Settings.RecentFiles), OpenChoice);
+    }
+
+    /// <summary>Acts on a choice from the launch screen; false to ask again.</summary>
+    private bool OpenChoice(LaunchChoice choice)
+    {
+        switch (choice.Action)
+        {
+            case LaunchAction.ExampleProject:
+                SetProject(DemoProject.Create(), null);
+                Status = "Welcome! This example project shows what regions can do; press F5 to hear a sample.";
+                return true;
+            case LaunchAction.OpenProject:
+                return PickProject() is { } picked && TryLoad(picked);
+            case LaunchAction.RecentProject:
+                return choice.Path is { } recent && TryLoad(recent);
+            case LaunchAction.ConnectAgent:
+                ShowMcpSetup();
+                return false;
+            default:
+                SetBlankProject();
+                return true;
+        }
     }
 
     private void SetProject(Project project, string? path)
@@ -405,7 +433,8 @@ public sealed partial class MainViewModel : ObservableObject
             var project = ProjectFile.Parse(text);
             SetProject(project, Path.GetFullPath(path));
             _diskText = text;
-            Settings.LastProject = ProjectPath;
+            RecentProjects.Add(Settings.RecentFiles, path);
+            Settings.Save();
             Status = $"Opened {Path.GetFileName(path)}";
             return true;
         }
@@ -433,7 +462,11 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void New()
     {
-        if (!ConfirmDiscard()) return;
+        if (ConfirmDiscard()) SetBlankProject();
+    }
+
+    private void SetBlankProject()
+    {
         var p = new Project();
         p.Samples.Add(new Sample { Name = "Sample 1" });
         SetProject(p, null);
@@ -444,9 +477,14 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Open()
     {
-        if (!ConfirmDiscard()) return;
+        if (ConfirmDiscard() && PickProject() is { } path) TryLoad(path);
+    }
+
+    /// <summary>Asks for a project file; null if cancelled.</summary>
+    private string? PickProject()
+    {
         var dlg = new OpenFileDialog { Filter = FileFilter, Title = "Open project" };
-        if (dlg.ShowDialog(_window) == true) TryLoad(dlg.FileName);
+        return dlg.ShowDialog(_window) == true ? dlg.FileName : null;
     }
 
     public void OpenPath(string path)
@@ -488,7 +526,8 @@ public sealed partial class MainViewModel : ObservableObject
             _undo.Record(_savedSnapshot);
             ProjectPath = Path.GetFullPath(path);
             IsDirty = false;
-            Settings.LastProject = ProjectPath;
+            RecentProjects.Add(Settings.RecentFiles, path);
+            Settings.Save();
             Status = $"Saved {Path.GetFileName(path)}";
             return true;
         }

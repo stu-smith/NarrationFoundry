@@ -9,6 +9,7 @@ using NarrationFoundry.App.Services;
 using NarrationFoundry.Core;
 using NarrationFoundry.Core.Engine;
 using NarrationFoundry.Core.Model;
+using WhiteLightRising.Foundry;
 
 namespace NarrationFoundry.App.Controls;
 
@@ -99,7 +100,7 @@ public sealed class AnnotatedTextView : FrameworkElement
     {
         Brush Res(string key) => (Brush)FindResource(key);
         TextBrush = Res("TextBrush");
-        DimBrush = Res("TextFaintBrush");
+        DimBrush = Res("FaintTextBrush");
         PhonemeBrush = Res("PhonemeBrush");
         AccentBrush = Res("AccentBrush");
         SelectionBrush = Res("TextSelectionBrush");
@@ -110,7 +111,7 @@ public sealed class AnnotatedTextView : FrameworkElement
         SelectedPen = FrozenPen(Res("MarkerBrush"), 1.5);
     }
 
-    private void OnThemeChanged()
+    private void OnThemeChanged(object? sender, EventArgs e)
     {
         LoadColours();
         InvalidateMeasure(); // the laid-out text carries its brush
@@ -159,10 +160,10 @@ public sealed class AnnotatedTextView : FrameworkElement
         LoadColours();
         Loaded += (_, _) =>
         {
-            ThemeManager.Changed += OnThemeChanged;
-            OnThemeChanged();
+            FoundryTheme.Changed += OnThemeChanged;
+            OnThemeChanged(null, EventArgs.Empty);
         };
-        Unloaded += (_, _) => ThemeManager.Changed -= OnThemeChanged;
+        Unloaded += (_, _) => FoundryTheme.Changed -= OnThemeChanged;
     }
 
     // ------------------------------------------------------------------ region tracking

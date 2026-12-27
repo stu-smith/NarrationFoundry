@@ -5,6 +5,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 using NarrationFoundry.App.Services;
 using NarrationFoundry.Core.Model;
+using WhiteLightRising.Foundry;
 
 namespace NarrationFoundry.App.Views;
 
@@ -35,11 +36,10 @@ public sealed class VoiceCloneWindow : Window
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        FontFamily = (FontFamily)FindResource("UiFont");
-        FontSize = 13;
+        FontSize = 12;
         SetResourceReference(BackgroundProperty, "PanelBrush");
         SetResourceReference(ForegroundProperty, "TextBrush");
-        TitleBar.Apply(this);
+        WindowFrame.Apply(this);
 
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         panel.Children.Add(new TextBlock { Text = Title, Style = (Style)FindResource("TitleText") });
@@ -48,7 +48,7 @@ public sealed class VoiceCloneWindow : Window
 
         var notice = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 10, 0, 0), BorderThickness = new Thickness(1) };
         notice.SetResourceReference(Border.BorderBrushProperty, "WarningBrush");
-        notice.SetResourceReference(Border.BackgroundProperty, "BgBrush");
+        notice.SetResourceReference(Border.BackgroundProperty, "WindowBrush");
         notice.Child = new TextBlock
         {
             TextWrapping = TextWrapping.Wrap, LineHeight = 19,
@@ -99,7 +99,7 @@ public sealed class VoiceCloneWindow : Window
     private void Update()
     {
         _source.Text = _clip is null ? "No recording yet" : Path.GetFileName(_clip);
-        _source.SetResourceReference(TextBlock.ForegroundProperty, _clip is null ? "TextDimBrush" : "TextBrush");
+        _source.SetResourceReference(TextBlock.ForegroundProperty, _clip is null ? "MutedTextBrush" : "TextBrush");
         _play.IsEnabled = _clip is not null;
         _keep.IsEnabled = _clip is not null && _consent.IsChecked == true;
     }

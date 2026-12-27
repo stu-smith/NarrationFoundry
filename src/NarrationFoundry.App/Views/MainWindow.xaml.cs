@@ -8,6 +8,8 @@ using NarrationFoundry.App.ViewModels;
 using NarrationFoundry.Core;
 using NarrationFoundry.Core.Engine;
 using NarrationFoundry.Core.Model;
+using WhiteLightRising.Foundry;
+using WindowPlacement = NarrationFoundry.App.Services.WindowPlacement;
 
 namespace NarrationFoundry.App.Views;
 
@@ -25,15 +27,17 @@ public partial class MainWindow : Window
 
     private readonly MainViewModel _vm;
     private readonly AppSettings _settings;
-    private readonly EngineService _engine = new(new RuntimeManager()) { InstallOnDemand = false };
+    private readonly EngineService _engine;
     private Sample? _editing;
     private bool _syncingEditor;
 
-    public MainWindow(AppSettings settings, string? startupPath)
+    /// <param name="engine">The window disposes of it when it closes.</param>
+    public MainWindow(AppSettings settings, EngineService engine)
     {
         _settings = settings;
+        _engine = engine;
         InitializeComponent();
-        TitleBar.Apply(this);
+        WindowFrame.Apply(this);
         _vm = new MainViewModel(this, _engine, _settings);
         DataContext = _vm;
 
@@ -50,15 +54,22 @@ public partial class MainWindow : Window
         AllowDrop = true;
         Drop += OnDrop;
 
-        Loaded += async (_, _) =>
+        Loaded += (_, _) =>
         {
             FitPitchView();
             FitSamplesList();
-            _vm.Initialize(startupPath);
-            SyncEditor();
-            Designer.Focus();
-            await _vm.StartEngineCommand.ExecuteAsync(null); // offer any downloads, then start in the background
         };
+    }
+
+    /// <summary>
+    /// Opens the project given on the command line, or asks how to start. Call once the window is showing.
+    /// The engine comes last, so that its offer to download never competes with the launch screen.
+    /// </summary>
+    public async Task StartAsync(string? path)
+    {
+        _vm.Start(path);
+        SyncEditor();
+        await _vm.StartEngineCommand.ExecuteAsync(null);
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -154,7 +165,7 @@ public partial class MainWindow : Window
                 Margin = new Thickness(0, 0, 4, 4),
                 MinWidth = 26,
                 FontFamily = (System.Windows.Media.FontFamily)FindResource("PhonemeFont"),
-                FontSize = 13,
+                FontSize = 12,
                 Focusable = false,
             };
             b.Click += (_, _) => InsertPhoneme(symbol);

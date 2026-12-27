@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using NarrationFoundry.App.Services;
 using NarrationFoundry.Core.Engine;
+using WhiteLightRising.Foundry;
 
 namespace NarrationFoundry.App.Views;
 
@@ -23,11 +24,10 @@ public sealed class SettingsWindow : Window
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        FontFamily = (System.Windows.Media.FontFamily)FindResource("UiFont");
-        FontSize = 13;
+        FontSize = 12;
         SetResourceReference(BackgroundProperty, "PanelBrush");
         SetResourceReference(ForegroundProperty, "TextBrush");
-        TitleBar.Apply(this);
+        WindowFrame.Apply(this);
 
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         panel.Children.Add(new TextBlock { Text = "Settings", Style = (Style)FindResource("TitleText") });
@@ -35,7 +35,7 @@ public sealed class SettingsWindow : Window
         // ---------------------------------------------------------------- appearance
         panel.Children.Add(new TextBlock { Text = "APPEARANCE", Style = (Style)FindResource("HeaderText"), Margin = new Thickness(0, 18, 0, 8) });
         var themes = new UniformGrid { Columns = 3 };
-        foreach (var (theme, label) in new[] { (AppTheme.System, "System"), (AppTheme.Light, "Light"), (AppTheme.Dark, "Dark") })
+        foreach (var (theme, label) in new[] { (ThemeChoice.System, "System"), (ThemeChoice.Light, "Light"), (ThemeChoice.Dark, "Dark") })
         {
             var radio = new RadioButton
             {
@@ -48,7 +48,7 @@ public sealed class SettingsWindow : Window
             themes.Children.Add(radio);
         }
         var segment = new Border { CornerRadius = new CornerRadius(7), Padding = new Thickness(3), Child = themes };
-        segment.SetResourceReference(Border.BackgroundProperty, "BgBrush");
+        segment.SetResourceReference(Border.BackgroundProperty, "WindowBrush");
         panel.Children.Add(segment);
         panel.Children.Add(new TextBlock
         {
@@ -108,11 +108,11 @@ public sealed class SettingsWindow : Window
         Content = panel;
     }
 
-    private void SetTheme(AppTheme theme)
+    private void SetTheme(ThemeChoice theme)
     {
         _settings.Theme = theme;
         _settings.Save();
-        ThemeManager.Apply(theme);
+        FoundryTheme.Apply(theme);
     }
 
     private void AddFolder(Panel panel, string label, string path)

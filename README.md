@@ -78,7 +78,10 @@ Requires Windows 10/11 and the [.NET 10 Desktop Runtime](https://dotnet.microsof
 dotnet run --project src/NarrationFoundry.App
 ```
 
-**First run.** On startup the app checks what the speech engine is missing and lists what it
+The app starts by asking whether to open a blank project, an example or a recent one. Give it a
+`.ttsproj` file on the command line to open that instead.
+
+**First run.** After that the app checks what the speech engine is missing and lists what it
 will download, with sizes, before fetching anything into `%LOCALAPPDATA%\NarrationFoundry\runtime`;
 nothing is installed system-wide.
 
@@ -165,6 +168,9 @@ per-line documents. The app talks to the engine over JSON lines on stdio (`worke
 | `src/NarrationFoundry.Mcp` | MCP server |
 | `engine/` | Python engine; `uv run pytest` runs its tests |
 | `tests/` | .NET unit tests (`dotnet test`) |
+
+The look, splash and launch screens come from the package
+[WhiteLightRising.Foundry.Desktop](https://github.com/stu-smith/FoundryDesktop), which the Foundry Suite's apps share.
 
 ## Licence
 

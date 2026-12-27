@@ -5,25 +5,79 @@ using NarrationFoundry.App.Services;
 using NarrationFoundry.App.Views;
 using NarrationFoundry.Core;
 using NarrationFoundry.Core.Engine;
+using WhiteLightRising.Foundry;
 
 namespace NarrationFoundry.App;
 
 public partial class App : Application
 {
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        DispatcherUnhandledException += OnUnhandled;
-        var settings = AppSettings.Load();
-        ThemeManager.Apply(settings.Theme);
         if (e.Args is [RecordingRequest.Switch, var request, ..])
         {
+            DispatcherUnhandledException += OnUnhandled;
+            LoadSettings();
             RunRecorder(request);
             return;
         }
-        var window = new MainWindow(settings, e.Args.FirstOrDefault());
-        MainWindow = window;
-        window.Show();
+
+        MainWindow window = null!;
+        var engine = new EngineService(new RuntimeManager()) { InstallOnDemand = false };
+        try
+        {
+            var settings = LoadSettings();
+            await FoundryStartup.RunAsync(FoundryApp.Narration, typeof(App).Assembly.GetName().Version!.ToString(3),
+            [
+                new StartupStep("Checking the speech engine…", _ => StartEngineIfSetUp(engine)),
+                new StartupStep("Opening the editor…", () => window = new MainWindow(settings, engine), 3),
+            ]);
+            MainWindow = window;
+            window.Show();
+            window.Activate();
+        }
+        catch (Exception ex)
+        {
+            // Without a window there is nothing to carry on with, and the process would stay, unseen.
+            MessageBox.Show($"Narration Foundry could not start.\n\n{ex.Message}", "Narration Foundry", MessageBoxButton.OK, MessageBoxImage.Error);
+            await engine.DisposeAsync();
+            Shutdown(1);
+            return;
+        }
+
+        DispatcherUnhandledException += OnUnhandled;
+        await window.StartAsync(e.Args.FirstOrDefault());
+    }
+
+    /// <summary>Reads the settings and puts the theme in place, which every window needs first.</summary>
+    private AppSettings LoadSettings()
+    {
+        var settings = AppSettings.Load();
+        FoundryTheme.Initialize(FoundryApp.Narration, settings.Theme, dark => Themes(dark ? "Dark" : "Light"));
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = Themes("Theme") });
+        return settings;
+    }
+
+    private static Uri Themes(string name) => new($"pack://application:,,,/Themes/{name}.xaml");
+
+    /// <summary>
+    /// Gives the engine a head start, without waiting for it: loading the model takes a while, and the toolbar
+    /// shows how it is getting on. An engine that is not set up is left for the main window, which asks first.
+    /// </summary>
+    private static async Task StartEngineIfSetUp(EngineService engine)
+    {
+        if (!await Task.Run(() => engine.Runtime.IsSetUp)) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await engine.GetAsync();
+            }
+            catch (Exception)
+            {
+                // The engine's state and log say what went wrong, and the main window tries again.
+            }
+        });
     }
 
     /// <summary>

@@ -1,17 +1,16 @@
 # Bringing Narration Foundry into the suite
 
-Plan, December 2026. Nothing here has been started in this repository. Do this third: it needs a menu bar and
-a rename of its theme colours.
+Plan, December 2026. Phase 1 is done; phases 2 and 3 have not been started.
 
 ## The suite standard
 
 The same text is in all five repositories' plans. Change it in all of them or not at all.
 
-**Shared code.** `whitelightrising/desktop` holds the `Foundry.Desktop` WPF library. `Sync-Foundry.ps1`
-copies it, as source, to `shared/Foundry.Desktop` in each app, which references that project. Source
-rather than a package or a path to a sibling repository, so that each app still builds from a plain clone
-and in CI, Music Foundry keeps to no NuGet packages, and Narration Foundry (GPL, public) carries the
-source of all it ships. Edit it in `whitelightrising`, never in a copy.
+**Shared code.** The `Foundry.Desktop` WPF library has a public repository of its own, `FoundryDesktop` (MIT, but
+for the apps' names and icons), and each app takes it from nuget.org as the package
+`WhiteLightRising.Foundry.Desktop`. Public, because Narration Foundry is GPL and must offer the source of what it is
+built from; on nuget.org, so that each app still builds from a plain clone and in CI. To try a change before it is
+published, build an app with `-p:FoundryDesktopSource=C:/git/FoundryDesktop`.
 
 **Names.** Promo Foundry, Music Foundry, Narration Foundry, SoundFX Foundry: always two words in
 anything a person reads. Executables, namespaces, settings folders, file extensions and MCP server names
@@ -89,21 +88,23 @@ for support, have the server write a file when asked to, not a window.
 | Export key | Ctrl+E means emphasis | Ctrl+E exports |
 
 Already built, tested, and used below: `FoundryApp`, `FoundryTheme`, `WindowFrame`, `FoundryStartup`,
-`FoundrySplash`, `LaunchDialog`. Still to build in `whitelightrising` (its plan, phase 2) before the phases
+`FoundrySplash`, `LaunchDialog`. Still to build in `FoundryDesktop` (the plan in `whitelightrising`, phase 2) before the phases
 here that need them: the shared settings, agent, About and message windows, the toolbar styles, and styles
 for the controls `Controls.xaml` does not cover yet.
 
 ## Licence
 
-This repository is public and GPL; `whitelightrising` is private. The copy in `shared/` puts the library's
-source here under the GPL too, which is what this app needs and is the owner's to grant. It also makes that
-code, the splash picture and the other apps' icons public. Add a line to the README saying what `shared/` is,
-and that the apps' names and icons are not licensed for other uses, if that is what is wanted.
+This repository is public and GPL. The shared library is public too, under the MIT licence, which the GPL allows. The
+apps' names and icons are not covered by it: `ASSETS.md` in `FoundryDesktop` says so.
 
-## Phase 1: theme, splash and launch screens
+## Phase 1: theme, splash and launch screens (done)
 
-1. Run `whitelightrising/desktop/Sync-Foundry.ps1 -App NarrationFoundry`. Add `shared/Foundry.Desktop` to
-   `NarrationFoundry.slnx` and reference it from `NarrationFoundry.App.csproj`.
+As planned below, except that the settings are read before the splash screen rather than as one of its steps, since
+the theme needs them; the app's box style is called `PanelBox`, as the shared `Card` is a different thing; and
+`SubtleToggle` was not used, so it has gone. Left for phase 2: at the smallest window size the panels are wider than
+the window, so the right one is cut off, as it was before.
+
+1. Reference the package `WhiteLightRising.Foundry.Desktop` from `NarrationFoundry.App.csproj`.
 2. **Theme.** Replace `ThemeManager` and `TitleBar` with `FoundryTheme` and `WindowFrame`, and rename the colours:
 
    | Here | Shared |

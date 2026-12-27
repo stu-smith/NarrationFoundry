@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using NarrationFoundry.App.Services;
+using WhiteLightRising.Foundry;
 
 namespace NarrationFoundry.App.Views;
 
@@ -68,18 +69,17 @@ public static class Dialog
             Width = extra is TextBox { AcceptsReturn: true } or TextBox { IsReadOnly: true } ? 640 : 460,
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = owner is null,
-            FontFamily = (FontFamily)app.FindResource("UiFont"),
-            FontSize = 13,
+            FontSize = 12,
         };
         w.SetResourceReference(Control.BackgroundProperty, "PanelBrush");
         w.SetResourceReference(Control.ForegroundProperty, "TextBrush");
-        TitleBar.Apply(w);
+        WindowFrame.Apply(w);
         int result = -1;
 
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         panel.Children.Add(new TextBlock { Text = title, Style = (Style)app.FindResource("TitleText"), Margin = new Thickness(0, 0, 0, 10) });
         var messageText = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, LineHeight = 19 };
-        messageText.SetResourceReference(TextBlock.ForegroundProperty, "TextDimBrush");
+        messageText.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
         panel.Children.Add(messageText);
         if (extra is not null)
         {

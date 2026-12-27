@@ -1,13 +1,21 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using NarrationFoundry.Core;
+using WhiteLightRising.Foundry;
 
 namespace NarrationFoundry.App.Services;
 
 /// <summary>Small per-user settings file (%APPDATA%\NarrationFoundry\settings.json).</summary>
 public sealed class AppSettings
 {
+    /// <summary>Projects opened or saved lately, newest first. Change it with <see cref="RecentProjects"/>.</summary>
+    public List<string> RecentFiles { get; set; } = [];
+
+    /// <summary>The only recent project, as earlier versions kept it. Read once, to start the list.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LastProject { get; set; }
+
     public bool AutoRender { get; set; } = true;
     public bool SnapToWords { get; set; } = true;
     public WindowBounds? Window { get; set; }
@@ -22,8 +30,8 @@ public sealed class AppSettings
     /// <summary>Height of the samples list below the project settings, set by the splitter above it.</summary>
     public double? SamplesListHeight { get; set; }
 
-    [JsonConverter(typeof(JsonStringEnumConverter<AppTheme>))]
-    public AppTheme Theme { get; set; } = AppTheme.System;
+    [JsonConverter(typeof(JsonStringEnumConverter<ThemeChoice>))]
+    public ThemeChoice Theme { get; set; } = ThemeChoice.System;
 
     /// <summary>The folder holding the settings file.</summary>
     public static string FolderPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NarrationFoundry");
@@ -39,7 +47,10 @@ public sealed class AppSettings
         try
         {
             string path = File.Exists(FilePath) ? FilePath : LegacyFilePath;
-            return File.Exists(path) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) ?? new() : new();
+            var settings = File.Exists(path) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) ?? new() : new();
+            settings.RecentFiles = RecentProjects.Restore(settings.RecentFiles, settings.LastProject);
+            settings.LastProject = null;
+            return settings;
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
         {

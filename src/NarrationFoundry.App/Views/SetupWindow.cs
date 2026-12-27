@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using NarrationFoundry.App.Services;
 using NarrationFoundry.Core.Engine;
+using WhiteLightRising.Foundry;
 
 namespace NarrationFoundry.App.Views;
 
@@ -58,11 +59,10 @@ public sealed class SetupWindow : Window
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        FontFamily = (FontFamily)FindResource("UiFont");
-        FontSize = 13;
+        FontSize = 12;
         SetResourceReference(BackgroundProperty, "PanelBrush");
         SetResourceReference(ForegroundProperty, "TextBrush");
-        TitleBar.Apply(this);
+        WindowFrame.Apply(this);
 
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         panel.Children.Add(new TextBlock { Text = Title, Style = (Style)FindResource("TitleText"), Margin = new Thickness(0, 0, 0, 10) });
@@ -72,7 +72,7 @@ public sealed class SetupWindow : Window
             TextWrapping = TextWrapping.Wrap,
             LineHeight = 19,
         };
-        intro.SetResourceReference(TextBlock.ForegroundProperty, "TextDimBrush");
+        intro.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
         panel.Children.Add(intro);
 
         var grid = new Grid { Margin = new Thickness(0, 16, 0, 0) };

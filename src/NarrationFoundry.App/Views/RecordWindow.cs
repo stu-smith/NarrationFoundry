@@ -8,6 +8,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using NarrationFoundry.App.Services;
 using NarrationFoundry.Core.Engine;
+using WhiteLightRising.Foundry;
 
 namespace NarrationFoundry.App.Views;
 
@@ -80,11 +81,10 @@ public sealed class RecordWindow : Window
         ShowInTaskbar = standalone;
         Topmost = standalone; // started from a coding agent: make sure the user sees it
         WindowStartupLocation = standalone ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
-        FontFamily = (FontFamily)FindResource("UiFont");
-        FontSize = 13;
+        FontSize = 12;
         SetResourceReference(BackgroundProperty, "PanelBrush");
         SetResourceReference(ForegroundProperty, "TextBrush");
-        TitleBar.Apply(this);
+        WindowFrame.Apply(this);
 
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         panel.Children.Add(new TextBlock { Text = "Record a reading", Style = (Style)FindResource("TitleText") });
@@ -101,7 +101,7 @@ public sealed class RecordWindow : Window
             BorderThickness = new Thickness(1),
             Child = new ScrollViewer { Content = script, MaxHeight = 280, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
         };
-        card.SetResourceReference(Border.BackgroundProperty, "BgBrush");
+        card.SetResourceReference(Border.BackgroundProperty, "WindowBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         panel.Children.Add(card);
 
@@ -112,7 +112,7 @@ public sealed class RecordWindow : Window
         _devices.DisplayMemberPath = nameof(Microphone.Name);
         mic.Children.Add(_devices);
         panel.Children.Add(mic);
-        _meterTrack.SetResourceReference(Border.BackgroundProperty, "ControlBrush");
+        _meterTrack.SetResourceReference(Border.BackgroundProperty, "PanelAltBrush");
         var meter = new Grid { Margin = new Thickness(90, 8, 0, 0) };
         meter.Children.Add(_meterTrack);
         meter.Children.Add(_meter);
@@ -133,7 +133,7 @@ public sealed class RecordWindow : Window
         _record.Click += (_, _) => ToggleRecording();
         panel.Children.Add(_record);
         panel.Children.Add(_clock);
-        _status.SetResourceReference(TextBlock.ForegroundProperty, "TextDimBrush");
+        _status.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
         panel.Children.Add(_status);
 
         // The voice following the take, as closely as chosen.
@@ -219,7 +219,7 @@ public sealed class RecordWindow : Window
     private TextBlock Dim(string text, double top, double bottom)
     {
         var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, bottom) };
-        t.SetResourceReference(TextBlock.ForegroundProperty, "TextDimBrush");
+        t.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
         return t;
     }
 
@@ -228,7 +228,7 @@ public sealed class RecordWindow : Window
     private void SetStatus(string text, bool warning = false)
     {
         _status.Text = text;
-        _status.SetResourceReference(TextBlock.ForegroundProperty, warning ? "WarningBrush" : "TextDimBrush");
+        _status.SetResourceReference(TextBlock.ForegroundProperty, warning ? "WarningBrush" : "MutedTextBrush");
     }
 
     // ------------------------------------------------------------------ microphone

@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using NarrationFoundry.App.Services;
 using NarrationFoundry.Core.Engine;
+using WhiteLightRising.Foundry;
 
 namespace NarrationFoundry.App.Controls;
 
@@ -57,8 +58,8 @@ public sealed class ProsodyView : FrameworkElement
     {
         Brush Res(string key) => (Brush)FindResource(key);
         WaveBrush = Res("WaveBrush");
-        LabelBrush = Res("TextDimBrush");
-        FaintBrush = Res("TextFaintBrush");
+        LabelBrush = Res("MutedTextBrush");
+        FaintBrush = Res("FaintTextBrush");
         GuessBrush = Res("DangerBrush");
         GridPen = FrozenPen(Res("GridLineBrush"), 1);
         WordPen = FrozenPen(Res("WordLineBrush"), 1);
@@ -73,7 +74,7 @@ public sealed class ProsodyView : FrameworkElement
         PlayheadPen = FrozenPen(Res("MarkerBrush"), 1.5);
     }
 
-    private void OnThemeChanged()
+    private void OnThemeChanged(object? sender, EventArgs e)
     {
         LoadColours();
         InvalidateVisual();
@@ -100,10 +101,10 @@ public sealed class ProsodyView : FrameworkElement
         LoadColours();
         Loaded += (_, _) =>
         {
-            ThemeManager.Changed += OnThemeChanged;
-            OnThemeChanged();
+            FoundryTheme.Changed += OnThemeChanged;
+            OnThemeChanged(null, EventArgs.Empty);
         };
-        Unloaded += (_, _) => ThemeManager.Changed -= OnThemeChanged;
+        Unloaded += (_, _) => FoundryTheme.Changed -= OnThemeChanged;
     }
 
     private FormattedText Text(string s, double size, Brush brush) =>

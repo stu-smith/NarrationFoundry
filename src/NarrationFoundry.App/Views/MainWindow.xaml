@@ -5,8 +5,8 @@
         xmlns:vm="clr-namespace:NarrationFoundry.App.ViewModels"
         x:Name="Root"
         Title="{Binding Title}" Width="1440" Height="880" MinWidth="1000" MinHeight="620"
-        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
-        FontFamily="{StaticResource UiFont}" FontSize="13"
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
+        FontSize="12"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
 
     <Window.Resources>
@@ -39,9 +39,9 @@
                                 <Image Source="{Binding Flag}" Width="18" Height="12" Margin="0,0,5,0" VerticalAlignment="Center"
                                        Visibility="{Binding Flag, Converter={StaticResource VisibleIfSet}}" />
                                 <TextBlock Text="{Binding GenderSymbol}" FontFamily="Segoe UI Symbol" FontSize="12" Margin="0,0,5,0"
-                                           Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center"
                                            Visibility="{Binding GenderSymbol, Converter={StaticResource VisibleIfSet}}" />
-                                <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="{DynamicResource TextDimBrush}"
+                                <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="{DynamicResource MutedTextBrush}"
                                            TextTrimming="CharacterEllipsis" MaxWidth="320" VerticalAlignment="Center" ToolTip="{Binding Description}" />
                             </StackPanel>
                         </StackPanel>
@@ -58,12 +58,6 @@
                 </DataTemplate>
             </c:ComboTemplates.Selected>
         </c:ComboTemplates>
-
-        <!-- Toolbar button: icon + label. -->
-        <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource SubtleButton}">
-            <Setter Property="Margin" Value="1,0" />
-            <Setter Property="Padding" Value="9,6" />
-        </Style>
 
         <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource HeaderText}" />
 
@@ -132,11 +126,11 @@
                     </Border>
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="Narration Foundry" FontWeight="SemiBold" FontSize="13" />
-                        <TextBlock Text="{Binding ProjectFileLabel}" Foreground="{DynamicResource TextFaintBrush}" FontSize="11" MaxWidth="260" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProjectFileLabel}" />
+                        <TextBlock Text="{Binding ProjectFileLabel}" Foreground="{DynamicResource FaintTextBrush}" FontSize="11" MaxWidth="260" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProjectFileLabel}" />
                     </StackPanel>
                 </StackPanel>
 
-                <Border Style="{StaticResource VSeparator}" DockPanel.Dock="Left" />
+                <Border Style="{StaticResource ToolDivider}" DockPanel.Dock="Left" />
                 <Button Style="{StaticResource ToolButton}" Command="{Binding NewCommand}" ToolTip="New project (Ctrl+N)" DockPanel.Dock="Left">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" />
                 </Button>
@@ -149,14 +143,14 @@
                 <Button Style="{StaticResource ToolButton}" Command="{Binding SaveAsCommand}" ToolTip="Save as (Ctrl+Shift+S)" DockPanel.Dock="Left">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE792;" />
                 </Button>
-                <Border Style="{StaticResource VSeparator}" DockPanel.Dock="Left" />
+                <Border Style="{StaticResource ToolDivider}" DockPanel.Dock="Left" />
                 <Button Style="{StaticResource ToolButton}" Command="{Binding UndoCommand}" ToolTip="Undo (Ctrl+Z)" DockPanel.Dock="Left">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE7A7;" />
                 </Button>
                 <Button Style="{StaticResource ToolButton}" Command="{Binding RedoCommand}" ToolTip="Redo (Ctrl+Y)" DockPanel.Dock="Left">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE7A6;" />
                 </Button>
-                <Border Style="{StaticResource VSeparator}" DockPanel.Dock="Left" />
+                <Border Style="{StaticResource ToolDivider}" DockPanel.Dock="Left" />
 
                 <Button Style="{StaticResource AccentButton}" Command="{Binding PlayCommand}" DockPanel.Dock="Left" Margin="4,0" Padding="14,6"
                         ToolTip="Render and play the sample (F5)">
@@ -194,7 +188,7 @@
                         <TextBlock Text="A/B" Margin="7,0,0,0" />
                     </StackPanel>
                 </Button>
-                <Border Style="{StaticResource VSeparator}" DockPanel.Dock="Left" />
+                <Border Style="{StaticResource ToolDivider}" DockPanel.Dock="Left" />
                 <Button Style="{StaticResource ToolButton}" Command="{Binding ExportSampleCommand}" DockPanel.Dock="Left" ToolTip="Export this sample to an audio file">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xEDE1;" />
@@ -222,12 +216,12 @@
                     </StackPanel>
                 </Button>
                 <Button x:Name="EnginePill" DockPanel.Dock="Right" Margin="0,0,8,0" Padding="10,4" Command="{Binding ShowEngineLogCommand}"
-                        Background="{DynamicResource Panel2Brush}" BorderBrush="{DynamicResource BorderStrongBrush}" ToolTip="Speech engine status (click for the log)">
+                        Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" ToolTip="Speech engine status (click for the log)">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="8" Height="8" VerticalAlignment="Center">
                             <Ellipse.Style>
                                 <Style TargetType="Ellipse">
-                                    <Setter Property="Fill" Value="{DynamicResource TextFaintBrush}" />
+                                    <Setter Property="Fill" Value="{DynamicResource FaintTextBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Engine.State}" Value="Ready">
                                             <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
@@ -250,7 +244,7 @@
                 </Button>
             </DockPanel>
         </Border>
-        <ProgressBar Grid.Row="0" VerticalAlignment="Bottom" IsIndeterminate="True"
+        <ProgressBar Grid.Row="0" Height="3" VerticalAlignment="Bottom" IsIndeterminate="True"
                      Visibility="{Binding EngineBusy, Converter={StaticResource Visible}}" />
 
         <!-- ============================================================ main area -->
@@ -272,7 +266,7 @@
                 </Grid.RowDefinitions>
 
                 <!-- project settings and lexicon -->
-                <Border Style="{StaticResource Card}">
+                <Border Style="{StaticResource PanelBox}">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Top" Style="{StaticResource HeaderText}" Text="PROJECT" Margin="16,12,16,6" />
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,0,16,12">
@@ -304,7 +298,7 @@
                                                         Command="{Binding DataContext.PlayVoiceCommand, ElementName=Root}" CommandParameter="{Binding}">
                                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="11" />
                                                 </Button>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding KindLabel}" Foreground="{DynamicResource TextDimBrush}" FontSize="12"
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding KindLabel}" Foreground="{DynamicResource MutedTextBrush}" FontSize="12"
                                                            VerticalAlignment="Center" Margin="6,0,4,0" ToolTip="{Binding Description}" />
                                                 <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="Voice name" />
                                             </DockPanel>
@@ -380,10 +374,10 @@
                 <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Rows" />
 
                 <!-- samples -->
-                <Border Grid.Row="2" Style="{StaticResource Card}">
+                <Border Grid.Row="2" Style="{StaticResource PanelBox}">
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="16,12,16,2">
-                            <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextFaintBrush}" FontSize="12" VerticalAlignment="Center"
+                            <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource FaintTextBrush}" FontSize="12" VerticalAlignment="Center"
                                        Text="{Binding Project.Samples.Count}" />
                             <TextBlock Style="{StaticResource HeaderText}" Text="SAMPLES" Margin="0" VerticalAlignment="Center" />
                         </DockPanel>
@@ -415,11 +409,11 @@
                                 <DataTemplate>
                                     <StackPanel Margin="4,0,0,0">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextFaintBrush}" FontSize="11" VerticalAlignment="Center"
+                                            <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource FaintTextBrush}" FontSize="11" VerticalAlignment="Center"
                                                        Text="{Binding Regions.Count, StringFormat={}{0} ◆}" ToolTip="Regions" />
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                         </DockPanel>
-                                        <TextBlock Text="{Binding Text, Converter={StaticResource FirstLine}}" Foreground="{DynamicResource TextDimBrush}"
+                                        <TextBlock Text="{Binding Text, Converter={StaticResource FirstLine}}" Foreground="{DynamicResource MutedTextBrush}"
                                                    FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </DataTemplate>
@@ -439,15 +433,15 @@
                     <RowDefinition x:Name="PitchRow" Height="230" MinHeight="140" />
                 </Grid.RowDefinitions>
 
-                <Border Style="{StaticResource Card}">
+                <Border Style="{StaticResource PanelBox}">
                     <DockPanel>
                         <!-- designer header -->
                         <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="16,10,10,10">
                             <DockPanel>
                                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                                    <CheckBox Content="Snap to words" IsChecked="{Binding SnapToWords}" Margin="0,0,14,0" Foreground="{DynamicResource TextDimBrush}"
+                                    <CheckBox Content="Snap to words" IsChecked="{Binding SnapToWords}" Margin="0,0,14,0"
                                               ToolTip="Selections and region edges snap to whole words (hold Alt to override)" />
-                                    <CheckBox Content="Live render" IsChecked="{Binding AutoRender}" Margin="0,0,12,0" Foreground="{DynamicResource TextDimBrush}"
+                                    <CheckBox Content="Live render" IsChecked="{Binding AutoRender}" Margin="0,0,12,0"
                                               ToolTip="Re-render automatically after each change, so phonemes and pitch stay current" />
                                     <ToggleButton IsChecked="{Binding IsEditingText}" Padding="10,5" ToolTip="Edit the text (F2); regions follow the words they cover">
                                         <StackPanel Orientation="Horizontal">
@@ -458,7 +452,7 @@
                                 </StackPanel>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding SelectedSample.Name}" Style="{StaticResource TitleText}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Foreground="{DynamicResource TextFaintBrush}" FontSize="12" Margin="0,2,0,0" Text="Select text, then right-click (or Ctrl+R) to add a region. Click a region to edit it." />
+                                    <TextBlock Foreground="{DynamicResource FaintTextBrush}" FontSize="12" Margin="0,2,10,0" TextTrimming="CharacterEllipsis" Text="Select text, then right-click (or Ctrl+R) to add a region. Click a region to edit it." />
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -483,7 +477,7 @@
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                      VerticalContentAlignment="Top" FontSize="22" Padding="22,18" BorderThickness="0" Background="Transparent"
                                      TextChanged="OnEditorTextChanged" />
-                            <TextBlock Visibility="{Binding IsEditingText, Converter={StaticResource Visible}}" Foreground="{DynamicResource TextFaintBrush}"
+                            <TextBlock Visibility="{Binding IsEditingText, Converter={StaticResource Visible}}" Foreground="{DynamicResource FaintTextBrush}"
                                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,10" FontSize="12"
                                        Text="Editing text. Regions stay attached to their words. Press F2 or Esc when done." />
                         </Grid>
@@ -493,21 +487,21 @@
                 <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Rows" />
 
                 <!-- prosody / playback -->
-                <Border Grid.Row="2" Style="{StaticResource Card}">
+                <Border Grid.Row="2" Style="{StaticResource PanelBox}">
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="16,10,12,0">
                             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                                <TextBlock Foreground="{DynamicResource TextFaintBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"
+                                <TextBlock Foreground="{DynamicResource FaintTextBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"
                                            Visibility="{Binding Result.F0Reference, Converter={StaticResource VisibleIfSet}}">
                                     <Run Text="•••" Foreground="{DynamicResource ReferencePitchBrush}" /><Run Text=" your reading" />
                                 </TextBlock>
-                                <TextBlock Foreground="{DynamicResource TextFaintBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                                <TextBlock Foreground="{DynamicResource FaintTextBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
                                     <Run Text="┄ predicted" />
                                     <Run Text="  ━ " Foreground="{DynamicResource AccentBrush}" /><Run Text="after edits" />
                                 </TextBlock>
                             </StackPanel>
                             <TextBlock Style="{StaticResource HeaderText}" Text="PITCH AND TIMING" Margin="0" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding ResultSummary}" Foreground="{DynamicResource TextFaintBrush}" FontSize="12" Margin="14,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding ResultSummary}" Foreground="{DynamicResource FaintTextBrush}" FontSize="12" Margin="14,0,8,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             <TextBlock Text="  · out of date" Foreground="{DynamicResource WarningBrush}" FontSize="12" VerticalAlignment="Center"
                                        Visibility="{Binding IsResultStale, Converter={StaticResource Visible}}" />
                             <TextBlock Text="  · rendering…" Foreground="{DynamicResource AccentBrush}" FontSize="12" VerticalAlignment="Center"
@@ -525,7 +519,7 @@
             <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" />
 
             <!-- right: properties -->
-            <Border Grid.Column="4" Style="{StaticResource Card}">
+            <Border Grid.Column="4" Style="{StaticResource PanelBox}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,6,18,16">
                     <StackPanel>
 
@@ -580,10 +574,10 @@
                                     </MultiBinding>
                                 </TextBlock.Text>
                             </TextBlock>
-                            <TextBlock Foreground="{DynamicResource TextFaintBrush}" FontSize="12" Text="{Binding Summary}" TextWrapping="Wrap" />
+                            <TextBlock Foreground="{DynamicResource FaintTextBrush}" FontSize="12" Text="{Binding Summary}" TextWrapping="Wrap" />
                             <DockPanel Margin="0,8,0,0" Visibility="{Binding DataContext.IsQwenSample, ElementName=Root, Converter={StaticResource Visible}}">
-                                <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Foreground="{DynamicResource TextDimBrush}" FontSize="12" Margin="0,2,8,0" VerticalAlignment="Top" />
-                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}" FontSize="12"
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" Margin="0,2,8,0" VerticalAlignment="Top" />
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12"
                                            Text="Qwen voices read text, so phonemes, stress, pitch, contour, expressiveness, rate and energy are kept but not used (switch to a Kokoro voice for them). Fix a word with Say as." />
                             </DockPanel>
 
@@ -617,7 +611,7 @@
                             </DockPanel>
                             <WrapPanel x:Name="PhonemePalette" Margin="0,6,0,0" IsEnabled="{Binding DataContext.SampleCaps.Phonemes, ElementName=Root}" />
                             <DockPanel Margin="0,6,0,0">
-                                <TextBlock Text="Say as" VerticalAlignment="Center" Foreground="{DynamicResource TextDimBrush}" Width="70" />
+                                <TextBlock Text="Say as" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Width="70" />
                                 <TextBox Text="{Binding SayAs, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToEmpty}}"
                                          ToolTip="For Qwen voices, which read text rather than phonemes: a respelling said instead of the covered word(s), e.g. Chumley for Cholmondeley" />
                             </DockPanel>
@@ -627,7 +621,7 @@
                                         ToolTip="Use this pronunciation for the word everywhere in the project">
                                     <TextBlock Text="Add to lexicon" Foreground="{DynamicResource AccentBrush}" />
                                 </Button>
-                                <TextBlock Text="Stress" VerticalAlignment="Center" Foreground="{DynamicResource TextDimBrush}" Margin="0,0,10,0" />
+                                <TextBlock Text="Stress" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,10,0" />
                                 <ComboBox Width="150" HorizontalAlignment="Left" SelectedValuePath="Tag"
                                           IsEnabled="{Binding DataContext.SampleCaps.Stress, ElementName=Root}"
                                           SelectedValue="{Binding Stress, Converter={StaticResource DoubleToString}}"
@@ -680,9 +674,9 @@
                             <TextBox Text="{Binding Cue, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource NullToEmpty}}"
                                      ToolTip="A name such as reveal. The time this region's first word is spoken is exported as this cue in the word timings, for timing video to the script." />
 
-                            <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Left" Margin="-8,12,0,0" Foreground="{DynamicResource TextDimBrush}"
+                            <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Left" Margin="-8,12,0,0"
                                     Command="{Binding DataContext.ClearRegionPropertiesCommand, ElementName=Root}">
-                                <TextBlock Text="Clear all properties" />
+                                <TextBlock Text="Clear all properties" Foreground="{DynamicResource MutedTextBrush}" />
                             </Button>
                         </StackPanel>
 
@@ -800,11 +794,11 @@
                                 <DockPanel Margin="0,4,0,0" Visibility="{Binding DataContext.ReferenceMissing, ElementName=Root, Converter={StaticResource Visible}}">
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{DynamicResource WarningBrush}" FontSize="12" Margin="0,2,8,0" VerticalAlignment="Top" />
                                     <TextBlock Text="The recording can't be found. Attach it again, or move it back." TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextDimBrush}" FontSize="12" />
+                                               Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
                                 </DockPanel>
                                 <DockPanel Margin="0,10,0,0">
                                     <TextBlock Text="Timing" Width="70" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
-                                    <TextBlock DockPanel.Dock="Right" Width="40" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextDimBrush}"
+                                    <TextBlock DockPanel.Dock="Right" Width="40" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}"
                                                Text="{Binding ReferenceTiming, StringFormat={}{0:P0}}" />
                                     <Slider Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" SmallChange="0.05" LargeChange="0.25"
                                             Value="{Binding ReferenceTiming}" VerticalAlignment="Center"
@@ -812,7 +806,7 @@
                                 </DockPanel>
                                 <DockPanel Margin="0,6,0,0">
                                     <TextBlock Text="Pitch" Width="70" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
-                                    <TextBlock DockPanel.Dock="Right" Width="40" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextDimBrush}"
+                                    <TextBlock DockPanel.Dock="Right" Width="40" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}"
                                                Text="{Binding ReferencePitch, StringFormat={}{0:P0}}" />
                                     <Slider Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" SmallChange="0.05" LargeChange="0.25"
                                             Value="{Binding ReferencePitch}" VerticalAlignment="Center"
@@ -848,7 +842,7 @@
                                                             </MultiBinding>
                                                         </TextBlock.Text>
                                                     </TextBlock>
-                                                    <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource TextFaintBrush}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource FaintTextBrush}" FontSize="11" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </DockPanel>
                                         </Button>
@@ -863,7 +857,7 @@
                                     <DataTemplate>
                                         <DockPanel Margin="0,0,0,6">
                                             <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{DynamicResource WarningBrush}" FontSize="12" VerticalAlignment="Top" Margin="0,2,8,0" />
-                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}" FontSize="12" />
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
                                         </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -872,7 +866,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <TextBox Text="{Binding Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="{StaticResource PhonemeFont}"
-                                                 Background="Transparent" BorderThickness="0" Padding="0" Foreground="{DynamicResource TextFaintBrush}" FontSize="12"
+                                                 Background="Transparent" BorderThickness="0" Padding="0" Foreground="{DynamicResource FaintTextBrush}" FontSize="12"
                                                  ToolTip="Phonemes sent to the model" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -886,9 +880,9 @@
         <!-- ============================================================ status bar -->
         <Border Grid.Row="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="14,5">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource TextFaintBrush}" FontSize="12"
+                <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource FaintTextBrush}" FontSize="12"
                            Text="F5 play · F6 A/B · F2 edit text · Ctrl+R add region · Ctrl+E emphasise · Del delete" />
-                <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextDimBrush}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="600" />
+                <TextBlock Text="{Binding Status}" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="600" />
                 <TextBlock Text="{Binding HoverInfo}" Foreground="{DynamicResource TextBrush}" FontSize="12" Margin="24,0" TextTrimming="CharacterEllipsis"
                            FontFamily="{StaticResource PhonemeFont}" />
             </DockPanel>

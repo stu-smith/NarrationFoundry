@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using NarrationFoundry.App.Services;
 using NarrationFoundry.Core.Engine;
+using WhiteLightRising.Foundry;
 
 namespace NarrationFoundry.App.Views;
 
@@ -18,14 +19,14 @@ public sealed class EngineLogWindow : Window
         Height = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "PanelBrush");
-        TitleBar.Apply(this);
+        WindowFrame.Apply(this);
 
         var info = new TextBlock
         {
             Text = $"Runtime folder: {engine.Runtime.Root}\nEngine folder: {engine.Runtime.EngineDir}",
             Margin = new Thickness(0, 0, 0, 10),
         };
-        info.SetResourceReference(TextBlock.ForegroundProperty, "TextDimBrush");
+        info.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
         _box = new TextBox
         {
             IsReadOnly = true,
