@@ -30,7 +30,7 @@ progress, and nothing else:
 
 Colours that carry meaning in an editor (track roles, node ports, pitch curves) stay the app's own.
 
-**Startup.** Splash screen, at least three seconds, with real loading steps → main window → launch screen
+**Startup.** Splash screen, at least five seconds, with real loading steps → main window → launch screen
 over it: Blank project, Example project, Open a project, Open recent, Connect an AI agent. Closing
 the launch screen means a blank project. Cancelling a file picker, a project that will not load, or closing
 the agent window comes back to it. A project file on the command line gets the splash screen but not the
