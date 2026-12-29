@@ -100,6 +100,23 @@ public class WordTimingTests
         Assert.Contains("No cue", WordTimings.Find(f, "#nope").Error);
     }
 
+    [Theory]
+    [InlineData("Its play button, so", "play button", ",", new[] { "Its", "play button,", "so" })]
+    [InlineData("Its play button's so", "play button", "'s", new[] { "Its", "play button's", "so" })]
+    [InlineData("Its play button — so", "play button", "—", new[] { "Its", "play button —", "so" })]
+    public void Pronunciation_over_two_words_is_one_word_said_once(string text, string phrase, string after, string[] expected)
+    {
+        TokenTiming Tok(string t, double start, string source = "gold")
+        {
+            int a = text.IndexOf(t, StringComparison.Ordinal);
+            return new() { Text = t, Source = source, Start = start, End = start + 0.2, CharStart = a, CharEnd = a + t.Length };
+        }
+        var r = new SynthesisResult { Duration = 2, Tokens = [Tok("Its", 0.1), Tok(phrase, 0.4), Tok(after, 0.6, "punct"), Tok("so", 0.9)] };
+        var f = WordTimings.Build(new Sample { Name = "s", Text = text }, r, "s.wav");
+        Assert.Equal(expected, f.Words.Select(w => w.Text));
+        Assert.All(f.Words, w => Assert.Equal(w.Text, text[w.CharStart..w.CharEnd]));
+    }
+
     [Fact]
     public void Nth_occurrence()
     {

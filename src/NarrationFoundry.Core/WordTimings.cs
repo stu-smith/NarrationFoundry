@@ -76,7 +76,8 @@ public static partial class WordTimings
     /// <summary>
     /// Merges the engine's tokens into written words: tokens within one whitespace-separated chunk of
     /// the text (contractions, hyphenations, attached punctuation) become one word, whose text is that
-    /// chunk. A chunk with nothing spoken (a lone dash, say) is appended to the word before it.
+    /// chunk. A token over several chunks (a pronunciation given to "play button") makes them one word.
+    /// A chunk with nothing spoken (a lone dash, say) is appended to the word before it.
     /// </summary>
     public static WordTimingsFile Build(Sample sample, SynthesisResult result, string audioPath, string? contentKey = null)
     {
@@ -92,8 +93,13 @@ public static partial class WordTimings
         {
             var (a, b) = ChunkAround(text, tokens[i].CharStart!.Value);
             var group = new List<TokenTiming>();
-            while (i < tokens.Count && tokens[i].CharStart < b) group.Add(tokens[i++]);
-            b = Math.Max(b, group.Max(t => t.CharEnd!.Value));
+            while (i < tokens.Count && tokens[i].CharStart < b)
+            {
+                // A pronunciation over several words is one token: it takes in the rest of its last word's chunk too.
+                int end = tokens[i].CharEnd!.Value;
+                if (end > b) b = Math.Max(end, ChunkAround(text, end - 1).End);
+                group.Add(tokens[i++]);
+            }
             var spoken = group.Where(t => t.Source != "punct" && t.Start is not null && t.End is not null).ToList();
             int line = (spoken.Count > 0 ? spoken[0] : group[0]).Line ?? 0;
             string chunk = text[a..b];
