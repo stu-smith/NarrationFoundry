@@ -36,7 +36,8 @@ curve is measured from the demo's audio.
 | `sound-effects.sfxproj`, `sfx/` | SoundFX Foundry | Transitions and interface sounds (whooshes, ticks, clicks, swish-pops, a thump, a chime, the MCP link). |
 | `images/art/` | ComfyUI (Qwen Image 2.1), and externally | Background art, one per scene (`workflows/generate_images.py`). `hook`, `mcp`, `names`, `regions` and `video` were made externally; they are listed in the script's `EXTERNAL` and never regenerated. |
 | `images/art-standin/` | `make_assets.py` | Abstract backgrounds, used for any scene without generated art. |
-| `images/icons/`, `images/shots/`, `images/waves/` | `make_assets.py` | The icon (drawn from `AppIcon.svg`), the repository's screenshots and crops of them, the demos' waveforms. |
+| `images/icons/`, `images/waves/` | `make_assets.py` | The icon (drawn from `AppIcon.svg`) and the demos' waveforms. |
+| `images/shots/` | PromoFoundry's `tools/screenshots` | Screenshots of the app and details of them. |
 | `build_video.py` | Python | Writes `narration-foundry-promo.promoproj` and `timeline.json` from the narration's timings and the demos' data. |
 | `narration-foundry-promo.promoproj` | Promo Foundry | The video: one movie composition. Music is ducked under the voice by Promo Foundry, and the export is mastered to -14 LUFS. |
 | `workflows/` | | The scripts above, `render_narration.py`, `pitch.py`, `make_sfx.py`, `make_music.py`, `export_movie.py` and `mcp_client.py` (a small stdio MCP client they share). |

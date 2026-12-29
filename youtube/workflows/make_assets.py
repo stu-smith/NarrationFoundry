@@ -1,13 +1,12 @@
-"""Prepares the video's pictures: Narration Foundry's icon, the repository's screenshots and crops of them,
-waveforms drawn from the rendered demos, and stand-in backgrounds.
+"""Prepares the video's pictures: Narration Foundry's icon, waveforms drawn from the rendered demos, and stand-in
+backgrounds. The app's screenshots in ../images/shots are taken by PromoFoundry's tools/screenshots.
 
 Usage: python make_assets.py   (run render_narration.py first: the waveforms are drawn from ../audio/demo-*.wav)
-Writes ../images/icons, ../images/shots, ../images/waves and ../images/art-standin.
+Writes ../images/icons, ../images/waves and ../images/art-standin.
 """
 import math
 import pathlib
 import random
-import shutil
 import wave
 
 import numpy as np
@@ -18,12 +17,6 @@ ROOT = HERE.parent
 REPO = ROOT.parent
 IMAGES = ROOT / "images"
 AUDIO = ROOT / "audio"
-
-SHOTS = {"main-dark.png": "app-dark.png", "main-overlapping-light.png": "app-light.png", "mcp-dark.png": "mcp.png",
-         "voice-recording-dark.png": "recorder.png"}
-# Detail crops of the dark screenshot: name -> box
-CROPS = {"designer": (292, 88, 1054, 595), "pitch": (292, 605, 1054, 833), "samples": (12, 88, 280, 500),
-         "reading": (1066, 620, 1405, 830)}
 
 # The brand gradient: the icon's bubble, periwinkle to teal
 GRADIENT = [(157, 176, 255), (123, 147, 255), (63, 200, 201)]
@@ -68,16 +61,6 @@ def icons():
     out = IMAGES / "icons"
     out.mkdir(parents=True, exist_ok=True)
     icon(512).save(out / "app.png")
-
-
-def copy_shots():
-    out = IMAGES / "shots"
-    out.mkdir(parents=True, exist_ok=True)
-    for source, name in SHOTS.items():
-        shutil.copy(REPO / "screenshots" / source, out / name)
-    dark = Image.open(out / "app-dark.png").convert("RGB")
-    for name, crop in CROPS.items():
-        dark.crop(crop).save(out / f"crop-{name}.png")
 
 
 def read_wav(path):
@@ -165,7 +148,6 @@ def standin_art():
 
 if __name__ == "__main__":
     icons()
-    copy_shots()
     waves()
     standin_art()
     (IMAGES / "art").mkdir(exist_ok=True)
