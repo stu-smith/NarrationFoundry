@@ -48,7 +48,7 @@ state are remembered.
 | *the app's own* | Such as Composition and Layer, or Track and Randomize |
 | View | Zoom in, Zoom out, Fit, panels |
 | Tools | Connect an AI agent… |
-| Help | How it works, Keyboard shortcuts, About |
+| Help | How it works, Keyboard shortcuts, Contact us, About |
 
 **Toolbar.** Left: New, Open, Save | Undo, Redo | the app's own actions. Right: Export (the accent
 button) | Connect an AI agent | Settings. Segoe Fluent Icons, the same glyph for the same thing: New `E8A5`, Open `E838`,

@@ -203,6 +203,7 @@
                     <MenuItem Header="_Speech reference" Command="{Binding ShowGuideCommand}" />
                     <MenuItem Header="_Keyboard shortcuts" Click="OnShortcuts" />
                     <Separator />
+                    <MenuItem Header="_Contact us" Click="OnContact" />
                     <MenuItem Header="_About Narration Foundry" Click="OnAbout" />
                 </MenuItem>
             </Menu>

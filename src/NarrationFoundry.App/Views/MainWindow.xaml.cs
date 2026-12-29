@@ -291,6 +291,8 @@ public partial class MainWindow : Window
 
     private void OnShortcuts(object sender, RoutedEventArgs e) => Help.ShowShortcuts(this);
 
+    private void OnContact(object sender, RoutedEventArgs e) => ContactPage.Open(this);
+
     private void OnAbout(object sender, RoutedEventArgs e) => Help.ShowAbout(this);
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
