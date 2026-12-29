@@ -9,7 +9,7 @@ Regions can overlap freely, and their effects combine. Audio is generated on the
 The app also includes an **MCP server**, so a coding agent can create and edit projects, look
 up pronunciations and render audio.
 
-![Narration Foundry with a pronunciation region selected, showing the phoneme palette and the pitch and timing view](screenshots/main-dark.png)
+![Narration Foundry with the sample list, a line of text with its phonemes and a pronunciation region, the pitch and timing view, and the settings of the sample](screenshots/main-dark.png)
 
 ## Features
 
