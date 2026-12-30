@@ -1,0 +1,135 @@
+{
+  "sample": "09-beauchamp",
+  "audio": "09-beauchamp.wav",
+  "duration": 7.8,
+  "words": [
+    {
+      "text": "Number",
+      "start": 0.35,
+      "end": 0.575,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 6
+    },
+    {
+      "text": "nine.",
+      "start": 0.625,
+      "end": 0.95,
+      "line": 0,
+      "charStart": 7,
+      "charEnd": 12
+    },
+    {
+      "text": "Beauchamp?",
+      "start": 1.325,
+      "end": 1.925,
+      "line": 0,
+      "charStart": 13,
+      "charEnd": 23
+    },
+    {
+      "text": "This",
+      "start": 2.525,
+      "end": 2.675,
+      "line": 0,
+      "charStart": 24,
+      "charEnd": 28
+    },
+    {
+      "text": "grand",
+      "start": 2.725,
+      "end": 2.95,
+      "line": 0,
+      "charStart": 29,
+      "charEnd": 34
+    },
+    {
+      "text": "Norman",
+      "start": 3,
+      "end": 3.3,
+      "line": 0,
+      "charStart": 35,
+      "charEnd": 41
+    },
+    {
+      "text": "surname",
+      "start": 3.35,
+      "end": 3.675,
+      "line": 0,
+      "charStart": 42,
+      "charEnd": 49
+    },
+    {
+      "text": "means",
+      "start": 3.725,
+      "end": 3.925,
+      "line": 0,
+      "charStart": 50,
+      "charEnd": 55
+    },
+    {
+      "text": "beautiful",
+      "start": 3.975,
+      "end": 4.4,
+      "line": 0,
+      "charStart": 56,
+      "charEnd": 65
+    },
+    {
+      "text": "field.",
+      "start": 4.475,
+      "end": 4.825,
+      "line": 0,
+      "charStart": 66,
+      "charEnd": 72
+    },
+    {
+      "text": "But",
+      "start": 5.1,
+      "end": 5.2,
+      "line": 0,
+      "charStart": 73,
+      "charEnd": 76
+    },
+    {
+      "text": "you",
+      "start": 5.25,
+      "end": 5.325,
+      "line": 0,
+      "charStart": 77,
+      "charEnd": 80
+    },
+    {
+      "text": "say",
+      "start": 5.4,
+      "end": 5.575,
+      "line": 0,
+      "charStart": 81,
+      "charEnd": 84
+    },
+    {
+      "text": "it...",
+      "start": 5.625,
+      "end": 5.875,
+      "line": 0,
+      "charStart": 85,
+      "charEnd": 90
+    },
+    {
+      "text": "Beauchamp.",
+      "start": 6.425,
+      "end": 7.6,
+      "line": 0,
+      "charStart": 91,
+      "charEnd": 101
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.35,
+      "end": 7.6
+    }
+  ],
+  "cues": {},
+  "contentKey": "D748B8B21ABD521D"
+}

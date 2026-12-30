@@ -1,0 +1,55 @@
+{
+  "sample": "04-happisburgh-c",
+  "audio": "04-happisburgh-c.wav",
+  "duration": 3.275,
+  "words": [
+    {
+      "text": "The",
+      "start": 0.3,
+      "end": 0.35,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 3
+    },
+    {
+      "text": "locals",
+      "start": 0.4,
+      "end": 0.8,
+      "line": 0,
+      "charStart": 4,
+      "charEnd": 10
+    },
+    {
+      "text": "call",
+      "start": 0.85,
+      "end": 1.075,
+      "line": 0,
+      "charStart": 11,
+      "charEnd": 15
+    },
+    {
+      "text": "it...",
+      "start": 1.125,
+      "end": 1.275,
+      "line": 0,
+      "charStart": 16,
+      "charEnd": 21
+    },
+    {
+      "text": "Happisburgh.",
+      "start": 1.8,
+      "end": 3.025,
+      "line": 0,
+      "charStart": 22,
+      "charEnd": 34
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.3,
+      "end": 3.025
+    }
+  ],
+  "cues": {},
+  "contentKey": "F31E737AC36131C2"
+}

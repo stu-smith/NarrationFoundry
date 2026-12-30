@@ -1,0 +1,247 @@
+{
+  "sample": "00-intro",
+  "audio": "00-intro.wav",
+  "duration": 9.35,
+  "words": [
+    {
+      "text": "Britain",
+      "start": 0.325,
+      "end": 0.625,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 7
+    },
+    {
+      "text": "is",
+      "start": 0.675,
+      "end": 0.775,
+      "line": 0,
+      "charStart": 8,
+      "charEnd": 10
+    },
+    {
+      "text": "full",
+      "start": 0.825,
+      "end": 0.975,
+      "line": 0,
+      "charStart": 11,
+      "charEnd": 15
+    },
+    {
+      "text": "of",
+      "start": 1,
+      "end": 1.05,
+      "line": 0,
+      "charStart": 16,
+      "charEnd": 18
+    },
+    {
+      "text": "names",
+      "start": 1.1,
+      "end": 1.45,
+      "line": 0,
+      "charStart": 19,
+      "charEnd": 24
+    },
+    {
+      "text": "that",
+      "start": 1.475,
+      "end": 1.55,
+      "line": 0,
+      "charStart": 25,
+      "charEnd": 29
+    },
+    {
+      "text": "seem",
+      "start": 1.6,
+      "end": 1.8,
+      "line": 0,
+      "charStart": 30,
+      "charEnd": 34
+    },
+    {
+      "text": "designed",
+      "start": 1.85,
+      "end": 2.2,
+      "line": 0,
+      "charStart": 35,
+      "charEnd": 43
+    },
+    {
+      "text": "to",
+      "start": 2.225,
+      "end": 2.275,
+      "line": 0,
+      "charStart": 44,
+      "charEnd": 46
+    },
+    {
+      "text": "trip",
+      "start": 2.325,
+      "end": 2.525,
+      "line": 0,
+      "charStart": 47,
+      "charEnd": 51
+    },
+    {
+      "text": "you",
+      "start": 2.575,
+      "end": 2.65,
+      "line": 0,
+      "charStart": 52,
+      "charEnd": 55
+    },
+    {
+      "text": "up.",
+      "start": 2.7,
+      "end": 3.25,
+      "line": 0,
+      "charStart": 56,
+      "charEnd": 59
+    },
+    {
+      "text": "Here",
+      "start": 3.65,
+      "end": 3.825,
+      "line": 0,
+      "charStart": 60,
+      "charEnd": 64
+    },
+    {
+      "text": "are",
+      "start": 3.875,
+      "end": 3.925,
+      "line": 0,
+      "charStart": 65,
+      "charEnd": 68
+    },
+    {
+      "text": "ten",
+      "start": 3.975,
+      "end": 4.175,
+      "line": 0,
+      "charStart": 69,
+      "charEnd": 72
+    },
+    {
+      "text": "surnames",
+      "start": 4.25,
+      "end": 4.675,
+      "line": 0,
+      "charStart": 73,
+      "charEnd": 81
+    },
+    {
+      "text": "and",
+      "start": 4.7,
+      "end": 4.775,
+      "line": 0,
+      "charStart": 82,
+      "charEnd": 85
+    },
+    {
+      "text": "place",
+      "start": 4.825,
+      "end": 5.1,
+      "line": 0,
+      "charStart": 86,
+      "charEnd": 91
+    },
+    {
+      "text": "names",
+      "start": 5.15,
+      "end": 5.425,
+      "line": 0,
+      "charStart": 92,
+      "charEnd": 97
+    },
+    {
+      "text": "that",
+      "start": 5.45,
+      "end": 5.525,
+      "line": 0,
+      "charStart": 98,
+      "charEnd": 102
+    },
+    {
+      "text": "sound",
+      "start": 5.575,
+      "end": 5.8,
+      "line": 0,
+      "charStart": 103,
+      "charEnd": 108
+    },
+    {
+      "text": "nothing",
+      "start": 5.85,
+      "end": 6.15,
+      "line": 0,
+      "charStart": 109,
+      "charEnd": 116
+    },
+    {
+      "text": "like",
+      "start": 6.2,
+      "end": 6.35,
+      "line": 0,
+      "charStart": 117,
+      "charEnd": 121
+    },
+    {
+      "text": "they",
+      "start": 6.4,
+      "end": 6.5,
+      "line": 0,
+      "charStart": 122,
+      "charEnd": 126
+    },
+    {
+      "text": "look.",
+      "start": 6.55,
+      "end": 7.15,
+      "line": 0,
+      "charStart": 127,
+      "charEnd": 132
+    },
+    {
+      "text": "Let's",
+      "start": 7.6,
+      "end": 7.825,
+      "line": 0,
+      "charStart": 133,
+      "charEnd": 138
+    },
+    {
+      "text": "count",
+      "start": 7.875,
+      "end": 8.1,
+      "line": 0,
+      "charStart": 139,
+      "charEnd": 144
+    },
+    {
+      "text": "them",
+      "start": 8.125,
+      "end": 8.25,
+      "line": 0,
+      "charStart": 145,
+      "charEnd": 149
+    },
+    {
+      "text": "down!",
+      "start": 8.3,
+      "end": 9.125,
+      "line": 0,
+      "charStart": 150,
+      "charEnd": 155
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.325,
+      "end": 9.125
+    }
+  ],
+  "cues": {},
+  "contentKey": "F6743902537184B0"
+}

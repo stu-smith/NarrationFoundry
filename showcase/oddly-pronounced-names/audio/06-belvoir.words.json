@@ -1,0 +1,191 @@
+{
+  "sample": "06-belvoir",
+  "audio": "06-belvoir.wav",
+  "duration": 9.575,
+  "words": [
+    {
+      "text": "Number",
+      "start": 0.35,
+      "end": 0.575,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 6
+    },
+    {
+      "text": "six.",
+      "start": 0.65,
+      "end": 0.975,
+      "line": 0,
+      "charStart": 7,
+      "charEnd": 11
+    },
+    {
+      "text": "Belvoir?",
+      "start": 1.35,
+      "end": 1.85,
+      "line": 0,
+      "charStart": 12,
+      "charEnd": 20
+    },
+    {
+      "text": "It's",
+      "start": 2.425,
+      "end": 2.55,
+      "line": 0,
+      "charStart": 21,
+      "charEnd": 25
+    },
+    {
+      "text": "French",
+      "start": 2.6,
+      "end": 2.875,
+      "line": 0,
+      "charStart": 26,
+      "charEnd": 32
+    },
+    {
+      "text": "for",
+      "start": 2.925,
+      "end": 3,
+      "line": 0,
+      "charStart": 33,
+      "charEnd": 36
+    },
+    {
+      "text": "beautiful",
+      "start": 3.05,
+      "end": 3.475,
+      "line": 0,
+      "charStart": 37,
+      "charEnd": 46
+    },
+    {
+      "text": "view,",
+      "start": 3.525,
+      "end": 3.725,
+      "line": 0,
+      "charStart": 47,
+      "charEnd": 52
+    },
+    {
+      "text": "and",
+      "start": 3.775,
+      "end": 3.85,
+      "line": 0,
+      "charStart": 53,
+      "charEnd": 56
+    },
+    {
+      "text": "home",
+      "start": 3.9,
+      "end": 4.125,
+      "line": 0,
+      "charStart": 57,
+      "charEnd": 61
+    },
+    {
+      "text": "to",
+      "start": 4.175,
+      "end": 4.225,
+      "line": 0,
+      "charStart": 62,
+      "charEnd": 64
+    },
+    {
+      "text": "the",
+      "start": 4.25,
+      "end": 4.3,
+      "line": 0,
+      "charStart": 65,
+      "charEnd": 68
+    },
+    {
+      "text": "Dukes",
+      "start": 4.35,
+      "end": 4.625,
+      "line": 0,
+      "charStart": 69,
+      "charEnd": 74
+    },
+    {
+      "text": "of",
+      "start": 4.65,
+      "end": 4.7,
+      "line": 0,
+      "charStart": 75,
+      "charEnd": 77
+    },
+    {
+      "text": "Rutland.",
+      "start": 4.75,
+      "end": 5.575,
+      "line": 0,
+      "charStart": 78,
+      "charEnd": 86
+    },
+    {
+      "text": "But",
+      "start": 5.9,
+      "end": 6,
+      "line": 0,
+      "charStart": 87,
+      "charEnd": 90
+    },
+    {
+      "text": "forget",
+      "start": 6.05,
+      "end": 6.275,
+      "line": 0,
+      "charStart": 91,
+      "charEnd": 97
+    },
+    {
+      "text": "the",
+      "start": 6.3,
+      "end": 6.35,
+      "line": 0,
+      "charStart": 98,
+      "charEnd": 101
+    },
+    {
+      "text": "French.",
+      "start": 6.425,
+      "end": 6.875,
+      "line": 0,
+      "charStart": 102,
+      "charEnd": 109
+    },
+    {
+      "text": "It's...",
+      "start": 7.175,
+      "end": 7.525,
+      "line": 0,
+      "charStart": 110,
+      "charEnd": 117
+    },
+    {
+      "text": "Belvoir",
+      "start": 8.075,
+      "end": 8.375,
+      "line": 0,
+      "charStart": 118,
+      "charEnd": 125
+    },
+    {
+      "text": "Castle.",
+      "start": 8.425,
+      "end": 9.375,
+      "line": 0,
+      "charStart": 126,
+      "charEnd": 133
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.35,
+      "end": 9.375
+    }
+  ],
+  "cues": {},
+  "contentKey": "F247ABAC78A4C14C"
+}

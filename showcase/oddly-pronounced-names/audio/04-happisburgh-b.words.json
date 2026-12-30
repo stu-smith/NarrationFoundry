@@ -1,0 +1,111 @@
+{
+  "sample": "04-happisburgh-b",
+  "audio": "04-happisburgh-b.wav",
+  "duration": 4.675,
+  "words": [
+    {
+      "text": "This",
+      "start": 0.325,
+      "end": 0.5,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 4
+    },
+    {
+      "text": "Norfolk",
+      "start": 0.55,
+      "end": 0.875,
+      "line": 0,
+      "charStart": 5,
+      "charEnd": 12
+    },
+    {
+      "text": "village",
+      "start": 0.925,
+      "end": 1.225,
+      "line": 0,
+      "charStart": 13,
+      "charEnd": 20
+    },
+    {
+      "text": "is",
+      "start": 1.275,
+      "end": 1.375,
+      "line": 0,
+      "charStart": 21,
+      "charEnd": 23
+    },
+    {
+      "text": "famous",
+      "start": 1.425,
+      "end": 1.75,
+      "line": 0,
+      "charStart": 24,
+      "charEnd": 30
+    },
+    {
+      "text": "for",
+      "start": 1.8,
+      "end": 1.875,
+      "line": 0,
+      "charStart": 31,
+      "charEnd": 34
+    },
+    {
+      "text": "its",
+      "start": 1.9,
+      "end": 2.025,
+      "line": 0,
+      "charStart": 35,
+      "charEnd": 38
+    },
+    {
+      "text": "red",
+      "start": 2.1,
+      "end": 2.35,
+      "line": 0,
+      "charStart": 39,
+      "charEnd": 42
+    },
+    {
+      "text": "and",
+      "start": 2.4,
+      "end": 2.475,
+      "line": 0,
+      "charStart": 43,
+      "charEnd": 46
+    },
+    {
+      "text": "white",
+      "start": 2.525,
+      "end": 2.775,
+      "line": 0,
+      "charStart": 47,
+      "charEnd": 52
+    },
+    {
+      "text": "striped",
+      "start": 2.825,
+      "end": 3.125,
+      "line": 0,
+      "charStart": 53,
+      "charEnd": 60
+    },
+    {
+      "text": "lighthouse.",
+      "start": 3.175,
+      "end": 4.25,
+      "line": 0,
+      "charStart": 61,
+      "charEnd": 72
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.325,
+      "end": 4.25
+    }
+  ],
+  "cues": {},
+  "contentKey": "51990F7797CF8FEA"
+}

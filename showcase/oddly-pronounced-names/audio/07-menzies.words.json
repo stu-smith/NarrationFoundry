@@ -1,0 +1,183 @@
+{
+  "sample": "07-menzies",
+  "audio": "07-menzies.wav",
+  "duration": 9.975,
+  "words": [
+    {
+      "text": "Number",
+      "start": 0.35,
+      "end": 0.575,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 6
+    },
+    {
+      "text": "seven.",
+      "start": 0.65,
+      "end": 1.05,
+      "line": 0,
+      "charStart": 7,
+      "charEnd": 13
+    },
+    {
+      "text": "Menzies?",
+      "start": 1.45,
+      "end": 2.125,
+      "line": 0,
+      "charStart": 14,
+      "charEnd": 22
+    },
+    {
+      "text": "That",
+      "start": 2.725,
+      "end": 2.875,
+      "line": 0,
+      "charStart": 23,
+      "charEnd": 27
+    },
+    {
+      "text": "zed",
+      "start": 2.925,
+      "end": 3.075,
+      "line": 0,
+      "charStart": 28,
+      "charEnd": 31
+    },
+    {
+      "text": "was",
+      "start": 3.1,
+      "end": 3.175,
+      "line": 0,
+      "charStart": 32,
+      "charEnd": 35
+    },
+    {
+      "text": "once",
+      "start": 3.225,
+      "end": 3.45,
+      "line": 0,
+      "charStart": 36,
+      "charEnd": 40
+    },
+    {
+      "text": "an",
+      "start": 3.475,
+      "end": 3.525,
+      "line": 0,
+      "charStart": 41,
+      "charEnd": 43
+    },
+    {
+      "text": "old",
+      "start": 3.575,
+      "end": 3.775,
+      "line": 0,
+      "charStart": 44,
+      "charEnd": 47
+    },
+    {
+      "text": "Scots",
+      "start": 3.825,
+      "end": 4.125,
+      "line": 0,
+      "charStart": 48,
+      "charEnd": 53
+    },
+    {
+      "text": "letter,",
+      "start": 4.175,
+      "end": 4.425,
+      "line": 0,
+      "charStart": 54,
+      "charEnd": 61
+    },
+    {
+      "text": "called",
+      "start": 4.5,
+      "end": 4.75,
+      "line": 0,
+      "charStart": 62,
+      "charEnd": 68
+    },
+    {
+      "text": "yogh.",
+      "start": 4.8,
+      "end": 5.4,
+      "line": 0,
+      "charStart": 69,
+      "charEnd": 74
+    },
+    {
+      "text": "So",
+      "start": 5.725,
+      "end": 5.8,
+      "line": 0,
+      "charStart": 75,
+      "charEnd": 77
+    },
+    {
+      "text": "this",
+      "start": 5.825,
+      "end": 5.975,
+      "line": 0,
+      "charStart": 78,
+      "charEnd": 82
+    },
+    {
+      "text": "Highland",
+      "start": 6.025,
+      "end": 6.35,
+      "line": 0,
+      "charStart": 83,
+      "charEnd": 91
+    },
+    {
+      "text": "clan",
+      "start": 6.4,
+      "end": 6.65,
+      "line": 0,
+      "charStart": 92,
+      "charEnd": 96
+    },
+    {
+      "text": "isn't",
+      "start": 6.675,
+      "end": 6.9,
+      "line": 0,
+      "charStart": 97,
+      "charEnd": 102
+    },
+    {
+      "text": "Men-zees.",
+      "start": 6.925,
+      "end": 7.45,
+      "line": 0,
+      "charStart": 103,
+      "charEnd": 112
+    },
+    {
+      "text": "It's...",
+      "start": 7.725,
+      "end": 8.075,
+      "line": 0,
+      "charStart": 113,
+      "charEnd": 120
+    },
+    {
+      "text": "Menzies.",
+      "start": 8.625,
+      "end": 9.75,
+      "line": 0,
+      "charStart": 121,
+      "charEnd": 129
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.35,
+      "end": 9.75
+    }
+  ],
+  "cues": {},
+  "contentKey": "80EE3E1B1BBCA537"
+}

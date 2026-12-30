@@ -1,0 +1,119 @@
+{
+  "sample": "10-leominster",
+  "audio": "10-leominster.wav",
+  "duration": 7.95,
+  "words": [
+    {
+      "text": "Number",
+      "start": 0.35,
+      "end": 0.55,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 6
+    },
+    {
+      "text": "ten.",
+      "start": 0.6,
+      "end": 0.85,
+      "line": 0,
+      "charStart": 7,
+      "charEnd": 11
+    },
+    {
+      "text": "Leominster?",
+      "start": 1.225,
+      "end": 2.075,
+      "line": 0,
+      "charStart": 12,
+      "charEnd": 23
+    },
+    {
+      "text": "This",
+      "start": 2.7,
+      "end": 2.85,
+      "line": 0,
+      "charStart": 24,
+      "charEnd": 28
+    },
+    {
+      "text": "handsome",
+      "start": 2.9,
+      "end": 3.25,
+      "line": 0,
+      "charStart": 29,
+      "charEnd": 37
+    },
+    {
+      "text": "market",
+      "start": 3.3,
+      "end": 3.575,
+      "line": 0,
+      "charStart": 38,
+      "charEnd": 44
+    },
+    {
+      "text": "town",
+      "start": 3.625,
+      "end": 3.825,
+      "line": 0,
+      "charStart": 45,
+      "charEnd": 49
+    },
+    {
+      "text": "in",
+      "start": 3.85,
+      "end": 3.9,
+      "line": 0,
+      "charStart": 50,
+      "charEnd": 52
+    },
+    {
+      "text": "Herefordshire",
+      "start": 3.95,
+      "end": 4.55,
+      "line": 0,
+      "charStart": 53,
+      "charEnd": 66
+    },
+    {
+      "text": "is",
+      "start": 4.6,
+      "end": 4.7,
+      "line": 0,
+      "charStart": 67,
+      "charEnd": 69
+    },
+    {
+      "text": "actually",
+      "start": 4.775,
+      "end": 5.175,
+      "line": 0,
+      "charStart": 70,
+      "charEnd": 78
+    },
+    {
+      "text": "pronounced...",
+      "start": 5.225,
+      "end": 5.95,
+      "line": 0,
+      "charStart": 79,
+      "charEnd": 92
+    },
+    {
+      "text": "Leominster.",
+      "start": 6.5,
+      "end": 7.7,
+      "line": 0,
+      "charStart": 93,
+      "charEnd": 104
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.35,
+      "end": 7.7
+    }
+  ],
+  "cues": {},
+  "contentKey": "885B2B29D83D2368"
+}

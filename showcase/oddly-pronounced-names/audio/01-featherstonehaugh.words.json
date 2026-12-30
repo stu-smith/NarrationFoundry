@@ -1,0 +1,143 @@
+{
+  "sample": "01-featherstonehaugh",
+  "audio": "01-featherstonehaugh.wav",
+  "duration": 8.8,
+  "words": [
+    {
+      "text": "And",
+      "start": 0.325,
+      "end": 0.425,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 3
+    },
+    {
+      "text": "at",
+      "start": 0.45,
+      "end": 0.5,
+      "line": 0,
+      "charStart": 4,
+      "charEnd": 6
+    },
+    {
+      "text": "number",
+      "start": 0.525,
+      "end": 0.7,
+      "line": 0,
+      "charStart": 7,
+      "charEnd": 13
+    },
+    {
+      "text": "one...",
+      "start": 0.75,
+      "end": 1.175,
+      "line": 0,
+      "charStart": 14,
+      "charEnd": 20
+    },
+    {
+      "text": "Featherstonehaugh?",
+      "start": 1.725,
+      "end": 2.475,
+      "line": 0,
+      "charStart": 21,
+      "charEnd": 39
+    },
+    {
+      "text": "Seventeen",
+      "start": 3.075,
+      "end": 3.525,
+      "line": 0,
+      "charStart": 40,
+      "charEnd": 49
+    },
+    {
+      "text": "letters",
+      "start": 3.575,
+      "end": 3.825,
+      "line": 0,
+      "charStart": 50,
+      "charEnd": 57
+    },
+    {
+      "text": "on",
+      "start": 3.85,
+      "end": 3.925,
+      "line": 0,
+      "charStart": 58,
+      "charEnd": 60
+    },
+    {
+      "text": "paper.",
+      "start": 3.975,
+      "end": 4.35,
+      "line": 0,
+      "charStart": 61,
+      "charEnd": 67
+    },
+    {
+      "text": "Just",
+      "start": 4.625,
+      "end": 4.775,
+      "line": 0,
+      "charStart": 68,
+      "charEnd": 72
+    },
+    {
+      "text": "two",
+      "start": 4.825,
+      "end": 4.925,
+      "line": 0,
+      "charStart": 73,
+      "charEnd": 76
+    },
+    {
+      "text": "syllables",
+      "start": 4.975,
+      "end": 5.35,
+      "line": 0,
+      "charStart": 77,
+      "charEnd": 86
+    },
+    {
+      "text": "out",
+      "start": 5.4,
+      "end": 5.55,
+      "line": 0,
+      "charStart": 87,
+      "charEnd": 90
+    },
+    {
+      "text": "loud.",
+      "start": 5.6,
+      "end": 5.925,
+      "line": 0,
+      "charStart": 91,
+      "charEnd": 96
+    },
+    {
+      "text": "It's...",
+      "start": 6.3,
+      "end": 6.575,
+      "line": 0,
+      "charStart": 97,
+      "charEnd": 104
+    },
+    {
+      "text": "Featherstonehaugh!",
+      "start": 7.225,
+      "end": 8.6,
+      "line": 0,
+      "charStart": 105,
+      "charEnd": 123
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.325,
+      "end": 8.6
+    }
+  ],
+  "cues": {},
+  "contentKey": "5270BC6E8C63B083"
+}

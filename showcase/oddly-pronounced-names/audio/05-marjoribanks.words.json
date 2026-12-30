@@ -1,0 +1,159 @@
+{
+  "sample": "05-marjoribanks",
+  "audio": "05-marjoribanks.wav",
+  "duration": 10.325,
+  "words": [
+    {
+      "text": "Number",
+      "start": 0.35,
+      "end": 0.575,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 6
+    },
+    {
+      "text": "five.",
+      "start": 0.65,
+      "end": 0.985,
+      "line": 0,
+      "charStart": 7,
+      "charEnd": 12
+    },
+    {
+      "text": "Marjoribanks?",
+      "start": 1.4,
+      "end": 2.375,
+      "line": 0,
+      "charStart": 13,
+      "charEnd": 26
+    },
+    {
+      "text": "This",
+      "start": 2.975,
+      "end": 3.125,
+      "line": 0,
+      "charStart": 27,
+      "charEnd": 31
+    },
+    {
+      "text": "aristocratic",
+      "start": 3.175,
+      "end": 3.825,
+      "line": 0,
+      "charStart": 32,
+      "charEnd": 44
+    },
+    {
+      "text": "Scottish",
+      "start": 3.875,
+      "end": 4.225,
+      "line": 0,
+      "charStart": 45,
+      "charEnd": 53
+    },
+    {
+      "text": "family",
+      "start": 4.275,
+      "end": 4.65,
+      "line": 0,
+      "charStart": 54,
+      "charEnd": 60
+    },
+    {
+      "text": "gave",
+      "start": 4.7,
+      "end": 4.875,
+      "line": 0,
+      "charStart": 61,
+      "charEnd": 65
+    },
+    {
+      "text": "the",
+      "start": 4.9,
+      "end": 4.95,
+      "line": 0,
+      "charStart": 66,
+      "charEnd": 69
+    },
+    {
+      "text": "world",
+      "start": 5,
+      "end": 5.25,
+      "line": 0,
+      "charStart": 70,
+      "charEnd": 75
+    },
+    {
+      "text": "the",
+      "start": 5.275,
+      "end": 5.325,
+      "line": 0,
+      "charStart": 76,
+      "charEnd": 79
+    },
+    {
+      "text": "golden",
+      "start": 5.375,
+      "end": 5.725,
+      "line": 0,
+      "charStart": 80,
+      "charEnd": 86
+    },
+    {
+      "text": "retriever.",
+      "start": 5.75,
+      "end": 6.45,
+      "line": 0,
+      "charStart": 87,
+      "charEnd": 97
+    },
+    {
+      "text": "And",
+      "start": 6.775,
+      "end": 6.875,
+      "line": 0,
+      "charStart": 98,
+      "charEnd": 101
+    },
+    {
+      "text": "they",
+      "start": 6.9,
+      "end": 7,
+      "line": 0,
+      "charStart": 102,
+      "charEnd": 106
+    },
+    {
+      "text": "call",
+      "start": 7.05,
+      "end": 7.25,
+      "line": 0,
+      "charStart": 107,
+      "charEnd": 111
+    },
+    {
+      "text": "themselves...",
+      "start": 7.275,
+      "end": 8.075,
+      "line": 0,
+      "charStart": 112,
+      "charEnd": 125
+    },
+    {
+      "text": "Marjoribanks.",
+      "start": 8.625,
+      "end": 10.1,
+      "line": 0,
+      "charStart": 126,
+      "charEnd": 139
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.35,
+      "end": 10.1
+    }
+  ],
+  "cues": {},
+  "contentKey": "A6A2CA394681AA52"
+}

@@ -1,0 +1,207 @@
+{
+  "sample": "03-cholmondeley",
+  "audio": "03-cholmondeley.wav",
+  "duration": 10.925,
+  "words": [
+    {
+      "text": "Number",
+      "start": 0.35,
+      "end": 0.55,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 6
+    },
+    {
+      "text": "three.",
+      "start": 0.625,
+      "end": 0.825,
+      "line": 0,
+      "charStart": 7,
+      "charEnd": 13
+    },
+    {
+      "text": "Cholmondeley?",
+      "start": 1.225,
+      "end": 1.975,
+      "line": 0,
+      "charStart": 14,
+      "charEnd": 27
+    },
+    {
+      "text": "One",
+      "start": 2.575,
+      "end": 2.675,
+      "line": 0,
+      "charStart": 28,
+      "charEnd": 31
+    },
+    {
+      "text": "of",
+      "start": 2.7,
+      "end": 2.75,
+      "line": 0,
+      "charStart": 32,
+      "charEnd": 34
+    },
+    {
+      "text": "Britain's",
+      "start": 2.8,
+      "end": 3.125,
+      "line": 0,
+      "charStart": 35,
+      "charEnd": 44
+    },
+    {
+      "text": "grandest",
+      "start": 3.175,
+      "end": 3.55,
+      "line": 0,
+      "charStart": 45,
+      "charEnd": 53
+    },
+    {
+      "text": "surnames,",
+      "start": 3.6,
+      "end": 4.025,
+      "line": 0,
+      "charStart": 54,
+      "charEnd": 63
+    },
+    {
+      "text": "with",
+      "start": 4.075,
+      "end": 4.15,
+      "line": 0,
+      "charStart": 64,
+      "charEnd": 68
+    },
+    {
+      "text": "a",
+      "start": 4.175,
+      "end": 4.2,
+      "line": 0,
+      "charStart": 69,
+      "charEnd": 70
+    },
+    {
+      "text": "castle",
+      "start": 4.25,
+      "end": 4.6,
+      "line": 0,
+      "charStart": 71,
+      "charEnd": 77
+    },
+    {
+      "text": "in",
+      "start": 4.625,
+      "end": 4.7,
+      "line": 0,
+      "charStart": 78,
+      "charEnd": 80
+    },
+    {
+      "text": "Cheshire",
+      "start": 4.75,
+      "end": 5.1,
+      "line": 0,
+      "charStart": 81,
+      "charEnd": 89
+    },
+    {
+      "text": "to",
+      "start": 5.15,
+      "end": 5.225,
+      "line": 0,
+      "charStart": 90,
+      "charEnd": 92
+    },
+    {
+      "text": "match.",
+      "start": 5.275,
+      "end": 5.875,
+      "line": 0,
+      "charStart": 93,
+      "charEnd": 99
+    },
+    {
+      "text": "Four",
+      "start": 6.225,
+      "end": 6.4,
+      "line": 0,
+      "charStart": 100,
+      "charEnd": 104
+    },
+    {
+      "text": "syllables",
+      "start": 6.45,
+      "end": 6.825,
+      "line": 0,
+      "charStart": 105,
+      "charEnd": 114
+    },
+    {
+      "text": "on",
+      "start": 6.85,
+      "end": 6.925,
+      "line": 0,
+      "charStart": 115,
+      "charEnd": 117
+    },
+    {
+      "text": "paper...",
+      "start": 6.975,
+      "end": 7.5,
+      "line": 0,
+      "charStart": 118,
+      "charEnd": 126
+    },
+    {
+      "text": "just",
+      "start": 7.85,
+      "end": 8.05,
+      "line": 0,
+      "charStart": 127,
+      "charEnd": 131
+    },
+    {
+      "text": "two",
+      "start": 8.125,
+      "end": 8.25,
+      "line": 0,
+      "charStart": 132,
+      "charEnd": 135
+    },
+    {
+      "text": "out",
+      "start": 8.275,
+      "end": 8.425,
+      "line": 0,
+      "charStart": 136,
+      "charEnd": 139
+    },
+    {
+      "text": "loud.",
+      "start": 8.475,
+      "end": 9.15,
+      "line": 0,
+      "charStart": 140,
+      "charEnd": 145
+    },
+    {
+      "text": "Cholmondeley.",
+      "start": 9.6,
+      "end": 10.7,
+      "line": 0,
+      "charStart": 146,
+      "charEnd": 159
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.35,
+      "end": 10.7
+    }
+  ],
+  "cues": {},
+  "contentKey": "314A4F9339564B2C"
+}

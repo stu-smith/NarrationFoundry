@@ -1,0 +1,375 @@
+{
+  "sample": "99-outro",
+  "audio": "99-outro.wav",
+  "duration": 17.575,
+  "words": [
+    {
+      "text": "So...",
+      "start": 0.375,
+      "end": 0.6,
+      "line": 0,
+      "charStart": 0,
+      "charEnd": 5
+    },
+    {
+      "text": "how",
+      "start": 0.925,
+      "end": 1.05,
+      "line": 0,
+      "charStart": 6,
+      "charEnd": 9
+    },
+    {
+      "text": "many",
+      "start": 1.1,
+      "end": 1.275,
+      "line": 0,
+      "charStart": 10,
+      "charEnd": 14
+    },
+    {
+      "text": "did",
+      "start": 1.3,
+      "end": 1.4,
+      "line": 0,
+      "charStart": 15,
+      "charEnd": 18
+    },
+    {
+      "text": "you",
+      "start": 1.425,
+      "end": 1.5,
+      "line": 0,
+      "charStart": 19,
+      "charEnd": 22
+    },
+    {
+      "text": "get",
+      "start": 1.55,
+      "end": 1.675,
+      "line": 0,
+      "charStart": 23,
+      "charEnd": 26
+    },
+    {
+      "text": "right?",
+      "start": 1.725,
+      "end": 2.375,
+      "line": 0,
+      "charStart": 27,
+      "charEnd": 33
+    },
+    {
+      "text": "Every",
+      "start": 3.025,
+      "end": 3.3,
+      "line": 0,
+      "charStart": 34,
+      "charEnd": 39
+    },
+    {
+      "text": "word",
+      "start": 3.35,
+      "end": 3.575,
+      "line": 0,
+      "charStart": 40,
+      "charEnd": 44
+    },
+    {
+      "text": "of",
+      "start": 3.6,
+      "end": 3.65,
+      "line": 0,
+      "charStart": 45,
+      "charEnd": 47
+    },
+    {
+      "text": "this",
+      "start": 3.675,
+      "end": 3.825,
+      "line": 0,
+      "charStart": 48,
+      "charEnd": 52
+    },
+    {
+      "text": "video",
+      "start": 3.875,
+      "end": 4.175,
+      "line": 0,
+      "charStart": 53,
+      "charEnd": 58
+    },
+    {
+      "text": "was",
+      "start": 4.2,
+      "end": 4.275,
+      "line": 0,
+      "charStart": 59,
+      "charEnd": 62
+    },
+    {
+      "text": "spoken",
+      "start": 4.325,
+      "end": 4.675,
+      "line": 0,
+      "charStart": 63,
+      "charEnd": 69
+    },
+    {
+      "text": "by",
+      "start": 4.725,
+      "end": 4.85,
+      "line": 0,
+      "charStart": 70,
+      "charEnd": 72
+    },
+    {
+      "text": "Narration",
+      "start": 4.875,
+      "end": 5.275,
+      "line": 0,
+      "charStart": 73,
+      "charEnd": 82
+    },
+    {
+      "text": "Foundry,",
+      "start": 5.325,
+      "end": 5.925,
+      "line": 0,
+      "charStart": 83,
+      "charEnd": 91
+    },
+    {
+      "text": "where",
+      "start": 6.175,
+      "end": 6.275,
+      "line": 0,
+      "charStart": 92,
+      "charEnd": 97
+    },
+    {
+      "text": "you",
+      "start": 6.325,
+      "end": 6.4,
+      "line": 0,
+      "charStart": 98,
+      "charEnd": 101
+    },
+    {
+      "text": "can",
+      "start": 6.425,
+      "end": 6.55,
+      "line": 0,
+      "charStart": 102,
+      "charEnd": 105
+    },
+    {
+      "text": "fine-tune",
+      "start": 6.6,
+      "end": 7.075,
+      "line": 0,
+      "charStart": 106,
+      "charEnd": 115
+    },
+    {
+      "text": "every",
+      "start": 7.125,
+      "end": 7.35,
+      "line": 0,
+      "charStart": 116,
+      "charEnd": 121
+    },
+    {
+      "text": "pronunciation,",
+      "start": 7.4,
+      "end": 8.2,
+      "line": 0,
+      "charStart": 122,
+      "charEnd": 136
+    },
+    {
+      "text": "pause",
+      "start": 8.275,
+      "end": 8.625,
+      "line": 0,
+      "charStart": 137,
+      "charEnd": 142
+    },
+    {
+      "text": "and",
+      "start": 8.65,
+      "end": 8.725,
+      "line": 0,
+      "charStart": 143,
+      "charEnd": 146
+    },
+    {
+      "text": "pitch.",
+      "start": 8.775,
+      "end": 9.625,
+      "line": 0,
+      "charStart": 147,
+      "charEnd": 153
+    },
+    {
+      "text": "And",
+      "start": 10.075,
+      "end": 10.175,
+      "line": 0,
+      "charStart": 154,
+      "charEnd": 157
+    },
+    {
+      "text": "the",
+      "start": 10.2,
+      "end": 10.25,
+      "line": 0,
+      "charStart": 158,
+      "charEnd": 161
+    },
+    {
+      "text": "whole",
+      "start": 10.3,
+      "end": 10.475,
+      "line": 0,
+      "charStart": 162,
+      "charEnd": 167
+    },
+    {
+      "text": "thing",
+      "start": 10.525,
+      "end": 10.7,
+      "line": 0,
+      "charStart": 168,
+      "charEnd": 173
+    },
+    {
+      "text": "was",
+      "start": 10.725,
+      "end": 10.825,
+      "line": 0,
+      "charStart": 174,
+      "charEnd": 177
+    },
+    {
+      "text": "put",
+      "start": 10.875,
+      "end": 11.025,
+      "line": 0,
+      "charStart": 178,
+      "charEnd": 181
+    },
+    {
+      "text": "together",
+      "start": 11.075,
+      "end": 11.4,
+      "line": 0,
+      "charStart": 182,
+      "charEnd": 190
+    },
+    {
+      "text": "in",
+      "start": 11.45,
+      "end": 11.525,
+      "line": 0,
+      "charStart": 191,
+      "charEnd": 193
+    },
+    {
+      "text": "Promo",
+      "start": 11.575,
+      "end": 11.9,
+      "line": 0,
+      "charStart": 194,
+      "charEnd": 199
+    },
+    {
+      "text": "Foundry,",
+      "start": 11.95,
+      "end": 12.575,
+      "line": 0,
+      "charStart": 200,
+      "charEnd": 208
+    },
+    {
+      "text": "for",
+      "start": 12.85,
+      "end": 12.925,
+      "line": 0,
+      "charStart": 209,
+      "charEnd": 212
+    },
+    {
+      "text": "eye-catching",
+      "start": 12.975,
+      "end": 13.45,
+      "line": 0,
+      "charStart": 213,
+      "charEnd": 225
+    },
+    {
+      "text": "promo",
+      "start": 13.5,
+      "end": 13.825,
+      "line": 0,
+      "charStart": 226,
+      "charEnd": 231
+    },
+    {
+      "text": "images",
+      "start": 13.875,
+      "end": 14.275,
+      "line": 0,
+      "charStart": 232,
+      "charEnd": 238
+    },
+    {
+      "text": "and",
+      "start": 14.3,
+      "end": 14.375,
+      "line": 0,
+      "charStart": 239,
+      "charEnd": 242
+    },
+    {
+      "text": "videos.",
+      "start": 14.425,
+      "end": 15.425,
+      "line": 0,
+      "charStart": 243,
+      "charEnd": 250
+    },
+    {
+      "text": "Thanks",
+      "start": 15.975,
+      "end": 16.25,
+      "line": 0,
+      "charStart": 251,
+      "charEnd": 257
+    },
+    {
+      "text": "for",
+      "start": 16.3,
+      "end": 16.375,
+      "line": 0,
+      "charStart": 258,
+      "charEnd": 261
+    },
+    {
+      "text": "watching!",
+      "start": 16.425,
+      "end": 17.35,
+      "line": 0,
+      "charStart": 262,
+      "charEnd": 271
+    }
+  ],
+  "lines": [
+    {
+      "start": 0.375,
+      "end": 17.35
+    }
+  ],
+  "cues": {},
+  "contentKey": "64EDC6379DE8E2FC"
+}
